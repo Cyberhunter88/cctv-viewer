@@ -21,7 +21,14 @@ export function initSearchPage(options:SearchOptions){
  let generation=0,params:URLSearchParams|undefined,offset=0,cursor='',total=0,lastDay='';
  const sortLabel=document.createElement('label');sortLabel.textContent='Sortierung';
  const sort=document.createElement('select');sort.name='order';sort.add(new Option('Neueste zuerst','desc'));sort.add(new Option('Älteste zuerst','asc'));sortLabel.append(sort);
- form.querySelector('#search-submit')?.before(sortLabel);
+ form.querySelector('#search-filters .form-row')?.append(sortLabel);
+ // A closed filter section cannot show why its value blocks the search.
+ form.addEventListener('invalid',()=>{$<HTMLDetailsElement>('search-filters').open=true},true);
+ const presets=form.querySelectorAll<HTMLButtonElement>('[data-search-range]');
+ const markPreset=(active?:HTMLButtonElement)=>presets.forEach(button=>button.setAttribute('aria-pressed',String(button===active)));
+ markPreset();
+ form.addEventListener('reset',()=>markPreset());
+ for(const name of ['from','to'])(form.elements.namedItem(name) as HTMLInputElement).addEventListener('input',()=>markPreset());
  const searchStatus=document.createElement('p');searchStatus.id='search-status';searchStatus.className='muted';searchStatus.setAttribute('role','status');form.after(searchStatus);
  const retry=document.createElement('button');retry.type='button';retry.className='button secondary';retry.textContent='Suche erneut versuchen';retry.hidden=true;$('search-error').after(retry);
  let retryAppend=false;
@@ -81,7 +88,7 @@ export function initSearchPage(options:SearchOptions){
    for(const [key,value] of data){if(!value)continue;params.set(key,(key==='from'||key==='to')?String(berlinEpoch(String(value).length===16?String(value)+':00':String(value))):String(value))}
    $('search-results').replaceChildren();$('search-count').hidden=true;more.hidden=true;
    void load();
-  }catch(error){$('search-error').textContent=(error as Error).message}
+  }catch(error){$<HTMLDetailsElement>('search-filters').open=true;$('search-error').textContent=(error as Error).message}
  };
  // Without matches the page offers the next step instead of a dead end.
  function emptyResult(){
@@ -91,9 +98,10 @@ export function initSearchPage(options:SearchOptions){
   reset.onclick=()=>{form.reset();form.requestSubmit()};
   box.append(text,reset);return box;
  }
- for(const button of form.querySelectorAll<HTMLButtonElement>('[data-search-range]'))button.addEventListener('click',()=>{
+ for(const button of presets)button.addEventListener('click',()=>{
   const range=searchRange(button.dataset.searchRange as SearchRange,Date.now()/1000);
   (form.elements.namedItem('from') as HTMLInputElement).value=range.from;(form.elements.namedItem('to') as HTMLInputElement).value=range.to;
+  markPreset(button);
   form.requestSubmit();
  });
  more.addEventListener('click',()=>{if(hasMore&&!more.disabled)void load(true)});

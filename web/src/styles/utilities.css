@@ -1,0 +1,15 @@
+@layer utilities {
+ [hidden] { display:none!important; }
+ .sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+ @media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition-duration:.01ms!important; animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; }
+  .secure-dot.busy,.tile-message .symbol.spinner { animation:none; }
+ }
+ /* Windows high contrast: keep edges and the selected state visible. */
+ @media (forced-colors:active) {
+  .filter.selected,.rail-item.active,.settings-link[aria-current=page],.settings-tabs button[aria-selected=true] { outline:2px solid Highlight; outline-offset:-2px; }
+  .camera-tile,.archive-controls,.timeline-section { border:1px solid CanvasText; }
+  .preferences-sections > section:not([hidden]) ~ section:not([hidden]) { border-top:1px solid CanvasText; }
+  .secure-dot,.camera-chip::before { forced-color-adjust:none; }
+ }
+}

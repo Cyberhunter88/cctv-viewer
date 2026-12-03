@@ -1,0 +1,27 @@
+/*
+ * CCTV Viewer design system.
+ * Calm, neutral surfaces with one accent colour; the video picture stays in focus.
+ * Target: WCAG 2.2 AA in light and dark themes. Text ≥ 4.5:1, control edges and
+ * focus indicators ≥ 3:1, pointer targets ≥ 44 px inside the app.
+ *
+ * Breakpoints follow the scripts: 700 px (phone header, app.ts), 899 px (camera
+ * editor, camera-editor.ts) and 1100 px (rail default, app.ts).
+ */
+@layer reset, tokens, base, layout, components, pages, utilities;
+
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/shell.css';
+@import './styles/settings-nav.css';
+@import './styles/controls.css';
+@import './styles/widgets.css';
+@import './styles/login.css';
+@import './styles/archive.css';
+@import './styles/tiles.css';
+@import './styles/timeline.css';
+@import './styles/settings.css';
+@import './styles/search.css';
+@import './styles/cameras.css';
+@import './styles/management.css';
+@import './styles/live.css';
+@import './styles/utilities.css';

@@ -1,0 +1,93 @@
+@layer pages {
+ /* ---------- Cameras */
+ #camera-dialog .dialog-heading > div { flex:1; min-width:0; }
+ .management-link { min-height:44px; }
+ .camera-workspace { display:grid; grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr); gap:var(--space-7); align-items:start; }
+ .camera-overview { min-width:0; }
+ .camera-list-heading { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3); }
+ .camera-list-heading h3 { margin:0; }
+ .camera-add-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-bottom:var(--space-4); }
+ .camera-overview > input[type=search] { width:100%; margin-bottom:var(--space-3); }
+ .camera-list,#camera-list { display:grid; gap:var(--space-2); margin-bottom:var(--space-3); }
+ .camera-entry { min-width:0; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); font-size:13px; }
+ #camera-list .camera-entry { display:block; }
+ #camera-list .camera-entry.is-selected { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); background:var(--selected); }
+ .camera-entry button { border:0; background:none; color:var(--accent); }
+ #camera-list .camera-edit { display:flex; flex-direction:column; align-items:flex-start; gap:6px; width:100%; min-height:76px; padding:var(--space-3) var(--space-4); border-radius:var(--radius) var(--radius) 0 0; color:var(--text); text-align:left; }
+ #camera-list .camera-edit:hover { background:var(--surface); }
+ .camera-name { font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+ .camera-status { display:grid; gap:6px; color:var(--muted); font-size:13px; }
+ .camera-chips { display:flex; flex-wrap:wrap; gap:6px; }
+ .camera-chip { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--muted); font-size:12px; font-weight:600; line-height:1.6; }
+ .camera-chip.is-ok,.camera-chip.is-bad { color:var(--text); }
+ .camera-chip.is-ok::before,.camera-chip.is-bad::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--success); }
+ .camera-chip.is-bad { border-color:var(--error); color:var(--error); }
+ .camera-chip.is-bad::before { background:var(--error); }
+ .camera-chip.is-info { color:var(--accent); }
+ .camera-meta { overflow-wrap:anywhere; }
+ .camera-entry-actions { display:flex; align-items:center; flex-wrap:wrap; gap:2px; padding:2px var(--space-2); border-top:1px solid var(--line); }
+ .camera-entry-actions button { padding:8px; border-radius:var(--radius-s); font-size:13px; font-weight:600; }
+ .camera-entry-actions button:hover { background:var(--surface); }
+ .camera-entry-actions .move-button { min-width:44px; color:var(--muted); font-size:18px; }
+ .camera-entry-actions .live-action { color:var(--accent); }
+ #camera-list .camera-entry:hover:not(.is-selected) { border-color:var(--control-line); }
+ .camera-entry .delete { color:var(--error); }
+ #camera-list .camera-entry .delete { margin-left:auto; }
+ .camera-more { position:relative; margin-left:auto; }
+ .camera-more summary { display:flex; align-items:center; min-height:44px; padding:0 var(--space-3); border-radius:var(--radius-s); color:var(--muted); font-size:13px; font-weight:600; }
+ .camera-more summary:hover { background:var(--surface); color:var(--text); }
+ .camera-more[open] { order:10; width:100%; }
+ .camera-more-actions { display:grid; gap:var(--space-1); padding:var(--space-2) 0; border-top:1px solid var(--line); }
+ .camera-more-actions button { justify-content:flex-start; text-align:left; }
+ .camera-empty { padding:var(--space-5); border:1px dashed var(--control-line); border-radius:var(--radius); color:var(--muted); line-height:1.6; }
+ .camera-preview { display:grid; justify-items:start; gap:var(--space-2); margin-top:var(--space-5); padding-top:var(--space-4); border-top:1px solid var(--line); }
+ .camera-preview h4 { margin:0; }
+ .camera-preview .setting-help { margin:0; }
+ .camera-preview #preview-result { justify-self:stretch; }
+ .camera-sections { max-width:360px; margin-bottom:var(--space-5); }
+ .camera-maintenance { display:grid; gap:var(--space-5); max-width:900px; }
+ .camera-maintenance h3 { margin:0 0 var(--space-2); }
+ .camera-maintenance .scan-history { margin-top:0; }
+ .field-info { margin-top:var(--space-2); }
+ .field-info p { margin:0 0 var(--space-3); color:var(--muted); font-size:13px; line-height:1.6; }
+ .camera-maintenance .dialog-actions { justify-content:flex-start; margin-top:var(--space-3); }
+ #camera-form { display:grid; gap:var(--space-4); min-width:0; margin:0; }
+ #camera-form label { margin:0; }
+ #camera-form h3 { margin:var(--space-1) 0 var(--space-2); font-size:20px; overflow-wrap:anywhere; }
+ #camera-form h4 { margin:var(--space-2) 0 0; }
+ #camera-form fieldset label { margin-top:var(--space-3); }
+ #camera-form #browse-folder { align-self:flex-start; }
+ #camera-back { display:none; }
+ .folder-field { display:flex; flex-direction:column; gap:var(--space-2); min-width:0; }
+ .folder-field > label { display:flex; flex-direction:column; gap:var(--space-2); }
+ #folder-browser { max-height:260px; overflow:auto; margin-top:var(--space-2); padding:var(--space-3); border:1px solid var(--line); border-radius:var(--radius-s); background:var(--input); }
+ #folder-browser button { display:block; margin:var(--space-1) 0; }
+ .camera-advanced { padding:0 var(--space-4); border:1px solid var(--line); border-radius:var(--radius); }
+ #camera-form .camera-advanced label { margin-top:var(--space-4); }
+ .camera-editor-actions { justify-content:flex-start; padding-top:var(--space-4); border-top:1px solid var(--line); }
+ .camera-editor-actions button[type=submit] { margin-left:auto; }
+ #preview-result { margin-top:var(--space-2); }
+ .camera-settings-editor { min-width:0; padding-left:var(--space-7); border-left:1px solid var(--line); }
+ .camera-settings-editor [role=tabpanel] { display:grid; gap:var(--space-5); min-width:0; }
+ .camera-settings-editor .camera-editor-heading { margin-bottom:var(--space-4); }
+ .camera-editor-empty { padding:var(--space-7); border:1px dashed var(--control-line); border-radius:var(--radius-l); color:var(--muted); }
+ .scan-history { margin-top:var(--space-6); padding-top:var(--space-4); border-top:1px solid var(--line); }
+ .scan-history-entry { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); padding:10px 0; border-bottom:1px solid var(--line); font-size:13px; }
+ .scan-history-entry strong { font-size:14px; }
+ .scan-history-entry .warning { width:100%; margin:0; }
+ .batch-row { display:flex; align-items:center; gap:var(--space-3); margin:var(--space-2) 0; }
+ .batch-row input:not([type=checkbox]) { flex:1; min-width:0; }
+ #batch-browser { max-height:35vh; overflow:auto; }
+ #batch-selected { max-height:25vh; overflow:auto; }
+ #batch-dialog small { display:block; margin-top:var(--space-3); }
+ #batch-dialog h3 { margin-top:var(--space-6); }
+ @media (max-width:899px) {
+  .camera-workspace,#camera-dialog .camera-workspace { display:grid; grid-template-columns:minmax(0,1fr); }
+  .camera-settings-editor { margin-top:var(--space-6); padding:0; border:0; }
+  #camera-dialog.camera-editing .camera-overview { display:block; }
+  #camera-dialog #camera-form { display:grid; }
+  #camera-list { max-height:320px; overflow:auto; padding:3px; }
+  #camera-back { display:inline-flex; align-self:flex-start; margin-bottom:var(--space-3); padding-left:0; }
+ }
+ @media (max-width:700px) { .camera-editor-actions button[type=submit] { margin-left:0; } }
+}

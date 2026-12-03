@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.20.2",
   "scripts": {
-    "build": "esbuild web/src/app.ts --bundle --minify --target=es2022 --format=esm --splitting --outdir=web/dist --entry-names=app --chunk-names=chunks/[name]",
+    "build": "esbuild web/src/app.ts web/src/style.css --bundle --minify --target=es2022 --format=esm --splitting --outdir=web/dist --entry-names=[name] --chunk-names=chunks/[name]",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test_frontend.mjs",
     "test:browser": "playwright test"

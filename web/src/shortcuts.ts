@@ -1,4 +1,4 @@
-// One list of keyboard shortcuts for the settings page and the "?" overview.
+// Keyboard shortcuts shown in the "?" overview.
 export const shortcuts: ReadonlyArray<readonly [string, string]> = [
   ['Leertaste / K', 'Abspielen / Pause'],
   ['← / →', 'Gewählte Sprungweite (auf der Zeitleiste immer aktiv)'],
@@ -28,7 +28,6 @@ export function renderShortcutList(list: HTMLElement) {
 export function initShortcutHelp() {
   const dialog = document.getElementById('shortcut-help') as HTMLDialogElement;
   renderShortcutList(dialog.querySelector<HTMLElement>('.shortcut-list')!);
-  for (const list of document.querySelectorAll<HTMLElement>('#preferences-form .shortcut-list')) renderShortcutList(list);
   dialog.querySelector('#shortcut-help-close')!.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   return {
