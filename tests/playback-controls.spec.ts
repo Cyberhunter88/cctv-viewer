@@ -32,9 +32,9 @@ test('question mark opens the shortcut overview and new keys control speed, soun
  const before=await page.locator('.camera-tile video').first().evaluate(v=>(v as HTMLVideoElement).currentTime);
  await page.keyboard.press('.');await expect(page.locator('#play')).toHaveAttribute('aria-label','Abspielen');
  await expect.poll(()=>page.locator('.camera-tile video').first().evaluate(v=>(v as HTMLVideoElement).currentTime)).not.toBe(before);
- // The settings page shows the same list and opens the overview from a button.
- await page.goto('/#settings/playback');await expect(page.locator('#preferences-form .shortcut-list')).toContainText('Schneller / langsamer abspielen');
- await page.locator('#shortcut-help-open').click();await expect(page.locator('#shortcut-help')).toBeVisible();
+ // The settings page opens the same overview from a button.
+ await page.goto('/#settings/playback');
+ await page.locator('#shortcut-help-open').click();await expect(page.locator('#shortcut-help')).toBeVisible();await expect(page.locator('#shortcut-help .shortcut-list')).toContainText('Schneller / langsamer abspielen');
  await page.locator('#shortcut-help-close').click();await expect(page.locator('#shortcut-help')).toBeHidden();
 });
 

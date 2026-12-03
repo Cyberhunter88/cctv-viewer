@@ -15,7 +15,6 @@ const adminPage = `
     <h2 id="management-title">Verwaltung</h2>
     <button type="button" id="management-close" class="button secondary" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
   </div>
-  <p class="settings-intro">Einstellungen für Benutzer, Anmeldung und den Betrieb des Viewers.</p>
   ${usersPanel}
   ${oidcPanel}
   ${operationPanel}

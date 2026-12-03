@@ -6,23 +6,30 @@ import {notify,notifyError,initToast} from './toast';
 import {requestJSON} from './api-client';
 import {registerPage,navigate,startNavigation,currentPage} from './navigation';
 import {PreferenceWriter} from './preferences';
-import {Tile,setControlIcon,type TileContext} from './playback-tile';
+import {Tile,type TileContext} from './playback-tile';
+import {setControlIcon} from './control-icon';
 import {createPlaybackClock} from './playback-clock';
 import {createPoller} from './poller';
-import {validView,gridSize,pageCapacity,hotspotCandidate,recordingBoundary,moveCamera,defaultView,type ViewState} from './view-state';
+import {validView,gridSize,pageCapacity,hotspotCandidate,recordingBoundary,defaultView,type ViewState} from './view-state';
 import {attachTimelineControls} from './timeline-controls';
-import {recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,timelineRowAt,keyboardSeekTarget,type Recording} from './timeline';
+import {recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,timelineRowAt,type Recording} from './timeline';
 import {initSearchPage,type SearchPage,type SearchResult} from './search-page';
 import {initCameraEditor} from './camera-editor';
 import {createTimelineView} from './timeline-view';
 import {initCameraList} from './camera-list';
 import {initCameraBatch} from './camera-batch';
 import {initPreferencesDialog} from './preferences-dialog';
-import {collapseTile,expandedTile,toggleEnlarged} from './expanded-tile';
-import {wrapChipWithMoveButtons,createReorderToggle} from './chip-order';
+import {expandedTile,toggleEnlarged} from './expanded-tile';
+import {createReorderToggle} from './chip-order';
 import {initShortcutHelp} from './shortcuts';
+import {initPlaybackShortcuts} from './playback-shortcuts';
+import {initOverview,initTimelineHeight} from './timeline-panel';
+import {renderCameraFilters,type FilterActions} from './camera-filters';
+import {renderScanStatus} from './scan-status';
+import {initCameraForm} from './camera-form';
+import {initLogin} from './login';
 import {popoverMenu} from './popover-menu';
-import type {Camera,ViewDetection,Scan,Day} from './types';
+import type {Camera,Scan,Day} from './types';
 interface Session {preferenceKey:string;name:string;role:'admin'|'viewer';csrf:string;kind:'local'|'oidc'}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 let session:Session, cameras:Camera[]=[],records:Recording[]=[],playableRecords:Recording[]=[],displayedRecords:Recording[]=[],selected=new Set<string>(),from=0,to=0,cursor=0,viewStart=0,viewEnd=0,playing=false,scanRunning=false,loadGeneration=0,dayLoadPending=false;
@@ -286,56 +293,14 @@ function renderGrid(){
  const restored=focused?.isConnected?focused:focused?.id?document.getElementById(focused.id):null;
  restored?.focus({preventScroll:true});
 }
+const cameraFilterActions:FilterActions={
+ reorder:(next,focus)=>{order=next;renderCameras();focus?.();void saveView()},
+ toggle:id=>{if(selected.has(id))selected.delete(id);else selected.add(id);page=0;renderCameras();void saveView()}
+};
 function renderCameras(){
  lastHotspotCursor=undefined;
  playableRecords=playbackRecordings(records,cameras);
- const filters=$('camera-filters');
- filters.replaceChildren();
- for(const id of order){
-  const camera=cameras.find(c=>c.id===id);
-  if(!camera)continue;
-  const b=element('button','filter'+(selected.has(id)?' selected':''),camera.name);
-  b.setAttribute('aria-pressed',String(selected.has(id)));
-  b.draggable=true;
-  b.ondragstart=e=>e.dataTransfer?.setData('text/plain',id);
-  b.ondragover=e=>e.preventDefault();
-  b.ondrop=e=>{
-   e.preventDefault();
-   const source=e.dataTransfer?.getData('text/plain');
-   if(!source||!order.includes(source))return;
-   order=moveCamera(order,source,id);
-   renderCameras();
-   saveView()
-  };
-  b.id='recording-filter-'+id;
-  b.title='Reihenfolge mit Alt + Pfeil links/rechts ändern';
-  b.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight');
-  b.onkeydown=e=>{
-   if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-   const target=order.indexOf(id)+(e.key==='ArrowLeft'?-1:1);
-   if(target<0||target>=order.length)return;
-   e.preventDefault();
-   order=moveCamera(order,id,order[target]);
-   renderCameras();
-   document.getElementById('recording-filter-'+id)?.focus({preventScroll:true});
-   saveView()
-  };
-  b.onclick=()=>{
-   if(selected.has(id))selected.delete(id);else selected.add(id);
-   page=0;
-   renderCameras();
-   saveView()
-  };
-  const index=order.indexOf(id);
-  filters.append(reorderMode?wrapChipWithMoveButtons(b,camera.name,index,order.length,delta=>{
-   const focusId=`${b.id}-move-${delta<0?'left':'right'}`;
-   order=moveCamera(order,id,order[index+delta]);
-   renderCameras();
-   saveView();
-   const next=document.getElementById(focusId) as HTMLButtonElement|null;
-   (next&&!next.disabled?next:document.getElementById(b.id))?.focus({preventScroll:true})
-  }):b)
- }
+ renderCameraFilters($('camera-filters'),{cameras,order,selected,reorderMode},cameraFilterActions);
  renderGrid();
  $('empty').hidden=cameras.length!==0;
  $('timeline-section').hidden=cameras.length===0;
@@ -346,16 +311,7 @@ function renderCameras(){
 function setScan(scan:Scan){
  scanRunning=scan.running;
  scanCompletion=scan.completion??scanCompletion;
- const labels:Record<string,string>={queued:'Wartet',running:'Wird geprüft',complete:'Abgeschlossen',partial:'Teilweise abgeschlossen',failed:'Fehlgeschlagen',cancelled:'Abgebrochen'};
- $('scan-status').textContent=scan.running?`Indexierung · ${scan.completed||0}/${scan.total||0} Kameras · ${scan.indexed} neue/geänderte Videos`:(scan.state==='partial'?'Indexierung teilweise abgeschlossen':scan.state==='cancelled'?'Indexierung abgebrochen':scan.state==='failed'?'Indexierung fehlgeschlagen':'Index bereit');
- $('index-dot').classList.toggle('busy',scan.running);
- for(const id of ['rescan','scan-all','scan-all-quick','rebuild-index'])$<HTMLButtonElement>(id).disabled=scan.running;
- const root=$('scan-cameras'),lines=(scan.cameras||[]).map(c=>`${c.name}: ${labels[c.state]||c.state} · ${c.inspected} geprüft · ${c.added} neu · ${c.changed} geändert · ${c.skipped} übersprungen`);
- // Rebuilding unchanged rows on every poll would reset the reading position of assistive technology.
- if(root.dataset.lines!==lines.join('\n')){root.dataset.lines=lines.join('\n');root.replaceChildren(...lines.map(line=>element('div','scan-camera-status',line)))}
- $('scan-queue').textContent=`${scan.queue?.length||0} Aufträge warten${scan.queue?.length?' · '+scan.queue.map(q=>`${cameras.find(c=>c.id===q.camera)?.name||'Alle Kameras'} (${q.date})`).join(', '):''}`;
- $('warnings').hidden=!scan.warnings?.length;
- $('warnings').textContent=(scan.warnings||[]).join('\n');
+ renderScanStatus(scan,id=>cameras.find(c=>c.id===id)?.name);
 }
 async function loadDay(reset=true,signal?:AbortSignal){
  // A scan refresh must not supersede an explicit date change or its reset.
@@ -415,42 +371,10 @@ cameraForm.addEventListener('cameraeditorclosed',()=>cameraSettings.clear());
 cameraList.mountSearch();
 
 resetCamera();
-cameraForm.addEventListener('submit',async e=>{
- e.preventDefault();
- if(cameraSaving)return;
- cameraSaving=true;
- const submit=cameraForm.querySelector<HTMLButtonElement>('button[type=submit]')!;
- submit.disabled=true;
- renderCameraList();
- const controls=[...cameraForm.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLButtonElement>('input,select,button'),...['close-dialog','new-camera','batch-open'].map(id=>$<HTMLButtonElement>(id))];
- const disabled=controls.map(c=>c.disabled);
- const payload=cameraInput();
- controls.forEach(c=>c.disabled=true);
- try{
-  $('camera-error').textContent='';
-  const saved=await api<Camera&{detection?:ViewDetection}>('/api/cameras',{method:'POST',body:JSON.stringify(payload)});
-  // The POST committed successfully even if refreshing recordings subsequently fails.
-  (cameraForm.elements.namedItem('id') as HTMLInputElement).value=saved.id;
-  markCameraSaved();
-  await refreshCameras();
-  editCamera(cameras.find(c=>c.id===saved.id)||saved);
-  await loadDay();
-  notify(saved.detection?`Kamera gespeichert. ${saved.detection.message}`:'Kamera gespeichert. Aufnahmen werden eingelesen.');
- }catch(e){$('camera-error').textContent=(e as Error).message}
- finally{controls.forEach((c,i)=>c.disabled=disabled[i]);cameraSaving=false;submit.disabled=false;renderCameraList()}
+initCameraForm({
+ form:cameraForm,api,notify,saving:()=>cameraSaving,setSaving:value=>{cameraSaving=value},input:cameraInput,renderList:renderCameraList,
+ saved:async camera=>{markCameraSaved();await refreshCameras();editCamera(cameras.find(c=>c.id===camera.id)||camera);await loadDay()}
 });
-on('preview',async()=>{
- try{
-  const result=await api<{examples:{file:string;time?:string;error?:string;view?:string}[];limited:boolean;detection?:ViewDetection;wideMarker:string;zoomMarker:string}>('/api/cameras/preview',{method:'POST',body:JSON.stringify(cameraInput())});
-  $('preview-result').hidden=false;
-  const status=result.detection?`${result.detection.message}\nKennungen: Weitwinkel ${result.wideMarker}, Zoom ${result.zoomMarker}\n\n`:'';
-  $('preview-result').textContent=status+(result.examples.length?result.examples.map(v=>`${v.file}${v.view?" · "+({wide:"Weitwinkel",zoom:"Zoom",unknown:"Kennung unklar"}[v.view]||v.view):""}\n→ ${v.error||v.time}`).join('\n\n'):'Keine passenden Videodateien gefunden.');
-  if(result.limited)$('preview-result').textContent+='\nSuche auf 10.000 Einträge begrenzt.'
- }catch(e){
-  $('camera-error').textContent=(e as Error).message
- }
-});
-
 on('new-camera',async()=>{if(cameraSaving||!await confirmDiscard()||!cameraSettings.canChange())return;resetCamera();cameraSettings.clear();showCameraEditor()});
 on('camera-back',()=>{if(cameraSettings.canChange())leaveCameraEditor()});
 on('camera-cancel',()=>{if(cameraSettings.canChange())leaveCameraEditor()});
@@ -476,14 +400,9 @@ on('add-first',()=>{navigate('admin/cameras');resetCamera();showCameraEditor()})
 on('mobile-nav-toggle',()=>{const expanded=document.documentElement.classList.toggle('mobile-nav-open');$('mobile-nav-toggle').setAttribute('aria-expanded',String(expanded))});
 document.addEventListener('pageerror',e=>notify((e as CustomEvent<string>).detail));
 on('play',()=>playing?pause():play());
-on('skip-back',()=>{
- const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,-1);
- if(t!==undefined)seek(t)
-});
-on('skip-forward',()=>{
- const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,1);
- if(t!==undefined)seek(t)
-});
+function seekBoundary(direction:1|-1){const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,direction);if(t!==undefined)seek(t)}
+on('skip-back',()=>seekBoundary(-1));
+on('skip-forward',()=>seekBoundary(1));
 on('zoom-in',()=>zoom(.5));
 on('zoom-out',()=>zoom(2));
 on('reset-zoom',()=>{
@@ -538,38 +457,7 @@ document.addEventListener('visibilitychange',()=>{
   tiles.forEach(t=>t.release())
  }else if(pollingReady)scanPoller.start()
 });
-const loginForm=$<HTMLFormElement>('login-form');
-loginForm.addEventListener('submit',async e=>{
- e.preventDefault();
- const button=loginForm.querySelector('button')!;
- button.disabled=true;
- try{
-  const data=new FormData(loginForm);
-  const res=await fetch('/auth/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(data))});
-  const body=await res.json();
-  if(!res.ok){
-   if(body.totpRequired){
-    const code=loginForm.querySelector<HTMLInputElement>('[name=code]')!,first=$('login-code').hidden;
-    $('login-code').hidden=false;
-    code.disabled=false;
-    code.required=true;
-    code.value='';
-    button.disabled=false;
-    code.focus();
-    if(first){
-     $('login-error').textContent='';
-     return
-    }
-   }
-   throw new Error(body.error)
-  }
-  location.reload()
- }catch(e){
-  $('login-error').textContent=(e as Error).message
- }finally{
-  button.disabled=false
- }
-});
+const loginForm=initLogin();
 let managementInitialized=false;
 async function boot(){
  pollingReady=false;
@@ -703,56 +591,8 @@ on('rebuild-index',async()=>{
  await loadDay();
  notify('Index geleert. Der geöffnete Tag wird erneut eingelesen.')
 });
-overview.onpointerdown=e=>{
- overview.setPointerCapture(e.pointerId);
- seek(from+clamp((e.clientX-overview.getBoundingClientRect().left)/overview.clientWidth,0,1)*(to-from));
- const span=viewEnd-viewStart;
- viewStart=clamp(cursor-span/2,from,to-span);
- viewEnd=viewStart+span;
- draw()
-};
-overview.onpointermove=e=>{
- if(e.buttons===1){
-  const span=viewEnd-viewStart,start=clamp(from+(e.clientX-overview.getBoundingClientRect().left)/overview.clientWidth*(to-from)-span/2,from,to-span);
-  viewStart=start;
-  viewEnd=start+span;
-  draw()
- }
-};
-overview.onkeydown=e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return;
- const target=keyboardSeekTarget(e.key,e.shiftKey,cursor,from,to,state.seekStep);
- if(target!==undefined){
-  e.preventDefault();
-  seek(target)
- }
-};
-function setTimelineHeight(height:number){
- state.timelineHeight=Math.round(clamp(height,100,650));
- $('timeline-viewport').style.height=state.timelineHeight+'px';
- resize.setAttribute('aria-valuenow',String(state.timelineHeight));
- resize.setAttribute('aria-valuetext',`${state.timelineHeight} Pixel`);
- draw()
-}
-let resizeStart=0,resizeHeight=0;
-const resize=$('timeline-resize');
-resize.onpointerdown=e=>{
- resize.setPointerCapture(e.pointerId);
- resizeStart=e.clientY;
- resizeHeight=state.timelineHeight
-};
-resize.onpointermove=e=>{
- if(!resize.hasPointerCapture(e.pointerId))return;
- setTimelineHeight(resizeHeight+e.clientY-resizeStart)
-};
-resize.onpointerup=()=>saveView();
-resize.onkeydown=e=>{
- if(['ArrowUp','ArrowDown'].includes(e.key)){
-  e.preventDefault();
-  setTimelineHeight(state.timelineHeight+(e.key==='ArrowDown'?20:-20));
-  saveView()
- }
-};
+initOverview(overview,{bounds:()=>({from,to,cursor,viewStart,viewEnd}),seek,seekStep:()=>state.seekStep,show:(start,end)=>{viewStart=start;viewEnd=end;draw()}});
+const setTimelineHeight=initTimelineHeight({get:()=>state.timelineHeight,set:height=>{state.timelineHeight=height},draw,save:saveView});
 let observedGridWidth=-1;
 new ResizeObserver(([entry])=>{const width=entry.contentRect.width;if(width===observedGridWidth)return;observedGridWidth=width;scheduleResize(true)}).observe($('video-grid'));
 async function openRecording(r:SearchResult){
@@ -772,62 +612,10 @@ on('latest-recording',async()=>{
 const shortcutHelp=initShortcutHelp();
 on('shortcut-help-open',()=>shortcutHelp.open());
 on('shortcut-help-button',()=>shortcutHelp.open());
-// The tile a single-camera shortcut acts on: fullscreen, focused, hotspot, then the first one.
-function shortcutTile(target?:HTMLElement){
- const element=document.fullscreenElement||expandedTile()||target?.closest('.camera-tile')||document.querySelector('.camera-group.hotspot-primary .camera-tile')||document.querySelector('#video-grid .camera-tile');
- return [...tiles.values()].find(tile=>tile.container===element);
-}
-function changeSpeed(step:number){
- const select=$<HTMLSelectElement>('speed'),index=clamp(select.selectedIndex+step,0,select.options.length-1);
- if(index===select.selectedIndex)return;
- select.selectedIndex=index;select.dispatchEvent(new Event('change',{bubbles:true}));notify('Geschwindigkeit '+select.options[index].text);
-}
-document.addEventListener('keydown',e=>{
- if(shortcutHelp.isOpen)return;
- if(e.key==='Escape'&&document.fullscreenElement)void document.exitFullscreen().catch(()=>notify('Vollbild konnte nicht geschlossen werden.'));
- // Closing an expanded tile consumes Escape, so the page does not also navigate away.
- if(e.key==='Escape'&&collapseTile()){e.preventDefault();return}
- const target=e.target instanceof HTMLElement?e.target:undefined;
- const tag=target?.tagName;
- if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'||tag==='CANVAS'||target?.isContentEditable)return;
- // Inside an enlarged tile its buttons do not swallow the playback shortcuts; Enter still activates them.
- const enlarged=target?.closest<HTMLElement>('.camera-tile');const inViewer=!!enlarged&&(document.fullscreenElement===enlarged||enlarged.classList.contains('expanded'));
- if(target?.closest('button,a,summary,[role="button"],[role="link"]')&&!inViewer&&!(e.key.toLowerCase()==='f'&&target.closest('.camera-tile')))return;
- if(currentPage()!=='recordings'||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!state.shortcuts||!session)return;
- if(e.key===' '||e.key==='Spacebar'||e.code==='Space'||e.key==='k'||e.key==='K'){
-  e.preventDefault();
-  if(playing)pause();else play();
- }else if(e.key==='ArrowLeft'){
-  e.preventDefault();
-  seek(cursor-(e.shiftKey?60:state.seekStep));
- }else if(e.key==='ArrowRight'){
-  e.preventDefault();
-  seek(cursor+(e.shiftKey?60:state.seekStep));
- }else if(e.key==='j'||e.key==='J'){
-  e.preventDefault();
-  seek(cursor-10);
- }else if(e.key==='l'||e.key==='L'){
-  e.preventDefault();
-  seek(cursor+10);
- }else if(e.key==='f'||e.key==='F'){
-  e.preventDefault();
-  const primary=document.fullscreenElement||target?.closest('.camera-tile')||document.querySelector('.camera-group.hotspot-primary .camera-tile')||document.querySelector('.camera-tile');
-  if(primary instanceof HTMLElement)void toggleFullscreen(primary);
- }else if(e.key==='?'){
-  e.preventDefault();shortcutHelp.open();
- }else if(e.key==='m'||e.key==='M'){
-  e.preventDefault();shortcutTile(target)?.audioButton.click();
- }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-  e.preventDefault();changeSpeed(e.key==='ArrowUp'?1:-1);
- }else if(e.key==='n'||e.key==='N'||e.key==='p'||e.key==='P'){
-  // Next or previous recording boundary, like the arrows beside play.
-  e.preventDefault();const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,e.key.toLowerCase()==='n'?1:-1);if(t!==undefined)seek(t);
- }else if(e.key==='Home'||e.key==='End'){
-  e.preventDefault();seek(e.key==='Home'?from:to-.001);
- }else if(e.key===','||e.key==='.'){
-  // Single frames at the usual 25 fps of camera recordings; stepping always pauses first.
-  e.preventDefault();if(playing)pause();seek(cursor+(e.key===','?-.04:.04));
- }
+initPlaybackShortcuts({
+ blocked:()=>shortcutHelp.isOpen,enabled:()=>currentPage()==='recordings'&&state.shortcuts&&!!session,
+ togglePlay:()=>{if(playing)pause();else play()},pause:()=>{if(playing)pause()},seekBy:seconds=>seek(cursor+seconds),seekDay:end=>seek(end?to-.001:from),seekStep:()=>state.seekStep,
+ boundary:seekBoundary,tiles:()=>[...tiles.values()],toggleFullscreen,openHelp:()=>shortcutHelp.open(),notify
 });
 
 initCameraBatch({api,notify,cameras:()=>cameras,date:()=>dateInput.value,dialog,cameraInput,discardCamera,resetCamera,refreshCameras,loadDay:()=>loadDay()});

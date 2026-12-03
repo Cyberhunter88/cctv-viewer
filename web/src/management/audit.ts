@@ -9,7 +9,6 @@ export const auditPage = `
     <h2 id="audit-title">Protokoll</h2>
     <button id="audit-close" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
   </div>
-  <p class="settings-intro">Wer hat sich angemeldet und was wurde geändert?</p>
   <p class="muted">Anmeldungen und Änderungen durch Administratoren. Einträge werden nach 180 Tagen gelöscht.</p>
   <div class="dialog-actions">
     <button id="audit-refresh" class="button secondary" type="button">Aktualisieren</button>

@@ -10,7 +10,6 @@ export const sessionsPage = `
     <h2 id="sessions-title">Meine Sitzungen</h2>
     <button id="sessions-close" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
   </div>
-  <p class="settings-intro">Aktive Anmeldungen prüfen und bei Bedarf beenden.</p>
   <p class="muted">Aktive Anmeldungen verwalten. Nach dem Beenden einer Sitzung ist eine neue Anmeldung erforderlich.</p>
   <div class="dialog-actions">
     <button id="sessions-refresh" class="button secondary" type="button">Aktualisieren</button>

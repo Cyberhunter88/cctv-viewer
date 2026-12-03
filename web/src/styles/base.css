@@ -1,0 +1,52 @@
+@layer reset {
+ *,*::before,*::after { box-sizing:border-box; }
+ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; scroll-padding-top:var(--space-4); }
+ body { margin:0; }
+ h1,h2,h3,h4,p,dl,dd,figure { margin-top:0; }
+ button,input,select,textarea { font:inherit; color:inherit; }
+ button,a,input,select,summary { -webkit-tap-highlight-color:transparent; }
+ button,a { touch-action:manipulation; }
+ button { cursor:pointer; }
+ a { color:inherit; text-decoration:none; }
+ img,video,canvas,svg { display:block; max-width:100%; }
+ svg { width:22px; height:22px; flex:none; }
+ summary { cursor:pointer; list-style:none; }
+ summary::-webkit-details-marker { display:none; }
+ summary::marker { content:''; }
+ fieldset { min-width:0; }
+}
+
+@layer base {
+ :root { font-family:var(--font); font-size:14px; line-height:1.5; color:var(--text); background:var(--background); font-synthesis:none; }
+ body { min-height:100dvh; background:var(--background); }
+ h1 { font-size:28px; line-height:1.2; font-weight:650; letter-spacing:-.02em; margin-bottom:var(--space-1); }
+ h2 { font-size:22px; line-height:1.25; font-weight:650; letter-spacing:-.015em; margin-bottom:var(--space-3); }
+ h3 { font-size:16px; line-height:1.35; font-weight:650; margin-bottom:var(--space-3); }
+ h4 { font-size:14px; line-height:1.4; font-weight:650; margin-bottom:var(--space-2); }
+ p { line-height:1.6; }
+ code,pre,kbd { font-family:var(--mono); }
+
+ /* Form controls: visible edge ≥ 3:1 against the surface. */
+ input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea {
+  min-width:0; min-height:44px; padding:10px 12px; color:var(--text); background:var(--input);
+  border:1px solid var(--control-line); border-radius:var(--radius-s); line-height:1.4;
+ }
+ input::placeholder,textarea::placeholder { color:var(--subtle); opacity:1; }
+ input[type=checkbox],input[type=radio] { width:20px; height:20px; margin:0; flex:none; accent-color:var(--accent); }
+ input[type=date]::-webkit-calendar-picker-indicator { opacity:1; cursor:pointer; }
+ select { cursor:pointer; }
+ label { display:flex; flex-direction:column; gap:var(--space-2); font-size:13px; font-weight:550; color:var(--muted); }
+ label small,small { font-size:12px; font-weight:400; line-height:1.5; color:var(--muted); }
+ fieldset { margin:0; padding:var(--space-4); border:1px solid var(--line); border-radius:var(--radius); }
+ legend { padding:0 var(--space-2); font-weight:650; color:var(--text); }
+ pre { margin:0; padding:var(--space-3); white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; line-height:1.7; background:var(--input); border:1px solid var(--line); border-radius:var(--radius-s); }
+ dt { font-weight:600; }
+
+ /* One focus style everywhere: 2 px solid ring with an offset. */
+ :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+ input:focus-visible,select:focus-visible,textarea:focus-visible { outline-offset:1px; border-color:var(--focus); }
+ button:disabled,.button:disabled { cursor:default; opacity:.5; }
+
+ /* Pointer targets inside the signed-in app (WCAG 2.5.8, with 44 px as house rule). */
+ #app button { min-width:44px; min-height:44px; }
+}
