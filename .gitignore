@@ -2,6 +2,7 @@
 /bin/
 node_modules/
 web/dist/app.js
+web/dist/style.css
 web/dist/app.js.map
 /web/dist/chunks/
 .env

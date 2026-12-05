@@ -7,7 +7,6 @@ export const accountPage = `
     <h2 id="password-title">Mein Konto</h2>
     <button type="button" id="password-close" class="button secondary" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
   </div>
-  <p class="settings-intro">Dein Konto und dein Passwort verwalten.</p>
   <p id="account-info" class="muted"></p>
   <form id="password-form" class="settings-form">
     <label>Bisheriges Passwort<input name="current" type="password" autocomplete="current-password" required maxlength="1024"></label>

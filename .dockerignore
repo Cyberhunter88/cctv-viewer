@@ -7,6 +7,7 @@ data
 !.env.example
 *.db*
 web/dist/app.js
+web/dist/style.css
 web/dist/app.js.map
 web/dist/chunks/
 secrets

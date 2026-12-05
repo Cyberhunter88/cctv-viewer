@@ -21,6 +21,7 @@ test('search loads later pages and reports the full result count',async({page})=
 
 test('search offers chronological order and groups results by day',async({page})=>{
  await login(page);await openNavigation(page,'search-button');
+ await page.locator('#search-filters > summary').click();
  await page.locator('#search-form select[name=order]').selectOption('asc');
  await page.locator('#search-form button[type=submit]').click();
  await expect(page.locator('.search-day').first()).toBeVisible();

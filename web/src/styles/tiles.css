@@ -1,0 +1,92 @@
+@layer pages {
+ /* ---------- Video grid and tiles */
+ .video-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--grid-gap); min-width:0; }
+ .camera-group { container-type:inline-size; min-width:0; display:grid; align-content:start; gap:var(--space-2); }
+ .camera-group.dual { grid-template-columns:minmax(0,1fr); align-self:start; }
+ .camera-group.dual.zoom-open { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ @container (width < 720px) { .camera-group.dual > .camera-tile { grid-column:1/-1; } }
+ .camera-group.hotspot-primary,.camera-tile.hotspot-primary { grid-column:span 2; grid-row:span 2; }
+ @media (max-width:700px) { .camera-group.hotspot-primary,.camera-tile.hotspot-primary { grid-column:auto; grid-row:auto; } }
+
+ .camera-tile { position:relative; display:grid; grid-template-rows:minmax(0,1fr) auto; width:100%; min-width:0; overflow:hidden; background:var(--video); border:1px solid var(--line); border-radius:var(--radius); }
+ :root[data-theme=light] .camera-tile { border-color:#c4cad3; }
+ .camera-tile > video,.camera-tile > .tile-footer { grid-column:1; }
+ .camera-tile video { grid-row:1; width:100%; height:100%; min-height:0; object-fit:contain; background:var(--video); touch-action:none; transform-origin:center; }
+ .camera-tile.frame-pending video { visibility:hidden; }
+ .tile-header { position:absolute; inset:0 0 auto; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-2) var(--space-3); background:linear-gradient(#000000b8,#0000); color:var(--video-text); font-size:13px; pointer-events:none; }
+ .tile-title { display:block; min-width:44px; min-height:44px; margin-block:-8px; padding:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; background:transparent; color:inherit; font:inherit; font-weight:600; text-align:left; text-shadow:0 1px 2px #000c; pointer-events:auto; }
+ .tile-header small { flex-shrink:0; padding:2px 6px; border:1px solid #ffffff38; border-radius:4px; background:#000000a0; color:var(--video-muted); font-size:12px; letter-spacing:.02em; }
+ .tile-header small:empty { display:none; }
+ .camera-tile :is(.tile-title,.tile-retry):focus-visible { outline-color:var(--video-focus); outline-offset:-2px; }
+ .tile-message { position:absolute; inset:44px var(--space-2) var(--space-2); grid-row:1/2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-1); overflow:auto; color:var(--video-muted); font-size:13px; text-align:center; pointer-events:none; }
+ .tile-message .symbol { font-size:22px; color:var(--video-muted); }
+ .tile-message.error { color:#ffc9a8; }
+ .tile-message .tile-message-text { max-width:32ch; line-height:1.45; }
+ .tile-message .symbol.spinner { width:22px; height:22px; border:2px solid #ffffff33; border-top-color:var(--video-focus); border-radius:50%; animation:tile-spin .9s linear infinite; }
+ @keyframes tile-spin { to { transform:rotate(360deg); } }
+ .tile-retry { flex-shrink:0; padding:8px 14px; border:1px solid #ffffff59; border-radius:var(--radius-s); background:#ffffff1f; color:var(--video-text); font-weight:600; pointer-events:auto; }
+ .tile-retry:hover { background:#ffffff33; }
+ .camera-tile .tile-progress { grid-row:1; grid-column:1; align-self:end; z-index:2; height:3px; background:var(--video-focus); transform:scaleX(0); transform-origin:left; pointer-events:none; }
+ .camera-tile .tile-footer { grid-row:2; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); padding:6px var(--space-2) 6px var(--space-3); background:var(--panel); color:var(--text); border-top:1px solid var(--line); font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; }
+ .tile-footer > span:nth-child(2) { margin-right:auto; color:var(--muted); font-family:var(--font); }
+ .tile-actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-1); max-width:100%; min-width:0; margin-left:auto; font-family:var(--font); }
+ .camera-tile .tile-actions button { display:inline-flex; align-items:center; justify-content:center; flex:none; height:44px; padding:0 12px; border:1px solid transparent; border-radius:var(--radius-s); background:var(--surface); color:var(--text); font-size:13px; font-weight:600; white-space:nowrap; }
+ .camera-tile .tile-actions button:hover { background:var(--surface-strong); }
+ .camera-tile .tile-actions :is(.tile-audio,.tile-expand,.tile-pip) { width:44px; padding:0; }
+ .camera-tile .tile-actions button[hidden] { display:none; }
+ .camera-tile .tile-actions button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); }
+ .tile-actions svg { width:20px; height:20px; }
+ .camera-tile.no-recording .tile-status { visibility:hidden; }
+ .camera-tile.no-recording .tile-footer > span:first-child { color:var(--muted); }
+ .hide-showTimestamps .camera-tile:not(.live-tile) .tile-footer > span:first-child { display:none; }
+ .camera-tile.expanded,.camera-tile:fullscreen { position:fixed; inset:var(--space-3); z-index:50; height:auto!important; max-height:none!important; aspect-ratio:auto!important; box-shadow:var(--shadow-2); }
+ .camera-tile:fullscreen { inset:0; width:100%; height:100%!important; grid-template-rows:minmax(0,1fr); border:0; border-radius:0; }
+ .camera-tile:fullscreen video { height:100%; object-fit:contain!important; }
+ .camera-tile:is(.expanded,:fullscreen) .tile-header { font-size:16px; }
+ /* Playback controls inside an enlarged tile: the page transport is not part of the fullscreen element. */
+ .tile-transport { display:none; align-items:center; gap:var(--space-1); font-family:var(--font); }
+ .camera-tile:is(.expanded,:fullscreen) .tile-transport { display:flex; }
+ .camera-tile:is(.expanded,:fullscreen) .tile-footer { flex-wrap:nowrap; }
+ .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:first-child { flex:1 1 0; min-width:0; }
+ .camera-tile:is(.expanded,:fullscreen) .tile-footer > .tile-actions { flex:1 1 0; justify-content:flex-end; }
+ .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:nth-child(2) { display:none; }
+ .tile-transport button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid transparent; border-radius:50%; background:transparent; color:var(--text); }
+ .tile-transport button:hover { background:var(--surface); }
+ .tile-transport .tile-play { width:48px; height:48px; background:var(--accent); color:var(--accent-ink); }
+ .tile-transport .tile-play:hover { background:var(--accent); filter:brightness(1.08); }
+ .tile-transport svg { width:20px; height:20px; }
+ .tile-transport .tile-play svg { fill:currentColor; stroke-width:2.4; }
+ .camera-tile:is(.expanded,:fullscreen) video { cursor:pointer; }
+ .tile-flash { position:absolute; left:50%; top:50%; z-index:3; display:flex; align-items:center; justify-content:center; width:72px; height:72px; margin:-36px 0 0 -36px; border-radius:50%; background:#000000a0; color:#fff; opacity:0; pointer-events:none; transform:scale(.8); }
+ .tile-flash svg { width:32px; height:32px; fill:currentColor; stroke-width:2.6; }
+ .tile-flash.visible { animation:tile-flash .6s ease-out; }
+ @keyframes tile-flash { 0% { opacity:1; transform:scale(.8); } 100% { opacity:0; transform:scale(1.15); } }
+ @media (prefers-reduced-motion:reduce) { .tile-flash.visible { animation:none; } }
+ /* Fullscreen: the bars lie over the picture and fade out while it plays untouched. */
+ .camera-tile:fullscreen .tile-footer { position:absolute; inset:auto 0 0; z-index:3; padding:var(--space-4) var(--space-4) var(--space-3); border:0; background:linear-gradient(#0000,#000000c8); color:var(--video-text); }
+ .camera-tile:fullscreen .tile-footer :is(.tile-transport button:not(.tile-play),.tile-actions button) { background:#ffffff1f; color:var(--video-text); }
+ .camera-tile:fullscreen .tile-footer :is(.tile-transport button:not(.tile-play),.tile-actions button):hover { background:#ffffff38; }
+ .camera-tile:is(:fullscreen,.expanded) :is(.tile-header,.tile-footer) { transition:opacity .25s ease; }
+ .camera-tile.idle:is(:fullscreen,.expanded) :is(.tile-header,.tile-footer) { opacity:0; }
+ .camera-tile.idle:is(:fullscreen,.expanded) { cursor:none; }
+ .camera-tile.idle:is(:fullscreen,.expanded) video { cursor:none; }
+ /* Hotspot marker before the camera name, only where the name chooses the large tile. */
+ .tile-hotspot-marker { display:none; }
+ .hotspot-layout .tile-hotspot-marker { display:inline-flex; vertical-align:-3px; margin-right:6px; opacity:.75; }
+ .hotspot-layout .tile-hotspot-marker svg { width:16px; height:16px; }
+ .hotspot-layout .hotspot-primary .tile-hotspot-marker { color:var(--video-focus); opacity:1; }
+ .hotspot-layout .tile-title:hover .tile-hotspot-marker { opacity:1; }
+ /* Quiet tiles: secondary details appear on hover or focus; touch devices always show them. */
+ @media (hover:hover) {
+  .camera-tile :is(.tile-header small:not(.live-badge),.tile-status,.tile-actions) { opacity:0; transition:opacity .15s ease; }
+  .camera-tile:is(:hover,:focus-within,.expanded,:fullscreen) :is(.tile-header small,.tile-status,.tile-actions) { opacity:1; }
+ }
+ @media (max-width:700px) {
+  .tile-header { padding:var(--space-2); }
+  /* Small pictures keep room for the retry button. */
+  .tile-message { inset-block:36px 0; }
+  .tile-message.error .symbol { display:none; }
+  .tile-footer > span:nth-child(2) { display:none; }
+  .camera-tile.expanded { inset:0; border-radius:0; }
+ }
+}

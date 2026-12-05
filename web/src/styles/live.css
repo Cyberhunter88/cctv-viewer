@@ -1,0 +1,37 @@
+@layer pages {
+ /* ---------- Live */
+ .live-grid { margin-top:0; align-items:start; }
+ /* Live tiles share the recording tile: picture with name overlay, footer with status and icon actions. */
+ #live-page.content-page { max-width:1840px; padding-top:var(--space-5); }
+ .live-toolbar-label { color:var(--muted); font-size:13px; }
+ .live-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+ #live-page:has(.live-tile.live-playing) .live-dot { background:#e5484d; box-shadow:0 0 0 3px #e5484d33; }
+ .live-tile { grid-template-rows:auto auto; }
+ .live-tile video { grid-row:1; aspect-ratio:16/9; height:auto; }
+ .live-tile .tile-title { min-height:0; margin:0; }
+ .live-tile .tile-header .live-badge { display:inline-flex; align-items:center; gap:5px; border-color:#ffffff38; color:var(--video-text); font-weight:650; letter-spacing:.06em; opacity:1; }
+ .live-tile .tile-header .live-badge::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--video-muted); }
+ .live-tile.live-playing .tile-header .live-badge::before { background:#e5484d; }
+ .live-tile .tile-message { inset:44px var(--space-2) var(--space-2); }
+ .live-tile .tile-message:not([hidden]) { pointer-events:auto; }
+ .live-tile-status { margin-right:auto; color:var(--muted); font-family:var(--font); }
+ .live-quality-hint { flex-basis:100%; order:3; margin:0; font-family:var(--font); }
+ .live-tile .tile-actions select { min-height:44px; max-width:100%; min-width:0; padding:6px 10px; border-color:transparent; background-color:var(--surface); font-size:13px; }
+ .camera-tile .tile-actions :is(.tile-reconnect) { width:44px; padding:0; }
+ .live-tile:is(:fullscreen,.expanded) { grid-template-rows:minmax(0,1fr) auto; background:var(--video); }
+ .live-tile:is(:fullscreen,.expanded) video { height:100%; min-height:0; aspect-ratio:auto; }
+ .live-tile.expanded { z-index:1000; }
+ .live-setup-row { margin:var(--space-4) 0 0; }
+ #live-page .camera-filters { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+ #live-admin fieldset { margin:var(--space-5) 0; }
+ .live-editor form,.live-source-list { display:grid; gap:var(--space-5); }
+ .source-state { align-self:center; color:var(--muted); font-size:13px; }
+ .live-source-card .form-row,.live-source-card details { margin-top:var(--space-4); }
+ .share-url-row { display:flex; align-items:center; gap:var(--space-3); margin-top:var(--space-3); }
+ .share-url-row code { flex:1; min-width:0; overflow-wrap:anywhere; user-select:all; }
+ #live-share-password { display:block; margin-top:var(--space-3); padding:var(--space-3); overflow-wrap:anywhere; user-select:all; }
+ @media (max-width:700px) {
+  .live-grid .camera-group.dual { display:flex; flex-direction:column; }
+  .share-url-row { flex-wrap:wrap; }
+ }
+}
