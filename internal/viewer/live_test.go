@@ -219,6 +219,7 @@ func TestLiveMigrationAndMissingBinary(t *testing.T) {
 	}
 }
 func TestLiveSyntheticRestream(t *testing.T) {
+	t.Parallel()
 	binary := os.Getenv("CTV_TEST_GO2RTC")
 	if binary == "" {
 		t.Skip("CTV_TEST_GO2RTC required for real RTSP/WebSocket integration")

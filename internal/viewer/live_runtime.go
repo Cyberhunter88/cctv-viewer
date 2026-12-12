@@ -104,9 +104,16 @@ func freeLocalAddress() (string, error) {
 	ln.Close()
 	return address, nil
 }
+
+// setting reads one value while activateSettings may replace the configuration.
+func (s *liveService) setting(read func(*Config) string) string {
+	s.app.cfgMu.RLock()
+	defer s.app.cfgMu.RUnlock()
+	return read(&s.app.cfg)
+}
 func (s *liveService) run(ctx context.Context) {
 	defer close(s.done)
-	binary := s.app.cfg.Go2RTCPath
+	binary := s.setting(func(c *Config) string { return c.Go2RTCPath })
 	if binary == "" {
 		binary = "go2rtc"
 	}
@@ -143,7 +150,7 @@ func (s *liveService) runProcess(ctx context.Context, binary string) error {
 	// for discovery, RTMP or public management listeners are inherited.
 	config := map[string]any{"modules": []string{"api", "ws", "http", "rtsp", "webrtc", "mp4", "exec", "ffmpeg"}, "api": map[string]any{"listen": api, "username": "viewer", "password": s.secret, "local_auth": true}, "rtsp": map[string]any{"listen": rtsp}, "webrtc": map[string]any{"listen": liveWebRTCListen, "ice_servers": []any{}}, "log": map[string]any{"level": "error"}}
 	b, _ := json.Marshal(config)
-	file, e := os.CreateTemp(filepath.Join(s.app.cfg.DataDir, "cache"), "live-runtime-*.json")
+	file, e := os.CreateTemp(filepath.Join(s.setting(func(c *Config) string { return c.DataDir }), "cache"), "live-runtime-*.json")
 	if e != nil {
 		return e
 	}
@@ -407,7 +414,7 @@ func (s *liveService) refreshGateway() {
 		}
 		return
 	}
-	address := s.app.cfg.LiveRTSPAddress
+	address := s.setting(func(c *Config) string { return c.LiveRTSPAddress })
 	if address == "" {
 		address = "127.0.0.1:8554"
 	}

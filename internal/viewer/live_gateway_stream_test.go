@@ -145,6 +145,7 @@ func (f gatewayFixture) read(scheme string, options ...string) (int, string, err
 // larger than one UDP datagram over RTSP/TCP. Home Assistant must still receive every
 // frame without loss: the gateway asks go2rtc to repacketize without re-encoding.
 func TestLiveGatewayForwardsLargeCameraPackets(t *testing.T) {
+	t.Parallel()
 	f := newGatewayFixture(t, 8000, nil)
 	// 5 s at 15 fps are 75 frames; at most one GOP (15 frames) may precede the first keyframe.
 	// Before the fix the share delivered no frame at all.
@@ -158,6 +159,7 @@ func TestLiveGatewayForwardsLargeCameraPackets(t *testing.T) {
 // TestLiveGatewaySpeaksRTSPSWithCertificate checks the encrypted share: with a certificate
 // the listener accepts RTSPS only, and Home Assistant receives the same clean video.
 func TestLiveGatewaySpeaksRTSPSWithCertificate(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	certFile, keyFile := filepath.Join(dir, "share.crt"), filepath.Join(dir, "share.key")
 	writeTestCertificate(t, certFile, keyFile)
@@ -192,6 +194,7 @@ func TestLiveGatewaySpeaksRTSPSWithCertificate(t *testing.T) {
 // Home Assistant streams a camera while it records or takes a snapshot. Both readers share
 // one route and must each receive clean video.
 func TestLiveGatewayFeedsConcurrentReadersWithoutLoss(t *testing.T) {
+	t.Parallel()
 	f := newGatewayFixture(t, 1400, nil)
 	type result struct {
 		frames int

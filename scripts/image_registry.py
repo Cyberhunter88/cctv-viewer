@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inspect, verify and copy tested OCI indexes. This module never builds images."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -54,8 +55,15 @@ def verify(image, index, version, commit, arches=ARCHES):
     found = platforms(index)
     if not set(arches).issubset(found):
         raise ValueError(f"Image enthält nicht alle verlangten Plattformen: {', '.join(arches)}")
-    for arch in arches:
-        config = json.loads(docker("inspect", f"{image}@{found[arch]}", "--format", "{{json .Image}}"))
+    unknown = [child["digest"] for child in index.get("manifests", [])
+               if child.get("platform", {}).get("os") == "unknown"]
+    # Read-only registry requests run at once; the checks below keep their order.
+    with ThreadPoolExecutor(8) as pool:
+        configs = pool.map(lambda arch: docker("inspect", f"{image}@{found[arch]}", "--format", "{{json .Image}}"), arches)
+        attestations = pool.map(lambda digest: docker("inspect", f"{image}@{digest}", "--raw"), unknown)
+        configs, attestations = list(configs), list(attestations)
+    for arch, raw in zip(arches, configs):
+        config = json.loads(raw)
         labels = config.get("config", {}).get("Labels", {})
         if config.get("os") != "linux" or config.get("architecture") != arch:
             raise ValueError(f"Plattform-Konfiguration für {arch} stimmt nicht")
@@ -63,11 +71,9 @@ def verify(image, index, version, commit, arches=ARCHES):
             raise ValueError(f"Image-Version für {arch} stimmt nicht mit package.json/Release {version} überein")
         if labels.get("org.opencontainers.image.revision") != commit:
             raise ValueError(f"Image-Commit für {arch} stimmt nicht mit {commit} überein")
-    for child in index.get("manifests", []):
-        if child.get("platform", {}).get("os") == "unknown":
-            attestation = json.loads(docker("inspect", f"{image}@{child['digest']}", "--raw"))
-            if not isinstance(attestation, dict):
-                raise ValueError("Ungültiges SBOM/Provenienz-Manifest")
+    for raw in attestations:
+        if not isinstance(json.loads(raw), dict):
+            raise ValueError("Ungültiges SBOM/Provenienz-Manifest")
     return found
 
 
