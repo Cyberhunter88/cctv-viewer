@@ -27,6 +27,8 @@
   --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;
   /* Shell */
   --nav-width:232px; --shell-space:var(--space-7); --page-gap:var(--space-5); --grid-gap:var(--space-3);
+  /* Phone bars at the bottom edge; zero elsewhere */
+  --bottom-nav:0px; --bottom-transport:0px;
  }
  :root[data-theme=light] {
   color-scheme: light;
@@ -48,6 +50,10 @@
  @media (max-width:1100px) { :root.rail-auto { --nav-width:72px; } }
  @media (max-width:1100px) { :root { --shell-space:var(--space-5); } }
  @media (max-width:700px) {
-  :root,:root:is(.rail-collapsed,.rail-auto) { --nav-width:0px; --shell-space:var(--space-3); --page-gap:var(--space-4); }
+  :root,:root:is(.rail-collapsed,.rail-auto) { --nav-width:0px; --shell-space:var(--space-3); --page-gap:var(--space-4); --bottom-nav:calc(57px + env(safe-area-inset-bottom)); --bottom-transport:61px; }
+ }
+ /* Phone held sideways: app.ts always sets .rail-collapsed here. */
+ @media (min-width:701px) and (max-width:1000px) and (max-height:500px) {
+  :root.rail-collapsed { --nav-width:calc(64px + env(safe-area-inset-left)); --shell-space:var(--space-3); --page-gap:var(--space-3); }
  }
 }

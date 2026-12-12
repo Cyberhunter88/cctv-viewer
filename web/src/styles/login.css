@@ -1,8 +1,4 @@
 @layer pages {
- /* ---------- Phone menu toggle (after .button so it can hide it) */
- #mobile-nav-toggle { display:none; }
- @media (max-width:700px) { #mobile-nav-toggle { display:inline-flex; grid-column:2; grid-row:1; width:44px; padding:0; color:var(--text); } #mobile-nav-toggle svg { width:22px; height:22px; } #mobile-nav-toggle[aria-expanded=true] { background:var(--surface); } }
-
  /* ---------- Boot error */
  .boot-error { min-height:100dvh; max-width:620px; margin:auto; padding:var(--space-7); display:grid; align-content:center; justify-items:start; gap:var(--space-3); }
  .boot-error h1 { font-size:clamp(24px,5vw,36px); }
@@ -17,5 +13,5 @@
  .login-box form .button { margin-top:var(--space-2); }
  .login-theme { flex-direction:row; align-items:center; justify-content:space-between; margin-top:var(--space-5); padding-top:var(--space-4); border-top:1px solid var(--line); }
  .login-theme select { width:140px; }
- @media (max-width:700px) { .login { padding:var(--space-3); } .login-panel { padding:var(--space-5); } }
+ @media (max-width:700px) { .login { padding:calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom)); } .login-panel { padding:var(--space-5); } }
 }

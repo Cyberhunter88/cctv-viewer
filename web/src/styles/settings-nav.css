@@ -22,10 +22,10 @@
  .settings-link-icon svg { width:18px; height:18px; }
  @media (min-width:901px) {
   :root.settings-open .workspace { padding-left:240px; }
-  .settings-nav { position:fixed; z-index:15; top:0; bottom:0; left:var(--nav-width); width:240px; overflow-y:auto; overscroll-behavior:contain; padding:var(--space-6) var(--space-3); border-right:1px solid var(--line); background:var(--background); }
+  .settings-nav { position:fixed; z-index:15; top:0; bottom:0; left:var(--nav-width); width:240px; overflow-y:auto; overscroll-behavior:contain; padding:calc(var(--space-6) + env(safe-area-inset-top)) var(--space-3) var(--space-6); border-right:1px solid var(--line); background:var(--background); }
  }
  @media (max-width:900px) {
-  .settings-nav { position:sticky; z-index:15; top:0; flex-direction:row; align-items:center; gap:var(--space-4); overflow-x:auto; scrollbar-width:none; padding:var(--space-2) var(--shell-space); border-bottom:1px solid var(--line); background:var(--background); }
+  .settings-nav { position:sticky; z-index:15; top:env(safe-area-inset-top); flex-direction:row; align-items:center; gap:var(--space-4); overflow-x:auto; scrollbar-width:none; padding:var(--space-2) var(--shell-space); border-bottom:1px solid var(--line); background:var(--background); }
   .settings-nav::-webkit-scrollbar { display:none; }
   .settings-nav-title { display:none; }
   .settings-nav-group { flex-direction:row; align-items:center; gap:var(--space-1); }
@@ -38,7 +38,7 @@
  .content-page > .dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-5); padding-bottom:var(--space-4); border-bottom:1px solid var(--line); }
  .content-page > .dialog-heading h2 { margin:0; font-size:26px; }
  @media (max-width:700px) {
-  .content-page { padding:var(--space-5) var(--space-4); }
+  .content-page { padding:var(--space-4) var(--space-4) calc(var(--space-5) + var(--bottom-nav)); }
   .content-page > .dialog-heading { flex-direction:column-reverse; align-items:flex-start; gap:var(--space-1); }
   .content-page > .dialog-heading h2 { font-size:22px; }
  }

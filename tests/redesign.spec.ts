@@ -34,7 +34,9 @@ test('archive and settings pages fit phones, landscape, tablets and desktop',asy
    await expect(page.locator('#timeline-section > #playback-controls')).toHaveCount(1);
    await expect(page.locator('#playback-controls')).toHaveCSS('position','static');
    if(width<=700){
-    await expect(page.locator('#mobile-nav-toggle')).toBeVisible();
+    // The four views stay at the bottom edge with playback directly above them.
+    const nav=await page.locator('#rail-nav').boundingBox(),transport=await page.locator('.transport').boundingBox();
+    expect(Math.round(nav!.y+nav!.height)).toBe(height);expect(Math.abs(transport!.y+transport!.height-nav!.y)).toBeLessThan(2);
     expect(await page.locator('.camera-group').first().evaluate(el=>el.clientWidth)).toBeGreaterThanOrEqual(300);
    }
    const sizes=await page.locator('#app button:not([hidden]),#app .rail-item').filter({visible:true}).evaluateAll(elements=>elements.map(el=>({name:el.getAttribute('aria-label')||el.textContent,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));

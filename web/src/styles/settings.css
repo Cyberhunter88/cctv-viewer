@@ -34,6 +34,8 @@
   .settings-page fieldset { padding:var(--space-4); }
   .settings-page .dialog-actions .primary { margin-left:0; }
   .settings-page .dialog-actions > button { flex:1 1 auto; }
+  /* Full-width buttons sit below each other, so the shared spacing to the right would only make them uneven. */
+  .settings-form > .button { width:100%; margin-right:0; }
   .content-page > .dialog-heading > .button.secondary { padding-left:0; padding-right:var(--space-2); }
  }
 
