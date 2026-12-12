@@ -1,13 +1,13 @@
 # Local development on Windows and CachyOS
 
-Use VS Code and a local Codex CLI from a normal checkout. Read `AGENTS.md` before work. Check `git status --short --branch` and the current branch before editing. Keep local settings and credentials outside Git. The commands below work in PowerShell and a POSIX shell.
+Use VS Code and a local Claude Code CLI from a normal checkout. Read `CLAUDE.md` before work. Check `git status --short --branch` and the current branch before editing. Keep local settings and credentials outside Git. The commands below work in PowerShell and a POSIX shell.
 
 ## First setup on a new computer
 
 1. Install Git (Git for Windows on Windows), VS Code, Node.js in the version recorded in `.node-version`, and the Go version in `go.mod`. Install Python 3, FFmpeg, and the matching Playwright browsers when running the corresponding tests. Check `node --version`, `go version`, and `git --version` against the project and CI requirements. If PowerShell blocks `npm.ps1` under the local execution policy, run `npm.cmd` with the same arguments.
 2. Clone the GitHub repository and open the clone in VS Code. Configure Git authentication on this computer without storing credentials in the repository.
 3. From the repository root, run `git config --local core.hooksPath .githooks`, `npm ci`, and `node scripts/check-secrets.mjs --working-tree`. On CachyOS, confirm that `.githooks/pre-push` is executable. Repeat the hook setup for every clone because local Git configuration is not shared through GitHub.
-4. Run the checks relevant to the task. For changes affecting both application parts, run `npm run typecheck`, `npm test`, `npm run build`, `go vet ./...`, and `go test -race ./...`. See `AGENTS.md` for browser and workflow checks.
+4. Run the checks relevant to the task. For changes affecting both application parts, run `npm run typecheck`, `npm test`, `npm run build`, `go vet ./...`, and `go test -race ./...`. See `CLAUDE.md` for browser and workflow checks.
 
 ## Start a task
 

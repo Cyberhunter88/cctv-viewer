@@ -5,8 +5,10 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -51,6 +53,9 @@ func (a *App) oidcStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state, nonce, verifier := token(), token(), oauth2.GenerateVerifier()
+	if r.URL.Query().Get("app") == "android" {
+		state = androidStatePrefix + state
+	}
 	a.db.Cleanup(r.Context())
 	sealedNonce, e := a.db.sealSecret(nonce, secretScope("oidc_flows", digest(state), "nonce"))
 	if e != nil {
@@ -110,6 +115,10 @@ func (a *App) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	cookie, e := r.Cookie(a.oidcCookie())
 	state := r.URL.Query().Get("state")
+	if e != nil && strings.HasPrefix(state, androidStatePrefix) {
+		oidcReturnToApp(w, r)
+		return
+	}
 	if e != nil || state == "" || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(state)) != 1 {
 		fail(w, 400, "OIDC-Anfrage ungültig")
 		return
@@ -178,6 +187,47 @@ func (a *App) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	a.recordAudit(r.Context(), s.Name, "login.oidc", "", a.clientIP(r), true)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// The Android app signs in through the system browser so passkeys work, while the flow cookie
+// stays in its WebView. The prefix marks those flows.
+const androidStatePrefix = "android."
+
+var appReturnPage = template.Must(template.New("app-return").Parse(`<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Anmeldung · CCTV Viewer</title>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main class="login">
+      <div class="login-panel">
+        <div class="login-box">
+          <h1>Anmeldung fortsetzen</h1>
+          <a class="button primary" href="{{.}}">Zurück zur App</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
+`))
+
+// oidcReturnToApp hands the provider response back to the app. It creates no session: only the
+// app's WebView holds the flow cookie. The intent URL names the package so that no other app can
+// receive the response through the same scheme.
+func oidcReturnToApp(w http.ResponseWriter, r *http.Request) {
+	query := url.Values{}
+	for _, key := range []string{"code", "state", "error"} {
+		if value := r.URL.Query().Get(key); value != "" {
+			query.Set(key, value)
+		}
+	}
+	target := "intent://oidc/callback?" + query.Encode() + "#Intent;scheme=cctvviewer;package=io.github.cyberhunter88.cctvviewer;end"
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = appReturnPage.Execute(w, template.URL(target))
 }
 func (a *App) oidcCookie() string {
 	if a.testOIDC {

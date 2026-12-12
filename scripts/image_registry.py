@@ -19,7 +19,8 @@ def docker(*args, missing_ok=False):
                             capture_output=True, text=True)
     if result.returncode:
         # Authentication, rate limits and server errors must never mean "absent".
-        if missing_ok and re.search(r"manifest unknown|not found|name unknown", result.stderr, re.I) and not re.search(r"unauthorized|denied|forbidden|429|timeout|certificate", result.stderr, re.I):
+        # The word boundaries keep commit SHAs that happen to contain 429 out of the match.
+        if missing_ok and re.search(r"manifest unknown|not found|name unknown", result.stderr, re.I) and not re.search(r"unauthorized|denied|forbidden|\b429\b|timeout|certificate", result.stderr, re.I):
             return None
         raise RuntimeError(f"Registry-Anfrage fehlgeschlagen ({args[0]} {args[1]}): {result.stderr.strip()}")
     return result.stdout
