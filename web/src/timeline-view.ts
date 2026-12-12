@@ -39,16 +39,31 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   const width=Math.max(100,overview.parentElement!.clientWidth),dpr=devicePixelRatio||1;
   if(overview.width!==width*dpr){overview.width=width*dpr;overview.height=34*dpr}
   const ctx=overview.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);
-  const ids=cameras.map(camera=>camera.id),key=[from,to,width,dpr,...ids].join('/');
+  // On phones the overview is the scrubber: it carries its own hours and a cursor that is easy to see.
+  const scrubber=matchMedia('(max-width:700px)').matches,bar=scrubber?{y:3,height:15}:{y:10,height:14};
+  const ids=cameras.map(camera=>camera.id),key=[from,to,width,dpr,scrubber,...ids].join('/');
   if(overviewKey!==key||overviewRecords!==records){
-   ctx.fillStyle=palette.track;ctx.fillRect(0,0,width,34);ctx.fillStyle=palette.record;
+   if(scrubber){
+    ctx.clearRect(0,0,width,34);ctx.fillStyle=palette.track;ctx.beginPath();ctx.roundRect(0,bar.y,width,bar.height,4);ctx.fill();
+    ctx.fillStyle=palette.muted;ctx.font='10px system-ui';ctx.textAlign='center';
+    for(const part of [1,2,3]){const time=from+(to-from)*part/4;ctx.fillText(clock(time).slice(0,5),width*part/4,30)}
+   }else{ctx.fillStyle=palette.track;ctx.fillRect(0,0,width,34)}
+   ctx.fillStyle=palette.record;
    for(const record of records)if(ids.includes(record.cameraId)){
     const start=clamp(record.start,from,to);
-    ctx.fillRect((start-from)/(to-from)*width,10,Math.max(1,(Math.min(to,record.start+record.duration)-start)/(to-from)*width),14);
+    ctx.fillRect((start-from)/(to-from)*width,bar.y,Math.max(scrubber?2:1,(Math.min(to,record.start+record.duration)-start)/(to-from)*width),bar.height);
    }
    overviewLayer.width=overview.width;overviewLayer.height=overview.height;
    overviewLayer.getContext('2d')!.drawImage(overview,0,0);overviewKey=key;overviewRecords=records;
-  }else ctx.drawImage(overviewLayer,0,0,width,34);
+  }else{ctx.clearRect(0,0,width,34);ctx.drawImage(overviewLayer,0,0,width,34)}
+  if(scrubber){
+   // The whole day needs no frame; a zoomed timeline shows its part as a line.
+   if(viewEnd-viewStart<to-from-1){ctx.fillStyle=palette.cursor;ctx.fillRect((viewStart-from)/(to-from)*width,bar.y+bar.height+1,Math.max(2,(viewEnd-viewStart)/(to-from)*width),2)}
+   const x=clamp((cursor-from)/(to-from)*width,5,width-5);
+   ctx.fillStyle=palette.cursor;ctx.beginPath();ctx.roundRect(x-1.5,0,3,bar.y*2+bar.height,1.5);ctx.fill();
+   ctx.beginPath();ctx.arc(x,bar.y+bar.height/2,5,0,2*Math.PI);ctx.fill();
+   return
+  }
   ctx.strokeStyle=palette.cursor;ctx.strokeRect((viewStart-from)/(to-from)*width,1,(viewEnd-viewStart)/(to-from)*width,32);
   ctx.fillStyle=palette.cursor;ctx.fillRect((cursor-from)/(to-from)*width,0,1,34);
  }

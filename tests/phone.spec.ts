@@ -98,3 +98,36 @@ test('the playback bar seeks ten seconds and hands the speed over to the timelin
  await expect(page.locator('.transport > #skip-forward + #speed')).toHaveValue('2');
  await expect(page.locator('#seek-back')).toBeHidden();await expect(page.locator('#seek-forward')).toBeHidden();
 });
+
+test('a 6.2 inch phone shows two whole pictures between the header and the playback bar',async({page})=>{
+ // 360×712 is what the Android app has left between the system bars of a 1080×2340 screen.
+ await page.setViewportSize({width:360,height:712});await login(page);
+ await expect(page.locator('.rail-logo')).toBeHidden();
+ const transport=(await page.locator('.transport').boundingBox())!;
+ for(const tile of await page.locator('.camera-tile').all()){
+  const box=(await tile.boundingBox())!,footer=(await tile.locator('.tile-footer').boundingBox())!;
+  expect(box.width/box.height).toBeGreaterThan(1.7);expect(box.y+box.height).toBeLessThanOrEqual(transport.y+4);
+  expect(footer.y+footer.height).toBeLessThanOrEqual(box.y+box.height+1);
+ }
+ const overview=(await page.locator('#overview').boundingBox())!;
+ expect(overview.y).toBeGreaterThanOrEqual(transport.y);expect(overview.y+overview.height).toBeLessThanOrEqual((await page.locator('#play').boundingBox())!.y+1);
+ expect(await overlaps(page,['#recordings h1','#scan-status-short','#rescan','#logout'])).toEqual([]);
+});
+
+test('a finger scrubs through the day on the overview',async({page,context,browserName})=>{
+ test.skip(browserName!=='chromium','Touch drags need the Chromium protocol');
+ await page.setViewportSize({width:360,height:712});await login(page);
+ const box=(await page.locator('#overview').boundingBox())!,y=box.y+box.height/2,client=await context.newCDPSession(page);
+ const touch=(type:'touchStart'|'touchMove'|'touchEnd',part?:number)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:part===undefined?[]:[{x:box.x+box.width*part,y}]});
+ await touch('touchStart',.25);await touch('touchMove',.4);await touch('touchMove',.5);
+ await expect(page.locator('#clock')).toHaveText(/^1[12]:/);
+ await touch('touchMove',.75);await touch('touchEnd');
+ await expect(page.locator('#clock')).toHaveText(/^1[78]:/);await expect(page.locator('#zoom-label')).toHaveText('24 Std.');
+});
+
+test('hiding the day overview gives its room back to the pictures',async({page})=>{
+ await page.setViewportSize({width:360,height:712});await login(page);
+ const before=(await page.locator('.transport').boundingBox())!.height;
+ await page.locator('#overview').evaluate(node=>{(node as HTMLElement).hidden=true});
+ await expect.poll(async()=>before-(await page.locator('.transport').boundingBox())!.height).toBeGreaterThan(30);
+});

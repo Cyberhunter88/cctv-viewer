@@ -549,8 +549,9 @@ wieder die zuletzt besuchte Einstellungsseite. Das
 Kontomenü mit Passwortänderung und Abmelden befindet sich unten in der Seitenleiste;
 auf Mobilgeräten steht es oben rechts. Auf dem Handy liegen Liveansicht, Aufnahmen,
 Suche und Einstellungen in einer festen Leiste am unteren Rand, direkt darüber die
-Wiedergabe mit Tasten für 10 Sekunden zurück und vor; die Geschwindigkeit steht dort
-über der Zeitleiste. Während einer Indexierung zeigt die Überschrift nur den Fortschritt,
+Wiedergabe mit Tasten für 10 Sekunden zurück und vor und der Tagesübersicht, die sich mit
+dem Finger ziehen lässt. Uhrzeit und Kachelknöpfe liegen auf dem Bild, die Geschwindigkeit
+steht über der Zeitleiste. Während einer Indexierung zeigt die Überschrift nur den Fortschritt,
 alles Weitere steht unter „Indexierung · Details“. Qualität und Raster klappen über den Knopf „Ansicht“ neben den Kameras
 auf; die Kameraauswahl lässt sich seitlich wischen. Im Querformat zeigt die
 Seitenleiste nur Symbole, und Vollbild dreht breite Bilder, soweit der Browser das

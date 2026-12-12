@@ -130,6 +130,8 @@ export function initLivePage(c:Context){
     header.append(heading,badge);
     const video=document.createElement('video');
     video.setAttribute('aria-label','Livebild '+heading.textContent);
+    // The Android WebView draws a large grey play symbol until the first frame; an empty poster prevents it.
+    video.poster='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     video.onclick=()=>void video.play().catch(()=>{});
     const message=document.createElement('div');
     message.className='tile-message';

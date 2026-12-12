@@ -50,7 +50,8 @@
  @media (max-width:1100px) { :root.rail-auto { --nav-width:72px; } }
  @media (max-width:1100px) { :root { --shell-space:var(--space-5); } }
  @media (max-width:700px) {
-  :root,:root:is(.rail-collapsed,.rail-auto) { --nav-width:0px; --shell-space:var(--space-3); --page-gap:var(--space-4); --bottom-nav:calc(57px + env(safe-area-inset-bottom)); --bottom-transport:61px; }
+  :root,:root:is(.rail-collapsed,.rail-auto) { --nav-width:0px; --shell-space:var(--space-3); --page-gap:var(--space-4); --bottom-nav:calc(57px + env(safe-area-inset-bottom)); --bottom-transport:97px; }
+  :root:has(#overview[hidden]) { --bottom-transport:61px; }
  }
  /* Phone held sideways: app.ts always sets .rail-collapsed here. */
  @media (min-width:701px) and (max-width:1000px) and (max-height:500px) {
