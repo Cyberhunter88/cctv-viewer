@@ -3,7 +3,7 @@ const $=(id:string)=>document.getElementById(id) as HTMLElement;
 interface Bounds {from:number;to:number;cursor:number;viewStart:number;viewEnd:number}
 interface OverviewOptions {bounds:()=>Bounds;seek:(time:number)=>void;seekStep:()=>number;show:(start:number,end:number)=>void}
 
-/** Day overview: a click seeks, dragging moves the visible window, arrow keys seek. */
+/** Day overview: a click seeks, a mouse drag moves the visible window, a finger scrubs, arrow keys seek. */
 export function initOverview(overview:HTMLCanvasElement,o:OverviewOptions){
  const timeAt=(e:PointerEvent)=>{
   const {from,to}=o.bounds(),box=overview.getBoundingClientRect();
@@ -23,7 +23,7 @@ export function initOverview(overview:HTMLCanvasElement,o:OverviewOptions){
  overview.onpointermove=e=>{
   if(e.buttons!==1||tapX!==undefined&&Math.abs(e.clientX-tapX)<=5)return;
   tapX=undefined;
-  centre(timeAt(e))
+  if(e.pointerType==='touch')jump(e);else centre(timeAt(e))
  };
  overview.onpointerup=e=>{if(tapX!==undefined)jump(e);tapX=undefined};
  overview.onpointercancel=()=>{tapX=undefined};
