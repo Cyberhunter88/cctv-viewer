@@ -92,6 +92,10 @@ anlegen. Callback-URL:
 https://cctv.example.org/auth/oidc/callback
 ```
 
+In der Android-App öffnet sich die Anmeldung im System-Browser, damit Passkeys
+funktionieren; danach führt „Zurück zur App“ wieder in die App. Die Callback-URL beim
+Anbieter bleibt dieselbe.
+
 OIDC bevorzugt unter **Verwaltung → Anmeldung / OIDC** einrichten.
 Optionales `.env`-Beispiel (Discovery-Issuer des jeweiligen Anbieters verwenden):
 
