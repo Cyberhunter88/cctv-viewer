@@ -2,7 +2,7 @@
 
 ## Session Start
 
-At the start of every Codex session, inspect `git status --short --branch` and the current branch before editing. Check Git and GitHub for the current commit and pull request state instead of relying on a manually maintained status file. Keep existing project conventions and deeper `AGENTS.md` rules. Keep this file suitable for a public repository: no credentials, private notes, personal paths, or confidential infrastructure details.
+At the start of every Claude Code session, inspect `git status --short --branch` and the current branch before editing. Check Git and GitHub for the current commit and pull request state instead of relying on a manually maintained status file. Keep existing project conventions and deeper `CLAUDE.md` rules. Keep this file suitable for a public repository: no credentials, private notes, personal paths, or confidential infrastructure details.
 
 ## Project Structure & Architecture
 
