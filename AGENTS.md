@@ -14,13 +14,19 @@ CCTV Viewer is a German recording viewer with a Go backend and a TypeScript fron
 - `npm run typecheck`, `npm test`, `npm run build`: check TypeScript, run unit tests, and rebuild `web/dist/app.js` and `web/dist/style.css`.
 - `go vet ./...` and `go test -race ./...`: inspect and test the backend.
 - `go build -o bin/cctv ./cmd/cctv`: build the local server.
-- `npm run test:browser`: run Playwright after the frontend and Go builds; its configuration starts the test server. FFmpeg and the matching browser must be available.
+- `npm run test:browser`: run Playwright after the frontend and Go builds; its configuration starts the test server. FFmpeg and the matching browser must be available. Set `CTV_TEST_PORT` when the default port 18080 is in use.
 
 For CI/CD changes, also run `python3 -m unittest discover -s scripts -p 'test_*.py'`, `python3 -m compileall -q scripts`, `bash -n scripts/promote_image.sh scripts/smoke.sh`, `actionlint`, and `shellcheck scripts/promote_image.sh scripts/smoke.sh`.
 
 ## Coding Style & Tests
 
 Use `gofmt` for Go and the existing TypeScript style; do not add a UI framework. Keep TypeScript modules and functions descriptive, and place unit tests beside their sources as `*.test.ts` or `*_test.go`. Browser tests use `*.spec.ts`; workflow tests use `test_*.py`. For UI changes, check responsive layouts, light/dark themes, focus states, and stored-preference migration. Do not change public APIs, permissions, or database schemas without a matching request.
+
+## Phone Layout & Android App
+
+The Android app is a separate project that loads this interface from the server in a WebView, so every UI change must also work there. Phones are `max-width:700px`; a phone held sideways is 701–1000 px wide and at most 500 px high. Phone behaviour lives in `web/src/phone-layout.ts`, its browser tests in `tests/phone.spec.ts`. Keep navigation and playback fixed at the bottom edge, touch targets at least 44×44 px, safe-area insets, and vertical scrolling over videos and the timeline. Phone changes must not move anything on desktop or tablet.
+
+The SSO return in `internal/viewer/auth_oidc.go` is a fixed contract with released apps: `app=android`, the state prefix `android.`, and the intent link's scheme `cctvviewer`, host `oidc` and package name. Change them only together with the app. The return page must not create a session, set a cookie, or consume the flow, and it needs a click instead of a redirect or inline script.
 
 ## Commits & Pull Requests
 
@@ -36,4 +42,4 @@ Use repo-relative paths and UTF-8 text with LF for shell scripts. Keep commands 
 
 Keep `.env` credentials out of output and commits; `.env.example` must contain placeholders only. Store local reports and screenshots under `.local-reports/` or outside the repository. Do not commit root-level `TEST_REPORT.md` or `UI_REVIEW.md`. Document public features in `README.md`. If a local artifact was tracked, remove it from Git while preserving the local file.
 
-Read [docs/CI-CD.md](docs/CI-CD.md) and the affected workflows/scripts before changing CI or releases. Preserve the required **Anwendung prüfen** check, PR read-only GHCR access, pinned Actions, and manual `workflow_dispatch` release flow. Main CI publishes commit images only; official version tags and `latest` are not agent test targets. `package.json` is the version source; synchronize both lockfile project versions and fixed UI version strings for requested version changes. Report local tests separately from GitHub and Docker verification.
+Read [docs/CI-CD.md](docs/CI-CD.md) and the affected workflows/scripts before changing CI or releases. Preserve the required **Anwendung prüfen** check, PR read-only GHCR access, pinned Actions, and manual `workflow_dispatch` release flow. Pull requests build the browser test server in its own job and split the browser suite into shards; every test must run in exactly one shard per browser. `scripts/test_workflows.py` guards this structure, so update it together with the workflows. Main CI publishes commit images only; official version tags and `latest` are not agent test targets. `package.json` is the version source; synchronize both lockfile project versions and fixed UI version strings for requested version changes. Report local tests separately from GitHub and Docker verification.
