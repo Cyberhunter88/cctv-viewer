@@ -22,10 +22,11 @@ jobs:
           ref: ${{ github.sha }}
       - id: checks
         uses: ./.github/actions/code-checks
+  # Runs beside the code checks. The result stays an internal build-* image until
+  # publish-commit has seen both the code checks and both smoke tests succeed.
   build:
     name: Docker prüfen (${{ matrix.arch }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: code-checks
     permissions:
       contents: read
       packages: write
@@ -42,7 +43,14 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ needs.code-checks.outputs.commit }}
+          ref: ${{ github.sha }}
+      - id: meta
+        run: |
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}-builds"
+            echo "version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
@@ -52,9 +60,9 @@ jobs:
       - id: source
         name: Vorhandenes Commit-Image wiederverwenden
         env:
-          IMAGE: ${{ needs.code-checks.outputs.image }}
-          VERSION: ${{ needs.code-checks.outputs.version }}
-          COMMIT: ${{ needs.code-checks.outputs.commit }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          COMMIT: ${{ steps.meta.outputs.commit }}
           ARCH: ${{ matrix.arch }}
         run: python3 scripts/image_registry.py resolve "$IMAGE" "$VERSION" "$COMMIT" "$ARCH"
       - id: image
@@ -67,22 +75,22 @@ jobs:
           context: .
           push: true
           platforms: linux/${{ matrix.arch }}
-          tags: ${{ needs.code-checks.outputs.image }}:build-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.arch }}
-          build-args: VERSION=${{ needs.code-checks.outputs.version }}
+          tags: ${{ steps.meta.outputs.image }}:build-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.arch }}
+          build-args: VERSION=${{ steps.meta.outputs.version }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha,scope=commit-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=commit-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ needs.code-checks.outputs.commit }}
+            org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
             org.opencontainers.image.licenses=MIT
-            org.opencontainers.image.version=${{ needs.code-checks.outputs.version }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
       - name: Genau das gebaute Image per Digest prüfen
         env:
-          IMAGE_REF: ${{ steps.source.outputs.ref || format('{0}@{1}', needs.code-checks.outputs.image, steps.image.outputs.digest) }}
-          VERSION: ${{ needs.code-checks.outputs.version }}
-          COMMIT: ${{ needs.code-checks.outputs.commit }}
+          IMAGE_REF: ${{ steps.source.outputs.ref || format('{0}@{1}', steps.meta.outputs.image, steps.image.outputs.digest) }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          COMMIT: ${{ steps.meta.outputs.commit }}
           ARCH: ${{ matrix.arch }}
         run: |
           docker pull "$IMAGE_REF"
