@@ -114,7 +114,7 @@
           <div class="page-heading">
             <div><h1>Aufnahmen</h1></div>
             <div class="index-state">
-              <span id="index-dot" class="secure-dot" aria-hidden="true"></span><span id="scan-status">Index bereit</span><button id="rescan" class="icon-button" title="Tag neu einlesen" aria-label="Tag neu einlesen" hidden>↻</button>
+              <span id="index-dot" class="secure-dot" aria-hidden="true"></span><span id="scan-status">Index bereit</span><span id="scan-status-short">Index bereit</span><button id="rescan" class="icon-button" title="Tag neu einlesen" aria-label="Tag neu einlesen" hidden>↻</button>
             </div>
           </div>
           <section class="archive-controls" aria-label="Aufnahmen auswählen">
@@ -159,7 +159,7 @@
           <section id="timeline-section" class="timeline-section" aria-label="Aufnahme-Zeitleiste">
             <div id="playback-controls" class="playback-toolbar" role="region" aria-label="Wiedergabesteuerung">
               <div class="transport">
-                <button id="skip-back" class="icon-button" title="Vorherige Aufnahmegrenze (P)" aria-label="Vorherige Aufnahmegrenze" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 6l-9 6 9 6z"/></svg></button><button id="play" class="play-button" aria-label="Abspielen">▶</button><button id="skip-forward" class="icon-button" title="Nächste Aufnahmegrenze (N)" aria-label="Nächste Aufnahmegrenze" aria-keyshortcuts="N"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 6l9 6-9 6z"/></svg></button><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select><span class="transport-divider"></span><strong id="clock">00:00:00</strong><span class="timezone">Berlin</span>
+                <button id="skip-back" class="icon-button" title="Vorherige Aufnahmegrenze (P)" aria-label="Vorherige Aufnahmegrenze" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 6l-9 6 9 6z"/></svg></button><button id="seek-back" class="icon-button phone-seek" type="button" title="10 Sekunden zurück" aria-label="10 Sekunden zurück"></button><button id="play" class="play-button" aria-label="Abspielen">▶</button><button id="seek-forward" class="icon-button phone-seek" type="button" title="10 Sekunden vor" aria-label="10 Sekunden vor"></button><button id="skip-forward" class="icon-button" title="Nächste Aufnahmegrenze (N)" aria-label="Nächste Aufnahmegrenze" aria-keyshortcuts="N"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 6l9 6-9 6z"/></svg></button><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select><span class="transport-divider"></span><strong id="clock">00:00:00</strong><span class="timezone">Berlin</span>
               </div>
               <div class="timeline-tools">
                 <button id="zoom-out" class="icon-button" aria-label="Zeitleiste verkleinern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom-label">24 Std.</span><button id="zoom-in" class="icon-button" aria-label="Zeitleiste vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="reset-zoom" class="text-button">Ganzer Tag</button><button id="shortcut-help-button" class="icon-button" type="button" aria-label="Tastenkürzel anzeigen" title="Tastenkürzel (?)" aria-haspopup="dialog"><span aria-hidden="true">?</span></button>
@@ -179,6 +179,7 @@
           </section>
           <details id="scan-details" class="scan-details">
             <summary>Indexierung · Details</summary>
+            <p id="scan-summary"></p>
             <div id="scan-cameras"></div>
             <p id="scan-queue"></p>
           </details>
@@ -251,7 +252,7 @@
               </section>
             </div>
             <div class="preferences-footer">
-              <span class="muted">CCTV Viewer · Version 0.21.0</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
+              <span class="muted">CCTV Viewer · Version 0.21.1</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
             </div>
           </form>
         </section>

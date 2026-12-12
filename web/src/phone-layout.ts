@@ -3,6 +3,20 @@
 /** Phones held sideways are too low for the full rail, whatever the account has stored. */
 export const phoneLandscape = matchMedia('(min-width:701px) and (max-width:1000px) and (max-height:500px)');
 
+const phone = matchMedia('(max-width:700px)');
+
+/**
+ * The fixed playback bar has no room for the speed beside the ten-second buttons, so on phones the
+ * same select moves in front of the timeline tools and returns to its place on wider screens.
+ */
+export function placeSpeed(speed: HTMLElement, tools: HTMLElement) {
+  const home = document.createComment('speed');
+  speed.before(home);
+  const place = () => { if (phone.matches) tools.prepend(speed); else home.after(speed); };
+  phone.addEventListener('change', place);
+  place();
+}
+
 /** On phones quality and grid stay folded away behind this button; wider layouts hide the button. */
 export function viewOptionsToggle(button: HTMLElement) {
   button.addEventListener('click', () => {

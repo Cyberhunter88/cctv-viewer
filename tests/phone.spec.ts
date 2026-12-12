@@ -49,3 +49,52 @@ test('a phone held sideways keeps icons, whole pictures and the stored rail pref
  await page.setViewportSize({width:1366,height:800});
  await expect(page.locator('#rail-nav .rail-label').first()).toBeVisible();
 });
+
+const overlaps=(page:Page,selectors:string[])=>page.evaluate(selectors=>{
+ const boxes=selectors.map(selector=>{const range=document.createRange();range.selectNodeContents(document.querySelector(selector)!);const node=document.querySelector(selector)!;return {selector,box:node.matches('button,select')?node.getBoundingClientRect():range.getBoundingClientRect()}});
+ const hits:string[]=[];
+ for(const [i,a] of boxes.entries()){
+  if(!a.box.width||a.box.left<0||a.box.right>innerWidth)hits.push(a.selector+' outside the screen');
+  for(const b of boxes.slice(i+1))if(Math.min(a.box.right,b.box.right)-Math.max(a.box.left,b.box.left)>1&&Math.min(a.box.bottom,b.box.bottom)-Math.max(a.box.top,b.box.top)>1)hits.push(a.selector+' × '+b.selector);
+ }
+ return hits;
+},selectors);
+
+test('a running scan, long paths and live errors never overlap the phone headings',async({page})=>{
+ const busy=(scan:object)=>({...scan,running:true,state:'running',completed:13,total:28,indexed:12480,warnings:['Ordner /recordings/'+'langer_ordnername_'.repeat(5)+' ist nicht lesbar.']});
+ const message='Live-Dienst nicht verfügbar. Neustart wird versucht …';
+ await page.route('**/api/scan',async route=>{const response=await route.fetch();await route.fulfill({response,json:busy(await response.json())})});
+ await page.route('**/api/day?*',async route=>{const response=await route.fetch(),day=await response.json();await route.fulfill({response,json:{...day,scan:busy(day.scan)}})});
+ await page.route('**/api/live',async route=>{const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),ready:false,message}})});
+ await page.setViewportSize({width:360,height:780});await login(page);
+ await expect(page.locator('#scan-status-short')).toHaveText('13/28 Kameras');await expect(page.locator('#scan-status')).toBeHidden();
+ for(const width of [320,360,412,700]){
+  await page.setViewportSize({width,height:780});
+  expect(await overlaps(page,['#recordings h1','#scan-status-short','#rescan']),String(width)).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width)).toBe(true);
+ }
+ await page.locator('#scan-details summary').click();await expect(page.locator('#scan-summary')).toHaveText('Indexierung · 13/28 Kameras · 12480 neue/geänderte Videos');
+ await openPage(page,'live');await expect(page.locator('#live-service-status')).toHaveText(message);
+ for(const width of [320,360,412,700]){
+  await page.setViewportSize({width,height:780});
+  expect(await overlaps(page,['#live-page h1','#live-service-status']),String(width)).toEqual([]);
+ }
+});
+
+test('the playback bar seeks ten seconds and hands the speed over to the timeline tools',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await login(page);
+ const seconds=async()=>(await page.locator('#clock').textContent())!.split(':').reduce((sum,part)=>sum*60+Number(part),0);
+ const start=await seconds();
+ await page.locator('#seek-forward').tap();await expect.poll(seconds).toBe(start+10);
+ await page.locator('#seek-back').tap();await expect.poll(seconds).toBe(start);
+ const bar=['#skip-back','#seek-back','#play','#seek-forward','#skip-forward'],tools=['#speed','#zoom-out','#zoom-in','#reset-zoom'];
+ for(const width of [320,360,412]){
+  await page.setViewportSize({width,height:780});
+  expect(await overlaps(page,[...bar,'#clock']),String(width)).toEqual([]);expect(await overlaps(page,tools),String(width)).toEqual([]);
+  for(const selector of [...bar,...tools]){const box=(await page.locator(selector).boundingBox())!;expect(box.width,selector).toBeGreaterThanOrEqual(44);expect(box.height,selector).toBeGreaterThanOrEqual(44)}
+ }
+ await page.locator('#speed').selectOption('2');
+ await page.setViewportSize({width:1366,height:768});
+ await expect(page.locator('.transport > #skip-forward + #speed')).toHaveValue('2');
+ await expect(page.locator('#seek-back')).toBeHidden();await expect(page.locator('#seek-forward')).toBeHidden();
+});

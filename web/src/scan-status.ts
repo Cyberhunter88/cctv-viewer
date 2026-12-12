@@ -1,10 +1,26 @@
 import type {Scan} from './types';
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 
+/** The indexing state as a full sentence and as a short form for narrow screens. */
+export function scanStatusText(scan:Pick<Scan,'running'|'state'|'completed'|'total'|'indexed'>):[long:string,short:string]{
+ if(scan.running){
+  const progress=`${scan.completed||0}/${scan.total||0} Kameras`;
+  return [`Indexierung · ${progress} · ${scan.indexed} neue/geänderte Videos`,progress];
+ }
+ if(scan.state==='partial')return ['Indexierung teilweise abgeschlossen','Teilweise indexiert'];
+ if(scan.state==='cancelled')return ['Indexierung abgebrochen','Abgebrochen'];
+ if(scan.state==='failed')return ['Indexierung fehlgeschlagen','Fehlgeschlagen'];
+ return ['Index bereit','Index bereit'];
+}
+
 /** Shows the indexing state on the recordings page and in its details. */
 export function renderScanStatus(scan:Scan,cameraName:(id:string)=>string|undefined){
  const labels:Record<string,string>={queued:'Wartet',running:'Wird geprüft',complete:'Abgeschlossen',partial:'Teilweise abgeschlossen',failed:'Fehlgeschlagen',cancelled:'Abgebrochen'};
- $('scan-status').textContent=scan.running?`Indexierung · ${scan.completed||0}/${scan.total||0} Kameras · ${scan.indexed} neue/geänderte Videos`:(scan.state==='partial'?'Indexierung teilweise abgeschlossen':scan.state==='cancelled'?'Indexierung abgebrochen':scan.state==='failed'?'Indexierung fehlgeschlagen':'Index bereit');
+ const [long,short]=scanStatusText(scan);
+ $('scan-status').textContent=long;
+ // Phones show the short form beside the heading and the full sentence in the details.
+ $('scan-status-short').textContent=short;
+ $('scan-summary').textContent=long;
  $('index-dot').classList.toggle('busy',scan.running);
  for(const id of ['rescan','scan-all','scan-all-quick','rebuild-index'])$<HTMLButtonElement>(id).disabled=scan.running;
  const root=$('scan-cameras'),lines=(scan.cameras||[]).map(c=>`${c.name}: ${labels[c.state]||c.state} · ${c.inspected} geprüft · ${c.added} neu · ${c.changed} geändert · ${c.skipped} übersprungen`);
