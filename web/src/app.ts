@@ -1,3 +1,4 @@
+import {phoneLandscape,viewOptionsToggle,watchKeyboard} from './phone-layout';
 import {initCameraSettings} from './camera-settings';
 import {initLivePage} from './live-page';
 import {initLiveAdmin} from './live-admin';
@@ -74,17 +75,20 @@ document.addEventListener('fullscreenchange',()=>{
 });
 // Without an explicit choice (.rail-auto) the stylesheet collapses the rail by media query,
 // so the layout never lags behind a resize; the classes only carry an explicit choice.
-function railCollapsed(){return state.railCollapsed??matchMedia('(max-width:1100px)').matches}
+function railCollapsed(){return phoneLandscape.matches||(state.railCollapsed??matchMedia('(max-width:1100px)').matches)}
 function applyRail(){
  const collapsed=railCollapsed(),root=document.documentElement.classList;
- root.toggle('rail-auto',state.railCollapsed==null);
- root.toggle('rail-collapsed',state.railCollapsed===true);
+ root.toggle('rail-auto',state.railCollapsed==null&&!phoneLandscape.matches);
+ root.toggle('rail-collapsed',state.railCollapsed===true||phoneLandscape.matches);
  $('rail-toggle').setAttribute('aria-expanded',String(!collapsed));
  $('rail-toggle').setAttribute('aria-label',collapsed?'Seitenleiste ausklappen':'Seitenleiste einklappen');
  scheduleResize();
 }
 on('rail-toggle',()=>{state.railCollapsed=!railCollapsed();applyRail();saveView()});
 matchMedia('(max-width:1100px)').addEventListener('change',applyRail);
+phoneLandscape.addEventListener('change',applyRail);
+watchKeyboard();
+viewOptionsToggle($('view-options-toggle'));
 const accountMenu=$<HTMLDetailsElement>('account-menu');
 accountMenu.querySelector('summary')!.addEventListener('click',e=>{if($('password-button').hidden)e.preventDefault()});
 popoverMenu(accountMenu);
@@ -397,7 +401,6 @@ registerPage('admin/cameras',{element:dialog,title:'Kameras',admin:true,enter:()
  return true
 }});
 on('add-first',()=>{navigate('admin/cameras');resetCamera();showCameraEditor()});
-on('mobile-nav-toggle',()=>{const expanded=document.documentElement.classList.toggle('mobile-nav-open');$('mobile-nav-toggle').setAttribute('aria-expanded',String(expanded))});
 document.addEventListener('pageerror',e=>notify((e as CustomEvent<string>).detail));
 on('play',()=>playing?pause():play());
 function seekBoundary(direction:1|-1){const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,direction);if(t!==undefined)seek(t)}

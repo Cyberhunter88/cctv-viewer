@@ -32,10 +32,9 @@ test('sidebar collapses to usable icons, persists and expands at tablet width',a
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test('mobile navigation exposes settings links with a collapsed rail preference',async({page})=>{
+test('phone navigation stays at the bottom and exposes settings links',async({page})=>{
  await page.setViewportSize({width:390,height:844});await login(page);
- await expect(page.locator('#rail-toggle')).toHaveAttribute('aria-expanded','false');
- await page.locator('#mobile-nav-toggle').click();
+ await expect(page.locator('#rail-nav > a:visible')).toHaveCount(4);
  await expect(page.getByRole('link',{name:'Einstellungen'})).toBeVisible();await page.getByRole('link',{name:'Einstellungen'}).click();
  await expect(page.getByRole('link',{name:'Darstellung'})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

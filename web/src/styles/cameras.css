@@ -89,5 +89,5 @@
   #camera-list { max-height:320px; overflow:auto; padding:3px; }
   #camera-back { display:inline-flex; align-self:flex-start; margin-bottom:var(--space-3); padding-left:0; }
  }
- @media (max-width:700px) { .camera-editor-actions button[type=submit] { margin-left:0; } }
+ @media (max-width:700px) { .camera-editor-empty { display:none; } #camera-list { max-height:none; padding:0; } .camera-editor-actions button[type=submit] { margin-left:0; } }
 }

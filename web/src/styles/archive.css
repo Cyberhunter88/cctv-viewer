@@ -8,6 +8,7 @@
  .index-state .icon-button { min-width:32px; min-height:32px; width:32px; height:32px; border-radius:50%; font-size:16px; }
  #app .index-state .icon-button { min-width:44px; min-height:44px; margin-block:-6px; }
  @media (max-width:700px) {
+  .page-heading { margin-bottom:var(--space-2); }
   .page-heading h1 { font-size:20px; }
   .index-state { justify-content:flex-end; white-space:normal; }
  }
@@ -35,6 +36,7 @@
  .popover-panel .text-button { justify-content:flex-start; width:100%; color:var(--text); font-weight:500; }
  .popover-panel .text-button:hover { background:var(--surface); }
  .popover-panel .text-button[aria-pressed=true]::after { content:'✓'; margin-left:auto; color:var(--accent); }
+ .view-options-toggle { display:none; }
  #reorder-hint { flex-basis:100%; margin:0; }
  .camera-filters { display:flex; flex-wrap:wrap; gap:var(--space-2); flex:1 1 280px; min-width:0; }
  /* Short names stay on one line; very long names wrap instead of widening the page. */
@@ -51,16 +53,27 @@
  :root[data-density=compact] :is(.view-toolbar,.camera-selection) { padding-block:var(--space-2); }
  @media (max-width:700px) {
   .archive-controls { padding:0 var(--space-3); }
+  /* Quality and grid unfold with the button beside the cameras. */
+  .view-options-toggle { display:inline-flex; width:44px; }
+  .view-options-toggle[aria-expanded=true] { background:var(--surface); color:var(--text); }
+  .archive-controls:not(.view-open) .view-options,.live-toolbar-label { display:none; }
+  #live-page .archive-controls:not(.view-open) .view-toolbar { display:none; }
+  #live-page .archive-controls:not(.view-open) .camera-selection { border-top:0; }
   .date-control { width:100%; }
   .date-control input[type=date] { flex:1; width:0; min-width:0; font-size:16px; text-align:center; }
   .view-options { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--space-3); width:100%; }
   .compact-label { flex-direction:column; align-items:stretch; gap:6px; }
   .compact-label select { width:100%; font-size:16px; }
-  .camera-selection { align-items:stretch; }
-  .selection-heading { width:100%; justify-content:space-between; }
+  .selection-heading { order:1; flex:none; flex-wrap:nowrap; gap:0; }
+  .selection-heading strong { display:none; }
   .popover-panel { left:auto; right:0; }
-  .camera-filters { flex-basis:100%; }
-  .camera-page-controls { width:100%; }
+  /* One row of cameras that scrolls sideways; the padding leaves room for focus rings. */
+  .camera-filters { flex:1 1 0; flex-wrap:nowrap; margin:-3px; padding:3px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .camera-filters::-webkit-scrollbar { display:none; }
+  .camera-filters .filter { flex:none; max-width:70vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chip-move { flex:none; }
+  .camera-page-controls { order:2; width:100%; }
+  .camera-page-controls.single-page { display:none; }
   #camera-range { margin-right:auto; }
   #grid-hint { flex-basis:100%; }
  }

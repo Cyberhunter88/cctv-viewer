@@ -1,4 +1,5 @@
 import {clamp,clock,keyboardSeekTarget} from './timeline.ts';
+import {keepPinch} from './phone-layout';
 type Context={seekStep:()=>number;bounds:()=>{from:number;to:number;cursor:number;viewStart:number;viewEnd:number};preview?:(time:number,y:number)=>string|undefined;seek:(time:number)=>void;zoom:(factor:number,anchor?:number)=>void;pan:(start:number,end:number)=>void};
 export function attachTimelineControls(canvas:HTMLCanvasElement,c:Context){
  const timeAt=(x:number)=>{const rect=canvas.getBoundingClientRect(),b=c.bounds();return b.viewStart+clamp((x-rect.left-85)/Math.max(1,rect.width-100),0,1)*(b.viewEnd-b.viewStart)};
@@ -18,6 +19,7 @@ export function attachTimelineControls(canvas:HTMLCanvasElement,c:Context){
   hidePreview();if(!url)return;
   previewURL=url;previewTimer=setTimeout(()=>{image.src=url},150);
  };
+ keepPinch(canvas);
  const pointers=new Map<number,{x:number;y:number}>();
  let initialX=0,initialStart=0,initialEnd=0,distance=0,moved=false;
  canvas.addEventListener('pointerdown',e=>{

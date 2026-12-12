@@ -547,7 +547,12 @@ die persönlichen Einstellungen und die Verwaltung haben dort eine eigene
 Unternavigation (auf Tablet und Handy als scrollbare Leiste), und der Eintrag öffnet
 wieder die zuletzt besuchte Einstellungsseite. Das
 Kontomenü mit Passwortänderung und Abmelden befindet sich unten in der Seitenleiste;
-auf Mobilgeräten ist es in der horizontalen Navigation erreichbar. Der Vollbildknopf,
+auf Mobilgeräten steht es oben rechts. Auf dem Handy liegen Liveansicht, Aufnahmen,
+Suche und Einstellungen in einer festen Leiste am unteren Rand, direkt darüber die
+Wiedergabe. Qualität und Raster klappen über den Knopf „Ansicht“ neben den Kameras
+auf; die Kameraauswahl lässt sich seitlich wischen. Im Querformat zeigt die
+Seitenleiste nur Symbole, und Vollbild dreht breite Bilder, soweit der Browser das
+erlaubt. Der Vollbildknopf,
 ein Doppelklick auf die Aufnahme oder die Taste F öffnen echtes Browser-Vollbild;
 Escape beendet es. Falls der Browser dies nicht unterstützt, wird die Aufnahme
 innerhalb der Seite vergrößert. Neue Ansichten verwenden Originalwiedergabe und das natürliche

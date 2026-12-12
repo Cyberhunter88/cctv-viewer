@@ -80,40 +80,46 @@ class WorkflowContractTest(unittest.TestCase):
         names.update(f'Docker prüfen ({arch})' for arch in ('amd64', 'arm64'))
         browser = self.job('browser', pr=True)
         template = re.search(r"^    name: (.+)$", browser, re.M)[1]
-        entries = re.findall(r"- browser: (\w+)\n            engine: \w+", browser)
-        self.assertEqual(entries, ["chrome", "webkit"])
-        main_names = names.copy()
-        names.update(template.replace('${{ matrix.browser }}', engine) for engine in entries)
-        self.assertEqual(REQUIRED_JOBS, main_names)
-        self.assertEqual(len(names), 7)
-        self.assertEqual(len(names - {"Docker prüfen (amd64)", "Docker prüfen (arm64)",
-                                     "Commit-Image bereitstellen"}), 4)
+        self.assertEqual(template, 'Browser prüfen (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.shards }})')
+        entries = re.findall(r"- \{browser: (\w+), engine: (\w+), shard: (\d), shards: (\d)\}", browser)
+        self.assertEqual(len(entries), browser.count('{browser: '))
+        # Every engine runs each of its shards exactly once, so no test is left out.
+        for name, engine, count in (('chrome', 'chromium', 2), ('webkit', 'webkit', 3)):
+            self.assertEqual([entry for entry in entries if entry[0] == name],
+                             [(name, engine, str(shard), str(count)) for shard in range(1, count + 1)])
+        self.assertEqual(REQUIRED_JOBS, names)
         definitions = re.findall(r"^  ([a-z][a-z-]*):$", self.ci.split("jobs:\n", 1)[1], re.M)
         self.assertEqual(set(definitions), {"code-checks", "build", "publish-commit", "test"})
 
     def test_required_check_covers_tests_and_main_image_publication(self):
         for pr, required in ((False, ['code-checks', 'build', 'publish-commit']),
-                             (True, ['code-checks', 'browser'])):
+                             (True, ['code-checks', 'test-server', 'browser'])):
             gate = self.job('test', pr=pr)
             self.assertIn('name: Anwendung prüfen', gate)
             self.assertIn('if: always()', gate)
             self.assertIn('needs: [' + ', '.join(required) + ']', gate)
-        self.assertIn('needs: code-checks', self.job('build'))
-        self.assertIn('needs: code-checks', self.job('browser', pr=True))
+        # Images are built beside the code checks, but a commit image needs both.
+        self.assertNotIn('needs:', self.job('build'))
+        self.assertNotIn('sha-', self.job('build'))
+        self.assertIn('needs: [code-checks, build]', self.job('publish-commit'))
+        self.assertIn('needs: test-server', self.job('browser', pr=True))
 
-    def test_code_job_builds_fresh_server_and_both_browsers_run_full_suites(self):
+    def test_separate_job_builds_fresh_server_and_both_browsers_run_full_suites(self):
         self.assertNotIn("  test-server:", self.ci)
-        server = self.job('code-checks', pr=True)
+        server = self.job('test-server', pr=True)
         browser = self.job('browser', pr=True)
         self.assertIn('npm ci && npm run typecheck && npm test && npm run build', self.shared)
-        self.assertLess(server.index('uses: ./.github/actions/code-checks'), server.index('go build -o bin/cctv ./cmd/cctv'))
+        self.assertNotIn('needs:', server)
+        self.assertLess(server.index('npm ci && npm run build'), server.index('go build -o bin/cctv ./cmd/cctv'))
+        self.assertIn('sh scripts/build_go2rtc.sh bin/go2rtc', server)
         self.assertIn('go build -o bin/cctv ./cmd/cctv', server)
         self.assertIn('name: browser-test-server', server)
         self.assertNotIn("if: github.event_name", server)
         self.assertNotIn("Browser-Testserver bauen", self.job("code-checks"))
         upload = server.split('      - uses: actions/upload-artifact@', 1)[1]
         self.assertNotIn("if: github.event_name", upload)
-        self.assertIn('needs.code-checks.outputs.commit', browser)
+        self.assertIn('ref: ${{ github.sha }}', server)
+        self.assertIn('ref: ${{ github.sha }}', browser)
         self.assertIn('bash scripts/install_browser_ci_tools.sh ${{ matrix.browser }}', browser)
         installer = (ROOT / 'scripts/install_browser_ci_tools.sh').read_text()
         self.assertIn('playwright install-deps "$browser"', installer)
@@ -122,16 +128,14 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn('https://security.ubuntu.com/ubuntu/', installer)
         self.assertIn('timeout 240s', installer)
         self.assertIn('apt-get install -y --no-install-recommends ffmpeg', installer)
-        self.assertEqual(browser.count('browser: '), 2)
-        self.assertNotIn('shard', browser)
-        self.assertIn('run: npm run test:browser', browser)
-        self.assertIn('browser-test-results-${{ matrix.browser }}', browser)
+        self.assertIn('run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ matrix.shards }}', browser)
+        self.assertIn('browser-test-results-${{ matrix.browser }}-${{ matrix.shard }}', browser)
         config = (ROOT / 'playwright.config.ts').read_text()
         self.assertIn('globalTimeout:12*60*1000', config)
 
     def test_required_check_cannot_succeed_after_any_failed_prerequisite(self):
         for pr, required in ((False, ('CODE_RESULT', 'BUILD_RESULT', 'PUBLISH_RESULT')),
-                             (True, ('CODE_RESULT', 'BROWSER_RESULT'))):
+                             (True, ('CODE_RESULT', 'SERVER_RESULT', 'BROWSER_RESULT'))):
             shell = self.job('test', pr=pr).split('        run: |\n', 1)[1]
             shell = "\n".join(line[10:] for line in shell.splitlines())
             for values in itertools.product(('success', 'failure', 'skipped', 'cancelled'), repeat=len(required)):

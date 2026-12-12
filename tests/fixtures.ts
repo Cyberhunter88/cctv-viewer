@@ -51,18 +51,20 @@ export const test=base.extend<{preferenceIsolation:void}>({
  },{auto:true}],
 });
 
+/** Phones fold quality and grid away behind "Ansicht"; wider layouts always show them. */
+export async function openViewOptions(page:Page){
+ const toggle=page.locator('#view-options-toggle');
+ if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+}
 export async function openPage(page:Page,path:string){
  if(new URL(page.url()).hash==='#'+path)return;
- const toggle=page.locator('#mobile-nav-toggle');
- const openMenu=async()=>{if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click()};
  const link=page.locator('a[data-page="'+path+'"]');
  // Settings and administration pages sit behind the single rail entry "Einstellungen".
  if(!(await link.isVisible())&&/^(settings|admin)\//.test(path)){
-  await openMenu();await page.locator('#settings-entry').click();
+  await page.locator('#settings-entry').click();
   await expect(page.locator('#settings-nav')).toBeVisible();
   if(new URL(page.url()).hash==='#'+path)return;
  }
- if(!(await link.isVisible()))await openMenu();
  await link.click();await expect(page).toHaveURL(new RegExp('#'+path+'$'));await expect(page.locator('.content-page[aria-busy=true]:visible')).toHaveCount(0);
 }
 export async function openNavigation(page:Page,id:string){

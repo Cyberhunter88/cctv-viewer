@@ -47,6 +47,9 @@
  input:focus-visible,select:focus-visible,textarea:focus-visible { outline-offset:1px; border-color:var(--focus); }
  button:disabled,.button:disabled { cursor:default; opacity:.5; }
 
+ /* 16 px keeps phone browsers from zooming into a focused field. */
+ @media (max-width:700px) { input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea { font-size:16px; } }
+
  /* Pointer targets inside the signed-in app (WCAG 2.5.8, with 44 px as house rule). */
  #app button { min-width:44px; min-height:44px; }
 }

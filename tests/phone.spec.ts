@@ -1,0 +1,51 @@
+import {test,expect,openPage,type Page} from './fixtures';
+// The Android app shows this interface, so it has to work like one: picture first, controls in thumb reach.
+test.use({hasTouch:true});
+test.beforeEach(async({context},info)=>{const hash=[...info.testId].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);await context.setExtraHTTPHeaders({'X-Forwarded-For':`2001:db8:9::${(hash>>>16).toString(16)}:${(hash&65535).toString(16)}`})});
+async function login(page:Page){
+ await page.goto('/');
+ await page.locator('#login-form input[name=username]').fill('browser');
+ await page.locator('#login-form input[name=password]').fill('synthetic browser test password');
+ await page.locator('#login-form button').click();
+ await expect(page.locator('#app')).toBeVisible();
+ await page.locator('#date').fill('2026-10-14');
+ await expect(page.locator('#recording-count')).toContainText('2 Aufnahmen',{timeout:20000});
+}
+
+test('phone shows the picture in the upper third and keeps playback and navigation in reach',async({page})=>{
+ await page.setViewportSize({width:412,height:860});await login(page);
+ await expect(page.locator('.camera-tile')).toHaveCount(2);
+ expect((await page.locator('.camera-tile').first().boundingBox())!.y).toBeLessThan(860/3);
+ await expect(page.locator('#play')).toBeInViewport({ratio:1});
+ await expect(page.locator('#rail-nav > a')).toHaveCount(4);
+ for(const link of await page.locator('#rail-nav > a').all())await expect(link).toBeInViewport({ratio:1});
+ // The last line of the page can be scrolled out from under the fixed bars.
+ await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+ const last=await page.locator('.scan-details').boundingBox(),transport=await page.locator('.transport').boundingBox();
+ expect(last!.y+last!.height).toBeLessThanOrEqual(transport!.y);
+ await openPage(page,'live');await expect(page.locator('.transport')).toBeHidden();
+});
+
+test('quality and grid unfold behind the view button on phones only',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await login(page);
+ const toggle=page.locator('#view-options-toggle');
+ await expect(page.locator('#layout')).toBeHidden();await expect(toggle).toHaveAttribute('aria-expanded','false');
+ await toggle.click();await expect(page.locator('#layout')).toBeVisible();await expect(page.locator('#quality')).toBeVisible();await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await toggle.click();await expect(page.locator('#layout')).toBeHidden();
+ await page.setViewportSize({width:1366,height:768});await expect(toggle).toBeHidden();await expect(page.locator('#layout')).toBeVisible();
+});
+
+test('swiping over pictures and the timeline may scroll the page',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await login(page);
+ for(const selector of ['.camera-tile video','#timeline','#overview'])await expect(page.locator(selector).first()).toHaveCSS('touch-action','pan-y');
+});
+
+test('a phone held sideways keeps icons, whole pictures and the stored rail preference',async({page})=>{
+ await page.setViewportSize({width:915,height:412});await login(page);
+ for(const link of await page.locator('#rail-nav > a').all())await expect(link).toBeInViewport({ratio:1});
+ await expect(page.locator('#rail-nav .rail-label').first()).toBeHidden();
+ for(const tile of await page.locator('.camera-tile').all())expect((await tile.boundingBox())!.height).toBeLessThanOrEqual(412);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.setViewportSize({width:1366,height:800});
+ await expect(page.locator('#rail-nav .rail-label').first()).toBeVisible();
+});

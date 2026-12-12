@@ -41,10 +41,18 @@ export async function toggleEnlarged(tile: HTMLElement, trigger?: HTMLElement) {
       await tile.requestFullscreen();
       tile.tabIndex = -1;
       tile.focus({ preventScroll: true });
+      turnToPicture(tile);
       return;
     } catch { /* falls back to the overlay below */ }
   }
   expandTile(tile, trigger);
+}
+
+/** Phones turn sideways for a wide picture; leaving fullscreen releases the lock. Other devices refuse. */
+function turnToPicture(tile: HTMLElement) {
+  const video = tile.querySelector('video');
+  const orientation = screen.orientation as ScreenOrientation & { lock?: (type: string) => Promise<void> } | undefined;
+  if (video && video.videoWidth > video.videoHeight) void orientation?.lock?.('landscape').catch(() => {});
 }
 
 /** Returns true if an expanded tile was closed. */

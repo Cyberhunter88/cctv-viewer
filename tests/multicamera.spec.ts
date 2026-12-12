@@ -1,4 +1,4 @@
-import {openNavigation,preferenceControl} from './fixtures';
+import {openViewOptions,openNavigation,preferenceControl} from './fixtures';
 import {test,expect,savePreferences,type Page} from './fixtures';
 test.use({extraHTTPHeaders:{'X-Forwarded-For':'192.0.2.20'}});
 async function login(page:Page){
@@ -27,7 +27,7 @@ for(const kind of ['single','dual','mixed'] as const)test(`six ${kind} cameras r
  test.setTimeout(120000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await login(page);const setup=await six(page,kind);
  try{
   for(const width of [360,390,768,980,1366,1440,1920]){
-   await page.setViewportSize({width,height:1000});
+   await page.setViewportSize({width,height:1000});await openViewOptions(page);
    for(const layout of ['auto','3x2','custom','hotspot']){
     await page.locator('#layout').selectOption(layout);
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

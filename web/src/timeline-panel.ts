@@ -13,12 +13,20 @@ export function initOverview(overview:HTMLCanvasElement,o:OverviewOptions){
   const {from,to,viewStart,viewEnd}=o.bounds(),span=viewEnd-viewStart,start=clamp(time-span/2,from,to-span);
   o.show(start,start+span)
  };
+ const jump=(e:PointerEvent)=>{o.seek(timeAt(e));centre(o.bounds().cursor)};
+ // A touch may turn out to scroll the page, so it only seeks once it ends as a tap.
+ let tapX:number|undefined;
  overview.onpointerdown=e=>{
   overview.setPointerCapture(e.pointerId);
-  o.seek(timeAt(e));
-  centre(o.bounds().cursor)
+  if(e.pointerType==='touch')tapX=e.clientX;else jump(e)
  };
- overview.onpointermove=e=>{if(e.buttons===1)centre(timeAt(e))};
+ overview.onpointermove=e=>{
+  if(e.buttons!==1||tapX!==undefined&&Math.abs(e.clientX-tapX)<=5)return;
+  tapX=undefined;
+  centre(timeAt(e))
+ };
+ overview.onpointerup=e=>{if(tapX!==undefined)jump(e);tapX=undefined};
+ overview.onpointercancel=()=>{tapX=undefined};
  overview.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const {from,to,cursor}=o.bounds(),target=keyboardSeekTarget(e.key,e.shiftKey,cursor,from,to,o.seekStep());

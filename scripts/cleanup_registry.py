@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preview or explicitly delete old, unreferenced GHCR build-wrapper versions."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -169,9 +170,12 @@ def inventory(repository, build_package=False):
 
 def assert_idle(repository, ignore_run_id=None):
     """Abort while CI or release runs are active; ignore_run_id is the calling run itself."""
-    for workflow in ("ci.yml", "release.yml"):
-        for status in ("queued", "in_progress", "waiting", "pending", "requested"):
-            pages = api(f"repos/{repository}/actions/workflows/{workflow}/runs?status={status}&per_page=100")
+    paths = [f"repos/{repository}/actions/workflows/{workflow}/runs?status={status}&per_page=100"
+             for workflow in ("ci.yml", "release.yml")
+             for status in ("queued", "in_progress", "waiting", "pending", "requested")]
+    # Asked at once because this check precedes every single deletion.
+    with ThreadPoolExecutor(len(paths)) as pool:
+        for pages in pool.map(api, paths):
             if any(run["id"] != ignore_run_id for page in pages for run in page["workflow_runs"]):
                 raise ValueError("CI oder Release läuft/wartet; Bereinigung später erneut starten")
 

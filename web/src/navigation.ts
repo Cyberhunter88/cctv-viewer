@@ -42,8 +42,6 @@ function switchPage(path:string,fromHistory:boolean){
   link.href='#'+lastSettings
  }
  document.querySelector('#settings-nav [aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
- document.documentElement.classList.remove('mobile-nav-open');
- document.getElementById('mobile-nav-toggle')?.setAttribute('aria-expanded','false');
  document.dispatchEvent(new CustomEvent('pagechange',{detail:path}));
  void Promise.resolve(next.enter?.()).catch(e=>{document.dispatchEvent(new CustomEvent('pageerror',{detail:(e as Error).message}))});
  if(!initial){const heading=next.element.querySelector<HTMLElement>('h1,h2,h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}
