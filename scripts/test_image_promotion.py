@@ -6,7 +6,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
+import image_registry
 from image_registry import ARCHES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -237,6 +239,18 @@ class ImagePromotionTest(unittest.TestCase):
         self.registry.pop(f"{IMAGE}:sha-{COMMIT}")
         self.assertNotEqual(self.run_script().returncode, 0)
         self.assertEqual(self.registry["_writes"], [])
+
+    def test_missing_commit_image_with_429_in_its_sha_is_absent(self):
+        # A real commit: its missing image was taken for a rate limit and failed the main build.
+        ref = "ghcr.io/example/app-builds:sha-75572f9095381c28e429eb908d66b029258fb39d"
+        for message, absent in ((f"ERROR: {ref}: not found", True),
+                                (f"ERROR: {ref}: 429 Too Many Requests: not found", False)):
+            with patch("image_registry.subprocess.run", return_value=subprocess.CompletedProcess([], 1, "", message)):
+                if absent:
+                    self.assertIsNone(image_registry.manifest(ref, missing_ok=True))
+                else:
+                    with self.assertRaises(RuntimeError):
+                        image_registry.manifest(ref, missing_ok=True)
 
     def test_registry_errors_are_not_absence(self):
         for error in ("unauthorized", "denied: not found", "429 too many requests", "network unavailable"):
