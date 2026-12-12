@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>CCTV Viewer</title>
     <link rel="manifest" href="/manifest.webmanifest">
@@ -71,7 +71,6 @@
         <div class="rail-heading">
           <button id="rail-toggle" class="rail-collapse" type="button" aria-label="Seitenleiste einklappen" aria-expanded="true" aria-controls="rail-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><a href="/" class="rail-logo" aria-label="CCTV Viewer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="2.8" fill="currentColor" stroke="none"/><path d="M4.5 20.5h15" stroke-opacity=".5"/><circle cx="14.5" cy="20.5" r="1.3" fill="currentColor" stroke="none"/></svg><span>CCTV <span class="nav-brand-sub">Viewer</span></span></a>
         </div>
-        <button id="mobile-nav-toggle" class="icon-button" type="button" aria-label="Menü" title="Menü" aria-expanded="false" aria-controls="rail-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <nav id="rail-nav" aria-label="Hauptnavigation">
           <a href="#live" data-page="live" class="rail-item" aria-label="Liveansicht" title="Liveansicht"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/><circle cx="7" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg></span><span class="rail-label">Liveansicht</span></a>
 <a href="#recordings" data-page="recordings" class="rail-item" aria-label="Aufnahmen" title="Aufnahmen"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 4v16M16 4v16M3 9.5h5M3 14.5h5M16 9.5h5M16 14.5h5"/></svg></span><span class="rail-label">Aufnahmen</span></a>
@@ -123,7 +122,7 @@
               <div class="date-control">
                 <button id="prev-day" class="icon-button" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><input id="date" type="date" aria-label="Aufnahmedatum"><button id="next-day" class="icon-button" aria-label="Nächster Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button id="today" class="text-button">Heute</button>
               </div>
-              <div class="view-options">
+              <div id="view-options" class="view-options">
                 <label class="compact-label">
                   <span class="sr-only">Wiedergabequalität</span><select id="quality" aria-label="Wiedergabequalität"><option value="native">Original</option><option value="balanced">Ausgewogen · reduziert</option><option value="fast">Schnell · reduziert</option></select>
                 </label>
@@ -135,6 +134,7 @@
             <section class="camera-selection" aria-label="Kameraauswahl">
               <div class="selection-heading">
                 <strong>Kameras</strong>
+                <button id="view-options-toggle" class="icon-button view-options-toggle" type="button" aria-label="Ansicht" title="Ansicht" aria-expanded="false" aria-controls="view-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
                 <details id="selection-menu" class="popover-menu">
                   <summary class="icon-button" aria-label="Kameraaktionen" title="Kameraaktionen">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>

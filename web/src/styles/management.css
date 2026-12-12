@@ -10,6 +10,7 @@
  #password-button { font-size:14px; }
  @media (max-width:700px) {
   .session-entry { flex-direction:column; align-items:flex-start; }
+  #totp-section { margin-top:var(--space-5); }
   .source-row { display:block; }
   .source-row button { margin-top:6px; }
  }

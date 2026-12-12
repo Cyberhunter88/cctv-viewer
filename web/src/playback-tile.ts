@@ -48,6 +48,7 @@ function noteConversion(context: TileContext) {
   conversionNoted = true;
   context.notify('Der Browser kann das Originalformat nicht abspielen. Es wird in voller Auflösung umgewandelt.');
 }
+const androidWebView = /; wv\)/.test(navigator.userAgent);
 export class Tile {
   setMessage(message: string, error = false, busy = true) {
     if (this.messageState === message && this.messageError === error) {
@@ -254,7 +255,12 @@ export class Tile {
         }
       }
     });
-    this.video.addEventListener('loadedmetadata', () => { this.applyAspect(); this.align(); });
+    this.video.addEventListener('loadedmetadata', () => {
+      this.applyAspect();
+      this.align();
+      // Android's WebView covers a video with a grey play symbol until its first seek or playback.
+      if (androidWebView && !this.video.seeking && !this.context.playing()) this.video.currentTime = this.video.currentTime;
+    });
     this.video.addEventListener('canplay', () => {
       if (!this.failed) {
         clearTimeout(this.stallTimer);
@@ -317,6 +323,8 @@ export class Tile {
     });
   }
   applyAspect() {
+  // Phones give the picture this shape instead of the whole tile, so the footer takes nothing from it.
+  this.container.style.setProperty('--picture-aspect', this.context.state.aspect === 'auto' ? `${this.video.videoWidth || 16} / ${this.video.videoHeight || 9}` : this.context.state.aspect === 'fill' ? '16 / 9' : this.context.state.aspect);
   this.container.style.aspectRatio = this.context.state.aspect === 'auto' ? `${this.video.videoWidth || 16} / ${this.video.videoHeight || 9}` : this.context.state.aspect === 'fill' ? '16 / 9' : this.context.state.aspect;
   this.video.style.objectFit = this.context.state.aspect === 'fill' ? 'cover' : 'contain';
 }
