@@ -36,6 +36,9 @@
   .settings-page .dialog-actions > button { flex:1 1 auto; }
   /* Full-width buttons sit below each other, so the shared spacing to the right would only make them uneven. */
   .settings-form > .button { width:100%; margin-right:0; }
+  /* Stacked controls keep a gap to whatever follows them. */
+  .settings-page :is(.button,details) + :is(h3,h4,label,details,section),.settings-page form + :is(h3,details,section),#settings-error + details { margin-top:var(--space-4); }
+  #user-count,#totp-start { margin-top:var(--space-3); }
   .content-page > .dialog-heading > .button.secondary { padding-left:0; padding-right:var(--space-2); }
  }
 

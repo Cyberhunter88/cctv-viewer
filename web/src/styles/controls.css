@@ -30,7 +30,7 @@
  .setting-help { margin:var(--space-2) 0 0; color:var(--muted); font-size:13px; line-height:1.6; }
  .error { color:var(--error); font-size:14px; line-height:1.6; }
  .error:empty,.warning:empty { display:none; }
- .warning { padding:var(--space-3) var(--space-4); border:1px solid var(--warning-border); border-radius:var(--radius-s); background:var(--warning-bg); color:var(--warning-text); font-size:13px; line-height:1.6; white-space:pre-line; }
+ .warning { padding:var(--space-3) var(--space-4); border:1px solid var(--warning-border); border-radius:var(--radius-s); background:var(--warning-bg); color:var(--warning-text); font-size:13px; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; }
  .secure-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--success); }
  .secure-dot.busy { background:var(--timeline-gap); animation:pulse 1.2s ease-in-out infinite; }
  @keyframes pulse { 50% { opacity:.35; } }

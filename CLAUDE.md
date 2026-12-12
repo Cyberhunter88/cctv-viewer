@@ -26,6 +26,10 @@ Use `gofmt` for Go and the existing TypeScript style; do not add a UI framework.
 
 The Android app is a separate project that loads this interface from the server in a WebView, so every UI change must also work there. Phones are `max-width:700px`; a phone held sideways is 701–1000 px wide and at most 500 px high. Phone behaviour lives in `web/src/phone-layout.ts`, its browser tests in `tests/phone.spec.ts`. Keep navigation and playback fixed at the bottom edge, touch targets at least 44×44 px, safe-area insets, and vertical scrolling over videos and the timeline. Phone changes must not move anything on desktop or tablet.
 
+Text must never overlap, be cut off, or widen the page at 320, 360, 412, and 700 px. Check with long content, not only the idle state: a running scan, long folder paths in warnings, long camera names, live service errors, and a system font scale of 130 %. Status texts need a short form beside phone headings, with the full text reachable elsewhere (`scanStatusText` in `web/src/scan-status.ts`). On phones `placeSpeed` moves the single `#speed` select from the playback bar to the timeline tools; do not duplicate the control.
+
+To check the app itself, use a separate virtual device on its own port and delete it afterwards; running emulators may belong to the owner or to another session. `adb reverse` makes the local test server reachable for a debug build.
+
 The SSO return in `internal/viewer/auth_oidc.go` is a fixed contract with released apps: `app=android`, the state prefix `android.`, and the intent link's scheme `cctvviewer`, host `oidc` and package name. Change them only together with the app. The return page must not create a session, set a cookie, or consume the flow, and it needs a click instead of a redirect or inline script.
 
 ## Commits & Pull Requests

@@ -1,4 +1,4 @@
-import {phoneLandscape,viewOptionsToggle,watchKeyboard} from './phone-layout';
+import {phoneLandscape,placeSpeed,viewOptionsToggle,watchKeyboard} from './phone-layout';
 import {initCameraSettings} from './camera-settings';
 import {initLivePage} from './live-page';
 import {initLiveAdmin} from './live-admin';
@@ -89,6 +89,7 @@ matchMedia('(max-width:1100px)').addEventListener('change',applyRail);
 phoneLandscape.addEventListener('change',applyRail);
 watchKeyboard();
 viewOptionsToggle($('view-options-toggle'));
+placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
 const accountMenu=$<HTMLDetailsElement>('account-menu');
 accountMenu.querySelector('summary')!.addEventListener('click',e=>{if($('password-button').hidden)e.preventDefault()});
 popoverMenu(accountMenu);
@@ -406,6 +407,10 @@ on('play',()=>playing?pause():play());
 function seekBoundary(direction:1|-1){const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,direction);if(t!==undefined)seek(t)}
 on('skip-back',()=>seekBoundary(-1));
 on('skip-forward',()=>seekBoundary(1));
+for(const [id,icon,seconds] of [['seek-back','back',-10],['seek-forward','forward',10]] as const){
+ setControlIcon($(id),icon);
+ on(id,()=>seek(cursor+seconds))
+}
 on('zoom-in',()=>zoom(.5));
 on('zoom-out',()=>zoom(2));
 on('reset-zoom',()=>{

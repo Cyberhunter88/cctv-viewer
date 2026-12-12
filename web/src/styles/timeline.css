@@ -7,6 +7,8 @@
  .play-button { flex:none; display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border:0; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-size:16px; }
  .play-button:hover { background:var(--accent-hover); }
  .transport select { min-width:64px; font-variant-numeric:tabular-nums; }
+ /* Wider screens seek with the arrow keys and the larger timeline. */
+ .transport .phone-seek { display:none; }
  .transport-divider { width:1px; height:28px; margin-inline:var(--space-2); background:var(--line); }
  .transport strong { font-family:var(--mono); font-size:20px; font-weight:550; font-variant-numeric:tabular-nums; letter-spacing:.01em; }
  .timezone { color:var(--muted); font-size:12px; }
@@ -42,7 +44,7 @@
  .scan-details[open] summary { color:var(--text); }
  .scan-details[open] summary::before { transform:rotate(45deg); }
  .scan-camera-status { padding:var(--space-2) 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
- #scan-queue { color:var(--muted); }
+ #scan-queue { color:var(--muted); overflow-wrap:anywhere; }
  #warnings { margin-top:var(--space-4); }
  @media (max-width:1000px) {
   .playback-toolbar { gap:var(--space-2) var(--space-3); }
@@ -52,17 +54,28 @@
   /* Playback stays within reach of the thumb, directly above the navigation. It reaches one
      pixel below it, so fractional pixels never leave a gap. */
   .transport { position:fixed; inset:auto 0 calc(var(--bottom-nav) - 1px); z-index:19; justify-content:space-between; gap:2px; min-height:61px; padding:6px max(var(--space-3),env(safe-area-inset-right)) 7px max(var(--space-3),env(safe-area-inset-left)); background:var(--panel); border-top:1px solid var(--line); }
-  .transport strong { margin-left:auto; font-size:18px; }
-  .transport select { min-width:58px; padding:6px; font-size:16px; }
+  .transport strong { margin-left:auto; font-size:clamp(15px,4.8vw,18px); }
+  .transport .phone-seek { display:inline-flex; }
+  .timeline-tools select { width:72px; margin-right:auto; padding:6px; font-size:16px; }
+  #zoom-label { min-width:52px; white-space:nowrap; }
+  .timeline-tools .text-button { padding-inline:6px; white-space:nowrap; }
+  #shortcut-help-button { display:none; }
   .transport :is(.timezone,.transport-divider) { display:none; }
-  .timeline-tools { flex-basis:100%; width:100%; justify-content:flex-end; gap:var(--space-1); }
-  .timeline-tools .text-button { order:-1; margin-right:auto; }
-  .timeline-bottom { padding:6px var(--space-3); }
+  .timeline-tools { flex-wrap:nowrap; flex-basis:100%; width:100%; justify-content:flex-end; gap:var(--space-1); }
+  .timeline-bottom { justify-content:space-between; padding:6px var(--space-3); }
   .timeline-help-pointer { display:none; }
   .timeline-bottom > .timeline-help-touch { display:block; }
+  #latest-recording { padding-inline:0; }
+ }
+ @media (max-width:359px) {
+  .transport { gap:0; padding-inline:var(--space-1) var(--space-2); }
+  #zoom-label { display:none; }
  }
  @media (pointer:coarse) {
   .timeline-help-pointer { display:none; }
-  .timeline-bottom > .timeline-help-touch { display:block; margin-left:auto; }
+  .timeline-bottom > .timeline-help-touch { display:block; }
+ }
+ @media (pointer:coarse) and (min-width:701px) {
+  .timeline-bottom > .timeline-help-touch { margin-left:auto; }
  }
 }
