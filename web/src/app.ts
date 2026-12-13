@@ -1,11 +1,11 @@
-import {phoneLandscape,placeSpeed,viewOptionsToggle,watchKeyboard} from './phone-layout';
+import {placeSpeed,viewOptionsToggle,watchKeyboard} from './phone-layout';
 import {initCameraSettings} from './camera-settings';
 import {initLivePage} from './live-page';
 import {initLiveAdmin} from './live-admin';
 import {confirmAction} from './confirm-dialog';
 import {notify,notifyError,initToast} from './toast';
 import {requestJSON} from './api-client';
-import {registerPage,navigate,startNavigation,currentPage} from './navigation';
+import {registerPage,navigate,goBack,startNavigation,currentPage} from './navigation';
 import {PreferenceWriter} from './preferences';
 import {Tile,type TileContext} from './playback-tile';
 import {setControlIcon} from './control-icon';
@@ -73,20 +73,6 @@ document.addEventListener('fullscreenchange',()=>{
   tile.wake()
  }
 });
-// Without an explicit choice (.rail-auto) the stylesheet collapses the rail by media query,
-// so the layout never lags behind a resize; the classes only carry an explicit choice.
-function railCollapsed(){return phoneLandscape.matches||(state.railCollapsed??matchMedia('(max-width:1100px)').matches)}
-function applyRail(){
- const collapsed=railCollapsed(),root=document.documentElement.classList;
- root.toggle('rail-auto',state.railCollapsed==null&&!phoneLandscape.matches);
- root.toggle('rail-collapsed',state.railCollapsed===true||phoneLandscape.matches);
- $('rail-toggle').setAttribute('aria-expanded',String(!collapsed));
- $('rail-toggle').setAttribute('aria-label',collapsed?'Seitenleiste ausklappen':'Seitenleiste einklappen');
- scheduleResize();
-}
-on('rail-toggle',()=>{state.railCollapsed=!railCollapsed();applyRail();saveView()});
-matchMedia('(max-width:1100px)').addEventListener('change',applyRail);
-phoneLandscape.addEventListener('change',applyRail);
 watchKeyboard();
 viewOptionsToggle($('view-options-toggle'));
 placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
@@ -101,7 +87,7 @@ function preferenceSnapshot():Record<string,unknown>{
  state.cameras=[...selected];state.order=order;state.hotspot=hotspot;
  for(const id of ['layout','quality','speed'] as const)state[id]=$<HTMLSelectElement>(id).value;
  // An empty hotspot clears the stored selection without JSON null semantics.
- return {...state,railCollapsed:state.railCollapsed??null,hotspot:hotspot||'',theme:state.theme||'system'};
+ return {...state,hotspot:hotspot||'',theme:state.theme||'system'};
 }
 function preferenceStatus(saving:boolean,error?:unknown){
  $('preference-status').textContent=saving?'Einstellungen werden gespeichert …':error?'Einstellungen nicht gespeichert. Bitte erneut versuchen.':'';
@@ -331,9 +317,9 @@ async function loadDay(reset=true,signal?:AbortSignal){
   $('recording-count').textContent=`${records.length} Aufnahmen · ${cameras.length} Kameras`;$('latest-recording').hidden=records.length>0||!cameras.length;update();refreshRange();
  }finally{if(reset&&generation===loadGeneration)dayLoadPending=false}
 }
-async function refreshCameras(){
+async function refreshCameras(request=api<Camera[]>('/api/cameras')){
  const previous=new Set(cameras.map(c=>c.id));
- cameras=await api<Camera[]>('/api/cameras');
+ cameras=await request;
  for(const id of openZoom)if(!cameras.some(c=>c.id===id&&c.viewMode==='dual'))openZoom.delete(id);
  order=[...order.filter(id=>cameras.some(c=>c.id===id)),...cameras.filter(c=>!order.includes(c.id)).map(c=>c.id)];
  for(const c of cameras)if(!previous.has(c.id))selected.add(c.id);
@@ -360,48 +346,36 @@ function scheduleResize(gridChanged=false){
  resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;const rebuild=gridResizePending;gridResizePending=false;if(!session||!from)return;if(rebuild)renderGrid();draw();refreshRange()});
 }
 new ResizeObserver(()=>scheduleResize()).observe(canvas.parentElement!);
+new ResizeObserver(()=>scheduleResize()).observe(overview);
 const dialog=$('camera-dialog'),cameraForm=$<HTMLFormElement>('camera-form');
 let cameraSaving=false;
-const cameraList=initCameraList({
- api,notify,cameras:()=>cameras,order:()=>order,setOrder:next=>{order=next},saving:()=>cameraSaving,date:()=>dateInput.value,dialog,form:cameraForm,setScan,
- confirmDiscard:()=>confirmDiscard(),canChange:()=>cameraSettings.canChange(),clearSettings:()=>cameraSettings.clear(),editCamera:camera=>editCamera(camera),showCameraEditor:()=>showCameraEditor(),resetCamera:()=>resetCamera(),
- openLive:id=>liveAdmin.open(id),renderCameras:()=>renderCameras(),saveView:()=>saveView(),refreshCameras:()=>refreshCameras(),loadDay:()=>loadDay()
+const cameraEditor=initCameraEditor(cameraForm);
+const {cameraInput}=cameraEditor;
+const cameraSettings=initCameraSettings({
+ form:cameraForm,dialog,live:liveAdmin,cameras:()=>cameras,saving:()=>cameraSaving,
+ dirty:cameraEditor.cameraDirty,discard:cameraEditor.discardCamera,markSaved:cameraEditor.markCameraSaved,reset:cameraEditor.resetCamera,
+ edit:cameraEditor.editCamera,opened:camera=>cameraFormView.opened(camera),
+ enterList:()=>{renderCameraList();void loadScanHistory();void loadCameraLiveStatus();void loadStorage()}
 });
-const {renderCameraList,loadScanHistory,loadCameraLiveStatus,loadStorage}=cameraList;
-const {cameraInput,discardCamera,confirmDiscard,markCameraSaved,resetCamera,showCameraEditor,editCamera,leaveCameraEditor}=initCameraEditor(cameraForm,dialog,renderCameraList,()=>cameraSaving);
-const cameraSettings=initCameraSettings(cameraForm,dialog,liveAdmin,()=>cameras[0]?.id||'',id=>{
- const camera=cameras.find(camera=>camera.id===id);if(!camera||cameraSaving||!discardCamera())return false;editCamera(camera);showCameraEditor();return true;
-},()=>!cameraSaving&&discardCamera(),resetCamera);
-cameraForm.addEventListener('cameraeditorclosed',()=>cameraSettings.clear());
-cameraList.mountSearch();
-
-resetCamera();
-initCameraForm({
- form:cameraForm,api,notify,saving:()=>cameraSaving,setSaving:value=>{cameraSaving=value},input:cameraInput,renderList:renderCameraList,
- saved:async camera=>{markCameraSaved();await refreshCameras();editCamera(cameras.find(c=>c.id===camera.id)||camera);await loadDay()}
+const {renderCameraList,loadScanHistory,loadCameraLiveStatus,loadStorage}=initCameraList({
+ api,notify,cameras:()=>cameras,order:()=>order,setOrder:next=>{order=next},date:()=>dateInput.value,setScan,
+ open:cameraSettings.open,toList:cameraSettings.toList,editing:()=>cameras.find(camera=>camera.id===cameraInput().id),
+ renderCameras:()=>renderCameras(),saveView:()=>saveView(),refreshCameras:()=>refreshCameras(),loadDay:()=>loadDay()
 });
-on('new-camera',async()=>{if(cameraSaving||!await confirmDiscard()||!cameraSettings.canChange())return;resetCamera();cameraSettings.clear();showCameraEditor()});
-on('camera-back',()=>{if(cameraSettings.canChange())leaveCameraEditor()});
-on('camera-cancel',()=>{if(cameraSettings.canChange())leaveCameraEditor()});
-function closeCamera(){navigate('recordings')}
-on('close-dialog',closeCamera);
+const cameraFormView=initCameraForm({
+ form:cameraForm,api,notify:(message,action)=>notify(message,'info',action),saving:()=>cameraSaving,setSaving:value=>{cameraSaving=value},input:cameraInput,showLive:cameraSettings.showLive,
+ saved:async camera=>{
+  cameraEditor.markCameraSaved();
+  await refreshCameras();
+  cameraEditor.editCamera(cameras.find(c=>c.id===camera.id)||camera);
+  cameraSettings.saved();
+  await loadDay()
+ }
+});
+on('new-camera',()=>cameraSettings.create());
+on('close-dialog',goBack);
 registerPage('recordings',{element:$('recordings'),title:'Aufnahmen',enter:()=>scheduleResize()});
-registerPage('admin/cameras',{element:dialog,title:'Kameras',admin:true,enter:()=>{
- void loadScanHistory();
- void loadCameraLiveStatus();
- void loadStorage();
- cameraSettings.showSection('list');
- cameraSettings.show('general')
-},leave:next=>{
- if(cameraSaving)return false;
- if(next==='admin/cameras/live')return true;
- if(next==='admin/cameras/batch')return true;
- if(!discardCamera()||!cameraSettings.leave())return false;
- resetCamera();
- dialog.classList.remove('camera-editing');
- return true
-}});
-on('add-first',()=>{navigate('admin/cameras');resetCamera();showCameraEditor()});
+on('add-first',()=>cameraSettings.create());
 document.addEventListener('pageerror',e=>notify((e as CustomEvent<string>).detail));
 on('play',()=>playing?pause():play());
 function seekBoundary(direction:1|-1){const t=recordingBoundary(displayedRecords,visible().map(c=>c.id),cursor,direction);if(t!==undefined)seek(t)}
@@ -488,9 +462,10 @@ async function boot(){
  $('password-button').textContent='Mein Konto';
  accountMenu.open=false;
  // Account, session and administration pages load as a separate chunk after sign-in;
- // it registers its pages before navigation starts.
+ // it registers its pages before navigation starts. Nothing here depends on the other
+ // answers, so all three are fetched at once.
+ const [{initManagement},cameraRequest,preferences]=await Promise.all([import('./management'),api<Camera[]>('/api/cameras'),api<unknown>('/api/preferences')]);
  if(!managementInitialized){
-  const {initManagement}=await import('./management');
   initManagement({api,getSession:()=>session,getCameras:()=>cameras,getCursor:()=>cursor,notify});
   managementInitialized=true
  }
@@ -501,10 +476,10 @@ async function boot(){
  $('settings-button').hidden=session.role!=='admin';
  $('rescan').hidden=session.role!=='admin';
  dateInput.value=berlinDate(new Date());
- await refreshCameras();
+ await refreshCameras(Promise.resolve(cameraRequest));
  let stored:unknown;
  try{stored=JSON.parse(localStorage.getItem('cctv-view:'+session.preferenceKey)||'null')}catch{}
- let remote=await api<unknown>('/api/preferences');
+ let remote=preferences;
  if(remote===null){
   const legacy=validView(stored,cameras.map(c=>c.id));
   if(legacy.originalQualityVersion!==1){legacy.quality='native';legacy.originalQualityVersion=1}
@@ -516,12 +491,10 @@ async function boot(){
  const saved=validView(remote,cameras.map(c=>c.id));
  for(const id of ['layout','quality','speed'] as const)$<HTMLSelectElement>(id).value=saved[id]||defaultView()[id];
 
- delete state.railCollapsed;
  delete state.hotspot;
  Object.assign(state,defaultView(),saved);
  state.theme=saved.theme||'system';
  window.dispatchEvent(new CustomEvent('themecommit',{detail:state.theme}));
- applyRail();
  hotspot=saved.hotspot;
  if(saved.cameras)selected=new Set([...saved.cameras,...(saved.order?cameras.filter(c=>!saved.order!.includes(c.id)).map(c=>c.id):[])]);
  if(saved.order)order=[...saved.order,...order.filter(id=>!saved.order!.includes(id))];
@@ -570,7 +543,7 @@ void runBoot();
 const {applyPreferences}=initPreferencesDialog({
  state,notify,scheduleResize:()=>scheduleResize(),setTimelineHeight:height=>setTimelineHeight(height),
  resetSelection:()=>{selected=new Set(cameras.map(c=>c.id));order=cameras.map(c=>c.id);hotspot=undefined;page=0},
- applyRail,releaseTiles:()=>tiles.forEach(t=>t.release()),renderCameras:()=>renderCameras(),saveView:()=>saveView(),
+ releaseTiles:()=>tiles.forEach(t=>t.release()),renderCameras:()=>renderCameras(),saveView:()=>saveView(),
  snapshot:()=>({state:structuredClone(state),selected:[...selected],order:[...order],hotspot}),
  restore:value=>{
   const previous=value as {state:ViewState;selected:string[];order:string[];hotspot?:string};
@@ -578,7 +551,7 @@ const {applyPreferences}=initPreferencesDialog({
   Object.assign(state,structuredClone(previous.state));selected=new Set(previous.selected);order=[...previous.order];hotspot=previous.hotspot;
   for(const id of ['layout','quality','speed'] as const)$<HTMLSelectElement>(id).value=state[id];
   window.dispatchEvent(new CustomEvent('themecommit',{detail:state.theme||'system'}));
-  setTimelineHeight(state.timelineHeight);applyRail();applyPreferences();tiles.forEach(t=>t.release());renderCameras();void saveView();
+  setTimelineHeight(state.timelineHeight);applyPreferences();tiles.forEach(t=>t.release());renderCameras();void saveView();
  },
  notifyAction:(message,label,run)=>notify(message,'info',{label,run})
 });
@@ -626,9 +599,9 @@ initPlaybackShortcuts({
  boundary:seekBoundary,tiles:()=>[...tiles.values()],toggleFullscreen,openHelp:()=>shortcutHelp.open(),notify
 });
 
-initCameraBatch({api,notify,cameras:()=>cameras,date:()=>dateInput.value,dialog,cameraInput,discardCamera,resetCamera,refreshCameras,loadDay:()=>loadDay()});
+initCameraBatch({api,notify,cameras:()=>cameras,date:()=>dateInput.value,cameraInput,fromForm:cameraSettings.keepsDraft,discardCamera:cameraEditor.discardCamera,closeForm:cameraSettings.dropDraft,refreshCameras,loadDay:()=>loadDay()});
 
 window.addEventListener('themechange',()=>{timelineView.invalidate();draw()});
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&currentPage()!=='recordings'){e.preventDefault();navigate('recordings')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&currentPage()!=='recordings'&&!document.querySelector('dialog[open]')){e.preventDefault();goBack()}});
 

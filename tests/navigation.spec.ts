@@ -2,34 +2,27 @@ import {test,expect,openPage,seekToRecording,type Page,answerConfirm} from './fi
 test.beforeEach(async({context},info)=>{const hash=[...info.testId].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);await context.setExtraHTTPHeaders({'X-Forwarded-For':`2001:db8:2::${(hash>>>16).toString(16)}:${(hash&65535).toString(16)}`})});
 async function login(page:Page){await page.goto('/');await page.locator('#login-form input[name=username]').fill('browser');await page.locator('#login-form input[name=password]').fill('synthetic browser test password');await page.locator('#login-form button').click();await expect(page.locator('#app')).toBeVisible()}
 
-test('sidebar collapses to usable icons, persists and expands at tablet width',async({page})=>{
+test('the views stay at the bottom edge on every width and reopen the last settings page',async({page})=>{
  await page.setViewportSize({width:1366,height:800});await login(page);
- const rail=page.locator('#app .rail'),workspace=page.locator('#app .workspace');
- await expect(page.locator('#rail-toggle')).toHaveAttribute('aria-expanded','true');
- const saved=page.waitForResponse(response=>response.url().endsWith('/api/preferences')&&response.request().method()==='PATCH'&&response.request().postDataJSON().railCollapsed===true&&response.ok());
- await page.locator('#rail-toggle').click();await saved;
- await expect(page.locator('#rail-toggle')).toHaveAttribute('aria-expanded','false');
- await expect.poll(()=>rail.evaluate(el=>Math.round(el.getBoundingClientRect().width))).toBe(72);
- await expect.poll(()=>workspace.evaluate(el=>Math.round(parseFloat(getComputedStyle(el).marginLeft)))).toBe(72);
- await expect(page.locator('a[data-page="recordings"] .rail-label')).toBeHidden();
- await expect(page.getByRole('link',{name:'Betrieb'})).toBeHidden();
- // The rail holds the three views and one settings entry; every settings page sits behind it.
+ // Accounts from older versions may still store the collapsed sidebar; it no longer changes anything.
+ const session=await(await page.request.get('/api/session')).json();
+ expect((await page.request.patch('/api/preferences',{headers:{'X-CSRF-Token':session.csrf,Origin:new URL(page.url()).origin},data:{railCollapsed:true}})).ok()).toBe(true);
+ await page.reload();await expect(page.locator('#app')).toBeVisible();
  await expect(page.locator('#rail-nav > a')).toHaveCount(4);
+ for(const width of [768,1024,1366,1920]){
+  await page.setViewportSize({width,height:800});
+  await expect.poll(()=>page.locator('#rail-nav').evaluate(el=>Math.round(el.getBoundingClientRect().bottom))).toBe(800);
+  for(const label of await page.locator('#rail-nav .rail-label').all())await expect(label).toBeInViewport({ratio:1});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ await expect(page.getByRole('link',{name:'Betrieb'})).toBeHidden();
  await page.locator('#settings-entry').click();await expect(page).toHaveURL(/#settings\/appearance$/);
  await expect(page.locator('#settings-entry')).toHaveClass(/active/);await expect(page.locator('#settings-nav')).toBeVisible();
  await page.getByRole('link',{name:'Betrieb'}).click();await expect(page).toHaveURL(/#admin\/operation$/);
- // Leaving and returning through the rail reopens the last settings page.
+ // Leaving and returning through the navigation reopens the last settings page.
  await page.locator('a[data-page="recordings"]').click();await expect(page.locator('#settings-nav')).toBeHidden();
  await page.locator('#settings-entry').click();await expect(page).toHaveURL(/#admin\/operation$/);
  await expect(page.locator('#operation-panel')).toBeVisible();
- await page.reload();await expect(page.locator('#app')).toBeVisible();
- await expect.poll(()=>rail.evaluate(el=>Math.round(el.getBoundingClientRect().width))).toBe(72);
- await page.locator('#rail-toggle').click();
- await expect.poll(()=>rail.evaluate(el=>Math.round(el.getBoundingClientRect().width))).toBeGreaterThan(200);
- await page.setViewportSize({width:768,height:800});
- await expect.poll(()=>rail.evaluate(el=>Math.round(el.getBoundingClientRect().width))).toBeGreaterThan(200);
- await expect(page.locator('a[data-page="recordings"] .rail-label')).toBeVisible();
- await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 test('phone navigation stays at the bottom and exposes settings links',async({page})=>{
@@ -42,9 +35,27 @@ test('phone navigation stays at the bottom and exposes settings links',async({pa
  await expect(page.locator('#preferences-dialog')).toBeVisible();
 });
 
+test('narrow screens open the settings list, go back one level and keep old links',async({page})=>{
+ await page.setViewportSize({width:360,height:740});await login(page);
+ await page.locator('#settings-entry').click();await expect(page).toHaveURL(/#settings$/);
+ await expect(page.locator('#settings-page h2')).toHaveText('Einstellungen');await expect(page.locator('.settings-link:visible')).toHaveCount(11);
+ await expect(page.locator('a[data-page="admin/cameras"]')).toContainText('Hinzufügen, bearbeiten, Livebild');
+ await page.locator('a[data-page="admin/cameras"]').click();await expect(page.locator('#settings-nav')).toBeHidden();
+ await page.locator('.camera-edit').first().click();await expect(page).toHaveURL(/#admin\/cameras\/edit$/);
+ await page.keyboard.press('Escape');await expect(page).toHaveURL(/#admin\/cameras$/);
+ await page.locator('#close-dialog').click();await expect(page).toHaveURL(/#settings$/);
+ await page.keyboard.press('Escape');await expect(page).toHaveURL(/#recordings$/);
+ // Every page's back button leads to the list.
+ for(const [path,close] of [['settings/playback','preferences-close'],['settings/account','password-close'],['admin/live-share','live-share-back'],['admin/operation','management-close'],['admin/audit','audit-close']]){
+  await openPage(page,path);await page.locator('#'+close).click();await expect(page).toHaveURL(/#settings$/)
+ }
+ // With room beside the pages the list has no page of its own.
+ await page.setViewportSize({width:1200,height:800});await expect(page).toHaveURL(/#admin\/audit$/);await expect(page.locator('#settings-nav')).toBeVisible();
+});
+
 test('settings and administration pages use matching menu names and back actions',async({page})=>{
  await login(page);
- for(const [path,heading] of [['settings/appearance','Darstellung'],['settings/playback','Wiedergabe'],['settings/account','Mein Konto'],['settings/sessions','Meine Sitzungen'],['admin/cameras','Kameras verwalten'],['admin/users','Benutzer'],['admin/sessions','Alle Sitzungen'],['admin/oidc','Anmeldung / OIDC'],['admin/operation','Betrieb']] as const){
+ for(const [path,heading] of [['settings/appearance','Darstellung'],['settings/playback','Wiedergabe'],['settings/account','Mein Konto'],['settings/sessions','Meine Sitzungen'],['admin/cameras','Kameras'],['admin/users','Benutzer'],['admin/sessions','Alle Sitzungen'],['admin/oidc','Anmeldung / OIDC'],['admin/operation','Betrieb']] as const){
   await openPage(page,path);await expect(page.locator('a[data-page="'+path+'"]').first()).toHaveAttribute('aria-current','page');
   await expect(page.locator('.content-page:visible h2').first()).toHaveText(heading);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

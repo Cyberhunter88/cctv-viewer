@@ -323,9 +323,8 @@ export class Tile {
     });
   }
   applyAspect() {
-  // Phones give the picture this shape instead of the whole tile, so the footer takes nothing from it.
+  // The picture takes this shape, not the tile, so nothing beside it costs height.
   this.container.style.setProperty('--picture-aspect', this.context.state.aspect === 'auto' ? `${this.video.videoWidth || 16} / ${this.video.videoHeight || 9}` : this.context.state.aspect === 'fill' ? '16 / 9' : this.context.state.aspect);
-  this.container.style.aspectRatio = this.context.state.aspect === 'auto' ? `${this.video.videoWidth || 16} / ${this.video.videoHeight || 9}` : this.context.state.aspect === 'fill' ? '16 / 9' : this.context.state.aspect;
   this.video.style.objectFit = this.context.state.aspect === 'fill' ? 'cover' : 'contain';
 }
   fail(message: string) { const record = this.record; this.release(); this.record = record; this.failed = true; this.setMessage(message + ' · Bitte erneut versuchen.', true); }

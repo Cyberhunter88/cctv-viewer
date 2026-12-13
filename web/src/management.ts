@@ -1,6 +1,6 @@
 // Entry point of the administration and account pages. The build loads it as its own
 // chunk after sign-in; the pages themselves live in ./management/.
-import {navigate, registerPage} from './navigation.ts';
+import {goBack, registerPage} from './navigation.ts';
 import {$, createManagement, type ManagementContext} from './management/shared.ts';
 import {usersPanel, initUsers} from './management/users.ts';
 import {oidcPanel, operationPanel, initRuntimeSettings} from './management/runtime-settings.ts';
@@ -13,7 +13,7 @@ const adminPage = `
 <section id="management-dialog" class="content-page settings-page" role="main" hidden>
   <div class="dialog-heading">
     <h2 id="management-title">Verwaltung</h2>
-    <button type="button" id="management-close" class="button secondary" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+    <button type="button" id="management-close" class="button secondary" aria-label="Zurück"></button>
   </div>
   ${usersPanel}
   ${oidcPanel}
@@ -69,7 +69,7 @@ export function initManagement(c: ManagementContext) {
       },
     });
   }
-  $('management-close').onclick = () => navigate('recordings');
+  $('management-close').onclick = goBack;
 
   m.cleanAll();
   if (location.search === '?settings=confirmed') {

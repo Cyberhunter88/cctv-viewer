@@ -9,7 +9,7 @@ Bearbeitung der `.env` für weitere Benutzer erforderlich.
 | Einstellungen → Darstellung | Farbschema und Oberflächendichte des eigenen Kontos |
 | Einstellungen → Wiedergabe | Kamerabilder, Raster, Vorladen, Zeitleiste, Tastenkürzel |
 | Einstellungen → Mein Konto / Meine Sitzungen | Eigenes lokales Passwort ändern; eigene aktive Sitzungen einzeln oder gemeinsam beenden |
-| Verwaltung → Kameras | Reiter Allgemein, Aufnahmen und Live; Aufnahmeordner, Dateizuordnung, Livequellen und Vorladen |
+| Verwaltung → Kameras | Eigene Seite je Kamera mit den Reitern Aufnahmen und Livebild; Aufnahmeordner, Dateizuordnung, Livequellen und Vorladen |
 | Verwaltung → Streamfreigabe | Globale RTSP-Freigabe, Home-Assistant-Zugangsdaten und kopierbare Server-URL |
 | Verwaltung → Benutzer | Lokale Konten anlegen, suchen, bearbeiten, sperren, entsperren und löschen; Passwörter setzen |
 | Verwaltung → Alle Sitzungen | Aktive lokale und SSO-Sitzungen aller Konten anzeigen und einzeln beenden |

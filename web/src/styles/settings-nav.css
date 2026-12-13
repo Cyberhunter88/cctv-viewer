@@ -1,45 +1,47 @@
 @layer layout {
  /* Content pages (settings, management, search) */
- /* Rail: three views and one settings entry, pinned to the bottom of the list. */
- .rail-settings { margin-top:auto; }
- .rail-item.rail-settings.active::before { top:10px; bottom:10px; }
-
- /* Settings sub-navigation: a quiet second column beside the settings pages (desktop),
-    a scrolling strip of chips above them (tablet and phone). */
+ /* One list of all settings pages. Narrow screens open it as a page of its own (#settings);
+    from 901 px it stands beside the open page. */
  .settings-nav { display:flex; flex-direction:column; gap:var(--space-5); }
  .settings-nav[hidden] { display:none; }
- .settings-nav-title { margin:0 0 calc(var(--space-2) * -1); padding:0 var(--space-3); font-size:17px; font-weight:700; color:var(--text); }
- .settings-nav-group { display:flex; flex-direction:column; gap:2px; }
- .settings-nav-group[hidden] { display:none; }
+ .settings-nav-group { display:flex; flex-direction:column; }
  /* One wrapper hides all administration groups for viewers; it adds no box of its own. */
  .settings-nav-admin { display:contents; }
- .settings-nav-label { padding:0 var(--space-3) var(--space-1); color:var(--muted); font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; }
- .settings-link { display:flex; align-items:center; gap:10px; min-height:38px; padding:7px var(--space-3); border-radius:var(--radius-s); color:var(--muted); font-size:14px; text-decoration:none; white-space:nowrap; transition:background-color .12s ease,color .12s ease; }
- .settings-link:hover { background:var(--surface); color:var(--text); }
- .settings-link[aria-current=page] { background:var(--selected); color:var(--text); font-weight:650; }
- .settings-link[aria-current=page] .settings-link-icon { color:var(--accent); }
- .settings-link-icon { display:inline-flex; flex:none; width:18px; height:18px; }
- .settings-link-icon svg { width:18px; height:18px; }
+ .settings-nav-label { padding:0 var(--space-3) var(--space-1); color:var(--muted); font-size:12px; font-weight:650; }
+ .settings-link { display:flex; align-items:center; gap:var(--space-3); color:var(--text); font-size:15px; }
+ .settings-link:hover { background:var(--surface); }
+ .settings-link-icon { display:inline-flex; flex:none; color:var(--accent); }
+ .settings-link-icon svg { width:20px; height:20px; }
+ .settings-link-text { display:grid; min-width:0; overflow-wrap:anywhere; }
+ #settings-page { padding-bottom:0; }
+ @media (max-width:900px) {
+  :root:not(.settings-home) .settings-nav { display:none; }
+  .settings-nav { width:100%; max-width:720px; margin:0 auto; padding:0 max(var(--shell-space),env(safe-area-inset-right)) calc(var(--space-5) + var(--bottom-nav)) max(var(--shell-space),env(safe-area-inset-left)); }
+  .settings-home #settings-page { max-width:720px; }
+  .settings-nav-group { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-l); }
+  .settings-nav-label { padding:var(--space-3) var(--space-4) 0; }
+  .settings-link { min-height:60px; padding:var(--space-2) var(--space-4); border-radius:var(--radius-l); font-weight:550; }
+  .settings-link + .settings-link { border-top:1px solid var(--line); border-top-left-radius:0; border-top-right-radius:0; }
+  .settings-link:not(:last-child) { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+  .settings-link:focus-visible { outline-offset:-2px; }
+  .settings-link::after { content:''; flex:none; width:7px; height:7px; margin-left:auto; border-top:2px solid var(--muted); border-right:2px solid var(--muted); transform:rotate(45deg); }
+ }
  @media (min-width:901px) {
   :root.settings-open .workspace { padding-left:240px; }
-  .settings-nav { position:fixed; z-index:15; top:0; bottom:0; left:var(--nav-width); width:240px; overflow-y:auto; overscroll-behavior:contain; padding:calc(var(--space-6) + env(safe-area-inset-top)) var(--space-3) var(--space-6); border-right:1px solid var(--line); background:var(--background); }
- }
- @media (max-width:900px) {
-  .settings-nav { position:sticky; z-index:15; top:env(safe-area-inset-top); flex-direction:row; align-items:center; gap:var(--space-4); overflow-x:auto; scrollbar-width:none; padding:var(--space-2) var(--shell-space); border-bottom:1px solid var(--line); background:var(--background); }
-  .settings-nav::-webkit-scrollbar { display:none; }
-  .settings-nav-title { display:none; }
-  .settings-nav-group { flex-direction:row; align-items:center; gap:var(--space-1); }
-  .settings-nav-label { padding:0 var(--space-1) 0 0; }
-  .settings-link { min-height:36px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; }
-  .settings-link[aria-current=page] { border-color:var(--accent-line); }
+  .settings-nav { position:fixed; z-index:15; top:0; bottom:var(--bottom-nav); left:var(--side-nav,0px); width:240px; gap:var(--space-4); overflow-y:auto; overscroll-behavior:contain; padding:calc(var(--space-4) + env(safe-area-inset-top)) var(--space-3) var(--space-4); border-right:1px solid var(--line); background:var(--background); }
+  .settings-link { min-height:38px; padding:7px var(--space-3); border-radius:var(--radius); color:var(--muted); font-size:14px; }
+  .settings-link:hover { color:var(--text); }
+  .settings-link-icon { color:inherit; }
+  .settings-link small { display:none; }
+  .settings-link[aria-current=page] { background:var(--selected); color:var(--text); font-weight:650; }
+  .settings-link[aria-current=page] .settings-link-icon { color:var(--accent); }
  }
 
- .content-page { min-width:0; width:100%; max-width:1200px; margin:0 auto; padding:var(--space-6) var(--shell-space); }
- .content-page > .dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-5); padding-bottom:var(--space-4); border-bottom:1px solid var(--line); }
- .content-page > .dialog-heading h2 { margin:0; font-size:26px; }
- @media (max-width:700px) {
-  .content-page { padding:var(--space-4) var(--space-4) calc(var(--space-5) + var(--bottom-nav)); }
-  .content-page > .dialog-heading { flex-direction:column-reverse; align-items:flex-start; gap:var(--space-1); }
-  .content-page > .dialog-heading h2 { font-size:22px; }
- }
+ .content-page { min-width:0; width:100%; max-width:1200px; margin:0 auto; padding:var(--space-1) max(var(--shell-space),env(safe-area-inset-right)) calc(var(--space-6) + var(--bottom-nav)) max(var(--shell-space),env(safe-area-inset-left)); }
+ /* Back is an arrow in front of the title; the account buttons of the shell stand at the right. */
+ .content-page > .dialog-heading { display:flex; flex-direction:row-reverse; justify-content:flex-end; align-items:center; gap:var(--space-1); min-height:52px; margin-bottom:var(--space-3); padding-right:var(--account-room); }
+ .content-page > .dialog-heading h2 { margin:0; font-size:min(24px,6vw); letter-spacing:-.02em; }
+ .content-page > .dialog-heading p { margin:2px 0 0; font-size:13px; line-height:1.4; }
+ .content-page > .dialog-heading > .button.secondary { width:44px; margin-left:-12px; padding:0; font-size:0; }
+ .content-page > .dialog-heading > .button.secondary::before { content:'←'; content:'←' / ''; font-size:22px; line-height:1; }
 }

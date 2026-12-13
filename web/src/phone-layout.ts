@@ -1,12 +1,9 @@
 // Behaviour that only matters on phones; the layout itself lives in the stylesheets.
 
-/** Phones held sideways are too low for the full rail, whatever the account has stored. */
-export const phoneLandscape = matchMedia('(min-width:701px) and (max-width:1000px) and (max-height:500px)');
-
 const phone = matchMedia('(max-width:700px)');
 
 /**
- * The fixed playback bar has no room for the speed beside the ten-second buttons, so on phones the
+ * On phones the playback bar has no room for the speed beside the ten-second buttons, so the
  * same select moves in front of the timeline tools and returns to its place on wider screens.
  */
 export function placeSpeed(speed: HTMLElement, tools: HTMLElement) {

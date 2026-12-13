@@ -59,28 +59,28 @@ test('six-camera editor preserves drafts and failed saves, and adapts to narrow 
   return route.continue();
  });
  await page.reload();await expect(page.locator('#app')).toBeVisible();await openNavigation(page,'settings-button');
- await expect(page.locator('#camera-list .camera-entry')).toHaveCount(6);await expect(page.locator('#camera-list')).toContainText('Quelle offline');
+ await expect(page.locator('#camera-list .camera-entry')).toHaveCount(6);await expect(page.locator('#camera-list')).toContainText('Quelle offline');await expect(page.locator('#camera-list-count')).toHaveText('6 Kameras · 1 offline');await expect(page.locator('#camera-search')).toBeVisible();
  await page.locator('#camera-list .camera-edit').filter({has:page.locator('.camera-name').getByText('Testkamera-A',{exact:true})}).click();
  await page.locator('#camera-form input[name=name]').fill('Synthetischer Entwurf');
- await page.locator('#camera-list .camera-edit').filter({has:page.locator('.camera-name').getByText('Testkamera-B',{exact:true})}).click();await answerConfirm(page,false);await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Synthetischer Entwurf');
- page.once('dialog',d=>d.dismiss());await page.locator('#close-dialog').click();await expect(page.locator('#camera-dialog')).toBeVisible();
- await page.locator('#camera-list .camera-edit').filter({has:page.locator('.camera-name').getByText('Testkamera-B',{exact:true})}).click();await answerConfirm(page,true);await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Testkamera-B');expect(posts).toBe(0);
+ await page.locator('#camera-cancel').click();await answerConfirm(page,false);await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Synthetischer Entwurf');
+ page.once('dialog',d=>d.dismiss());await page.locator('a[data-page=recordings]').click();await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Synthetischer Entwurf');
+ await page.locator('#close-dialog').click();await answerConfirm(page,true);await page.locator('#camera-list .camera-edit').filter({has:page.locator('.camera-name').getByText('Testkamera-B',{exact:true})}).click();await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Testkamera-B');expect(posts).toBe(0);
  await page.locator('#camera-form input[name=name]').fill('Synthetisch gespeichert');await page.locator('#camera-form button[type=submit]').click();await expect(page.locator('#camera-error')).toContainText('Synthetischer Speicherfehler');await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Synthetisch gespeichert');
- failSave=false;await page.locator('#camera-form button[type=submit]').click();await expect(page.locator('#camera-list .is-selected')).toContainText('Synthetisch gespeichert');await expect(page.locator('#camera-error')).toBeEmpty();
- await page.locator('#close-dialog').click();await openNavigation(page,'settings-button');
+ failSave=false;await page.locator('#camera-form button[type=submit]').click();await expect(page.locator('#camera-title')).toHaveText('Synthetisch gespeichert');await expect(page.locator('#camera-error')).toBeEmpty();
+ await page.locator('#close-dialog').click();await expect(page.locator('#camera-list')).toContainText('Synthetisch gespeichert');
  for(const theme of ['light','dark'])for(const width of [390,768,1366,1920]){
-  await page.locator('#close-dialog').click();await page.setViewportSize({width,height:width===1366?768:900});await openPreferences(page);await (await preferenceControl(page,'theme')).selectOption(theme);await persistPreferences(page);await openNavigation(page,'settings-button');
+  await openPage(page,'recordings');await page.setViewportSize({width,height:width===1366?768:900});await openPreferences(page);await (await preferenceControl(page,'theme')).selectOption(theme);await persistPreferences(page);await openNavigation(page,'settings-button');
   await expect(page.locator('#camera-list')).toBeVisible();await expect(page.locator('#camera-dialog')).toBeVisible();
   await page.screenshot({path:info.outputPath(`cameras-${theme}-${width}.png`)});
   await page.locator('#camera-list .camera-edit').filter({has:page.locator('.camera-name').getByText('Synthetisch gespeichert',{exact:true})}).click();await expect(page.locator('#camera-form')).toBeVisible();
-  if(width<900){await expect(page.locator('.camera-overview')).toBeVisible();await expect(page.locator('#camera-back')).toBeInViewport()}
-  await page.locator('#view-mode').selectOption('dual');await page.locator('#camera-tab-recordings').click();await page.locator('#camera-advanced summary').click();await expect(page.locator('#dual-fields')).toBeVisible();await page.locator('#camera-tab-general').click();await page.locator('#view-mode').selectOption('single');
+  await expect(page.locator('#camera-list')).toBeHidden();await expect(page.locator('#close-dialog')).toBeInViewport();
+  await page.locator('#view-mode').selectOption('dual');await page.locator('#camera-advanced summary').click();await expect(page.locator('#dual-fields')).toBeVisible();await page.locator('#view-mode').selectOption('single');
   await expect.poll(()=>page.locator('#camera-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await page.screenshot({path:info.outputPath(`editor-${theme}-${width}.png`)});
   await page.locator('#camera-cancel').click();
  }
  await page.setViewportSize({width:1366,height:900});
- const entries=page.locator('#camera-list .camera-entry');await entries.nth(1).getByRole('button',{name:/Nach oben verschieben/}).click();await expect(entries.first()).toContainText('Synthetisch gespeichert');
+ const entries=page.locator('#camera-list .camera-entry');await expect(entries.first().getByRole('button',{name:/verschieben/})).toHaveCount(0);await page.locator('#camera-reorder').click();await entries.nth(1).getByRole('button',{name:/Nach oben verschieben/}).click();await expect(entries.first()).toContainText('Synthetisch gespeichert');
  await entries.first().dragTo(entries.nth(1));await expect(entries.first()).toContainText('Testkamera-A');
  const session=await(await page.request.get('/api/session')).json();const order=await page.evaluate(key=>JSON.parse(localStorage.getItem('cctv-view:'+key)!).order,session.preferenceKey);expect(order.slice(0,2)).toEqual(['Testkamera-A','Testkamera-B']);
  await page.locator('#close-dialog').click();expect(errors).toEqual([]);
@@ -89,9 +89,9 @@ test('six-camera editor preserves drafts and failed saves, and adapts to narrow 
 test('empty camera list and direct logout are accessible without opening the account menu',async({page})=>{
  await login(page);await page.route('**/api/cameras',route=>route.fulfill({json:[]}));await page.reload();await expect(page.locator('#app')).toBeVisible();
  await openNavigation(page,'settings-button');await expect(page.locator('#camera-list')).toContainText('Noch keine Kameras');await page.setViewportSize({width:390,height:700});await page.locator('#new-camera').click();await expect(page.locator('#camera-form')).toBeVisible();
- await page.locator('#camera-tab-recordings').click();await page.locator('#browse-folder').click();await expect(page.locator('#folder-browser')).toBeVisible();await page.locator('#camera-cancel').click();await expect(page.locator('#camera-list')).toBeVisible();await page.locator('#close-dialog').click();
+ await expect(page.locator('#folder-browser')).toBeVisible();await page.locator('#browse-folder').click();await expect(page.locator('#folder-browser')).toBeHidden();await page.locator('#camera-cancel').click();await expect(page.locator('#camera-list')).toBeVisible();await page.locator('#close-dialog').click();
  for(const width of [390,768,1366]){await page.setViewportSize({width,height:800});await expect(page.locator('#account-menu')).not.toHaveAttribute('open','');await expect(page.getByRole('button',{name:'Abmelden',exact:true})).toBeVisible()}
- await page.locator('#rail-toggle').click();await expect(page.locator('#logout')).toBeVisible();await page.locator('#logout').click();await expect(page.locator('#login')).toBeVisible();
+ await expect(page.locator('#logout')).toBeVisible();await page.locator('#logout').click();await expect(page.locator('#login')).toBeVisible();
 });
 
 for(const dpr of [1,2])test.describe(`page layout at device scale ${dpr}`,()=>{

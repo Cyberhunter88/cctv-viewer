@@ -2,8 +2,8 @@
 
 ## Kamera einrichten
 
-Unter **Verwaltung → Kameras** eine vorhandene Kamera wählen und den Reiter
-**Live** öffnen. Neue Kameras zuerst speichern. Live aktivieren, Kamerabenutzer und Passwort sowie die RTSP-Adresse des
+Unter **Einstellungen → Kameras** eine vorhandene Kamera wählen und den Reiter
+**Livebild** öffnen. Neue Kameras zuerst speichern. Live aktivieren, Kamerabenutzer und Passwort sowie die RTSP-Adresse des
 H.264-Nebenstreams eintragen. RTSP muss in der Reolink-Kamera eingeschaltet sein.
 Die Adresse enthält keine Zugangsdaten, beispielsweise
 `rtsp://kamera.example.org:554/h264Preview_01_sub`. Der genaue Pfad hängt vom
@@ -233,6 +233,6 @@ bestimmen weiterhin den tatsächlichen Bildbeginn.
 
 ## Streamfreigabe verwalten
 
-Globale Freigabe und Zugangsdaten stehen unter **Verwaltung → Streamfreigabe**.
+Globale Freigabe und Zugangsdaten stehen unter **Einstellungen → Streamfreigabe**.
 Dort lassen sich Adressen je Kamera kopieren. Ob eine Kamera freigegeben ist,
-wird weiterhin in ihrem Reiter **Live** eingestellt.
+wird weiterhin in ihrem Reiter **Livebild** eingestellt.

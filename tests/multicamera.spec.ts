@@ -57,9 +57,11 @@ for(const kind of ['single','dual'] as const)test(`six ${kind} native videos pla
   if(kind==='dual'){for(let i=0;i<6;i++)await page.locator('.zoom-toggle').nth(i).click();await expect(page.locator('video')).toHaveCount(12)}
   await expect(page.locator('#quality')).toHaveValue('native');await expect(page.locator('#aspect')).toHaveValue('auto');
   await page.locator('#play').click();await expect.poll(()=>page.locator('video').evaluateAll(v=>v.every(x=>x.currentTime>.5&&x.videoWidth>0)),{timeout:20000}).toBe(true);
-  const values=await page.locator('video').evaluateAll(v=>v.map(x=>({time:x.currentTime,ratio:x.videoWidth/x.videoHeight,box:x.parentElement!.getBoundingClientRect().width/x.parentElement!.getBoundingClientRect().height,fit:getComputedStyle(x).objectFit})));
+  const values=await page.locator('video').evaluateAll(v=>v.map(x=>({time:x.currentTime,height:x.getBoundingClientRect().height,ratio:x.videoWidth/x.videoHeight,box:x.parentElement!.getBoundingClientRect().width/x.parentElement!.getBoundingClientRect().height,fit:getComputedStyle(x).objectFit})));
   expect(Math.max(...values.map(x=>x.time))-Math.min(...values.map(x=>x.time))).toBeLessThan(1);
-  for(const v of values){expect(Math.abs(v.ratio-v.box)).toBeLessThan(.05);expect(v.fit).toBe('contain')}
+  // Upright pictures end above the playback bar, so their tile may be wider than the picture.
+  const room=await page.evaluate(()=>document.querySelector('.transport')!.getBoundingClientRect().top);
+  for(const v of values){if(v.ratio>=1)expect(Math.abs(v.ratio-v.box)).toBeLessThan(.05);else expect(v.height).toBeLessThanOrEqual(room);expect(v.fit).toBe('contain')}
   expect(transcodes).toEqual([]);await page.locator('#play').click();
   await page.locator('#layout').selectOption('1x1');await expect(page.locator('video')).toHaveCount(kind==='dual'?2:1);await page.locator('#page-next').click();await expect(page.locator('#camera-range')).toContainText('2–2');expect(transcodes).toEqual([]);
  }finally{await cleanup(page,setup)}
@@ -73,7 +75,7 @@ test('light, dark and system modes persist and redraw canvas and dialogs',async(
   const contrasts=await page.evaluate(()=>{
    const parse=(value:string)=>value.match(/[\d.]+/g)!.map(Number);
    const luminance=(rgb:number[])=>rgb.slice(0,3).map(x=>{const s=x/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4}).reduce((n,x,i)=>n+x*[.2126,.7152,.0722][i],0);
-   return ['.theme-control select','.page-heading h1','.camera-selection strong','#search-button','.account-menu summary','.scan-details'].map(selector=>{
+   return ['.theme-control select','.page-heading h1','#recording-count','#search-button','.account-menu summary','.scan-details'].map(selector=>{
     const node=document.querySelector(selector)!;const color=parse(getComputedStyle(node).color);let parent:Element|null=node,background:number[]=[];
     while(parent){background=parse(getComputedStyle(parent).backgroundColor);if(background.length===3||background[3]===1)break;parent=parent.parentElement}
     const a=luminance(color),b=luminance(background);return {selector,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};

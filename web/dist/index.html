@@ -68,14 +68,11 @@
     </main>
     <div id="app" hidden>
       <aside class="rail">
-        <div class="rail-heading">
-          <button id="rail-toggle" class="rail-collapse" type="button" aria-label="Seitenleiste einklappen" aria-expanded="true" aria-controls="rail-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><a href="/" class="rail-logo" aria-label="CCTV Viewer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="2.8" fill="currentColor" stroke="none"/><path d="M4.5 20.5h15" stroke-opacity=".5"/><circle cx="14.5" cy="20.5" r="1.3" fill="currentColor" stroke="none"/></svg><span>CCTV <span class="nav-brand-sub">Viewer</span></span></a>
-        </div>
         <nav id="rail-nav" aria-label="Hauptnavigation">
           <a href="#live" data-page="live" class="rail-item" aria-label="Liveansicht" title="Liveansicht"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/><circle cx="7" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg></span><span class="rail-label">Liveansicht</span></a>
 <a href="#recordings" data-page="recordings" class="rail-item" aria-label="Aufnahmen" title="Aufnahmen"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 4v16M16 4v16M3 9.5h5M3 14.5h5M16 9.5h5M16 14.5h5"/></svg></span><span class="rail-label">Aufnahmen</span></a>
 <a id="search-button" href="#search" data-page="search" class="rail-item" aria-label="Suche" title="Suche"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg></span><span class="rail-label">Suche</span></a>
-<a id="settings-entry" href="#settings/appearance" data-section="settings" class="rail-item rail-settings" aria-label="Einstellungen" title="Einstellungen"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></span><span class="rail-label">Einstellungen</span></a>
+<a id="settings-entry" href="#settings/appearance" data-section="settings" class="rail-item" aria-label="Einstellungen" title="Einstellungen"><span class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></span><span class="rail-label">Einstellungen</span></a>
         </nav>
         <div class="rail-bottom">
           <details id="account-menu" class="account-menu">
@@ -86,27 +83,31 @@
         </div>
       </aside>
       <div class="workspace">
+        <section id="settings-page" class="content-page" role="main" aria-labelledby="settings-title" hidden>
+          <div class="dialog-heading">
+            <h2 id="settings-title">Einstellungen</h2>
+          </div>
+        </section>
         <nav id="settings-nav" class="settings-nav" aria-label="Einstellungen" hidden>
-          <p class="settings-nav-title">Einstellungen</p>
           <div class="settings-nav-group" role="group" aria-labelledby="settings-nav-personal">
-            <span id="settings-nav-personal" class="settings-nav-label">Persönlich</span><a id="preferences-button" href="#settings/appearance" data-page="settings/appearance" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg></span><span>Darstellung</span></a><a href="#settings/playback" data-page="settings/playback" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6v6.8l5.3-3.4Z" fill="currentColor"/></svg></span><span>Wiedergabe</span></a><a href="#settings/account" data-page="settings/account" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><span>Mein Konto</span></a><a href="#settings/sessions" data-page="settings/sessions" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></svg></span><span>Meine Sitzungen</span></a>
+            <span id="settings-nav-personal" class="settings-nav-label">Persönlich</span><a id="preferences-button" href="#settings/appearance" data-page="settings/appearance" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg></span><span class="settings-link-text"><span>Darstellung</span><small>Hell oder dunkel, Abstände</small></span></a><a href="#settings/playback" data-page="settings/playback" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6v6.8l5.3-3.4Z" fill="currentColor"/></svg></span><span class="settings-link-text"><span>Wiedergabe</span><small>Kamerabilder, Zeitleiste, Tasten</small></span></a><a href="#settings/account" data-page="settings/account" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><span class="settings-link-text"><span>Mein Konto</span><small>Passwort und zweiter Faktor</small></span></a><a href="#settings/sessions" data-page="settings/sessions" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></svg></span><span class="settings-link-text"><span>Meine Sitzungen</span><small>Angemeldete Geräte abmelden</small></span></a>
           </div>
           <div class="settings-nav-admin" data-admin hidden>
             <div class="settings-nav-group" role="group" aria-labelledby="settings-nav-cameras">
               <span id="settings-nav-cameras" class="settings-nav-label">Kameras &amp; Live</span>
-              <a id="settings-button" href="#admin/cameras" data-page="admin/cameras" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5 16 3.2l1.8 6.6L5.3 13.1Z"/><path d="m17.2 6.5 3.3-.9v4.2l-2.4.6"/><path d="M8 12.4 9 16H5M5 13.3v6.2"/></svg></span><span>Kameras</span></a>
-              <a href="#admin/live-share" data-page="admin/live-share" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></span><span>Streamfreigabe</span></a>
+              <a id="settings-button" href="#admin/cameras" data-page="admin/cameras" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5 16 3.2l1.8 6.6L5.3 13.1Z"/><path d="m17.2 6.5 3.3-.9v4.2l-2.4.6"/><path d="M8 12.4 9 16H5M5 13.3v6.2"/></svg></span><span class="settings-link-text"><span>Kameras</span><small>Hinzufügen, bearbeiten, Livebild</small></span></a>
+              <a href="#admin/live-share" data-page="admin/live-share" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></span><span class="settings-link-text"><span>Streamfreigabe</span><small>Streams für Home Assistant</small></span></a>
             </div>
             <div class="settings-nav-group" role="group" aria-labelledby="settings-nav-access">
               <span id="settings-nav-access" class="settings-nav-label">Zugriff</span>
-              <a href="#admin/users" data-page="admin/users" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.4a6.5 6.5 0 0 1 3.5 5.6"/></svg></span><span>Benutzer</span></a>
-              <a href="#admin/sessions" data-page="admin/sessions" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="13" height="9.5" rx="2"/><path d="M6 17.5h6M9 13.5v4"/><path d="M18.5 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19h-4"/></svg></span><span>Alle Sitzungen</span></a>
-              <a href="#admin/oidc" data-page="admin/oidc" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.4 7 10 4-1.6 7-5.5 7-10V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><span>Anmeldung / OIDC</span></a>
+              <a href="#admin/users" data-page="admin/users" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.4a6.5 6.5 0 0 1 3.5 5.6"/></svg></span><span class="settings-link-text"><span>Benutzer</span><small>Konten und Rechte</small></span></a>
+              <a href="#admin/sessions" data-page="admin/sessions" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="13" height="9.5" rx="2"/><path d="M6 17.5h6M9 13.5v4"/><path d="M18.5 8H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19h-4"/></svg></span><span class="settings-link-text"><span>Alle Sitzungen</span><small>Anmeldungen aller Konten</small></span></a>
+              <a href="#admin/oidc" data-page="admin/oidc" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.4 7 10 4-1.6 7-5.5 7-10V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><span class="settings-link-text"><span>Anmeldung / OIDC</span><small>Single Sign-on einrichten</small></span></a>
             </div>
             <div class="settings-nav-group" role="group" aria-labelledby="settings-nav-system">
               <span id="settings-nav-system" class="settings-nav-label">System</span>
-              <a href="#admin/operation" data-page="admin/operation" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></svg></span><span>Betrieb</span></a>
-              <a href="#admin/audit" data-page="admin/audit" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span>Protokoll</span></a>
+              <a href="#admin/operation" data-page="admin/operation" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></svg></span><span class="settings-link-text"><span>Betrieb</span><small>Zustand, Speicher, Leistung</small></span></a>
+              <a href="#admin/audit" data-page="admin/audit" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span class="settings-link-text"><span>Protokoll</span><small>Letzte Änderungen</small></span></a>
             </div>
           </div>
         </nav>
@@ -133,7 +134,6 @@
             </div>
             <section class="camera-selection" aria-label="Kameraauswahl">
               <div class="selection-heading">
-                <strong>Kameras</strong>
                 <button id="view-options-toggle" class="icon-button view-options-toggle" type="button" aria-label="Ansicht" title="Ansicht" aria-expanded="false" aria-controls="view-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
                 <details id="selection-menu" class="popover-menu">
                   <summary class="icon-button" aria-label="Kameraaktionen" title="Kameraaktionen">
@@ -159,14 +159,13 @@
           <section id="timeline-section" class="timeline-section" aria-label="Aufnahme-Zeitleiste">
             <div id="playback-controls" class="playback-toolbar" role="region" aria-label="Wiedergabesteuerung">
               <div class="transport">
-                <button id="skip-back" class="icon-button" title="Vorherige Aufnahmegrenze (P)" aria-label="Vorherige Aufnahmegrenze" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 6l-9 6 9 6z"/></svg></button><button id="seek-back" class="icon-button phone-seek" type="button" title="10 Sekunden zurück" aria-label="10 Sekunden zurück"></button><button id="play" class="play-button" aria-label="Abspielen">▶</button><button id="seek-forward" class="icon-button phone-seek" type="button" title="10 Sekunden vor" aria-label="10 Sekunden vor"></button><button id="skip-forward" class="icon-button" title="Nächste Aufnahmegrenze (N)" aria-label="Nächste Aufnahmegrenze" aria-keyshortcuts="N"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 6l9 6-9 6z"/></svg></button><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select><span class="transport-divider"></span><strong id="clock">00:00:00</strong><span class="timezone">Berlin</span>
+                <button id="skip-back" class="icon-button" title="Vorherige Aufnahmegrenze (P)" aria-label="Vorherige Aufnahmegrenze" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 6l-9 6 9 6z"/></svg></button><button id="seek-back" class="icon-button phone-seek" type="button" title="10 Sekunden zurück" aria-label="10 Sekunden zurück"></button><button id="play" class="play-button" aria-label="Abspielen">▶</button><button id="seek-forward" class="icon-button phone-seek" type="button" title="10 Sekunden vor" aria-label="10 Sekunden vor"></button><button id="skip-forward" class="icon-button" title="Nächste Aufnahmegrenze (N)" aria-label="Nächste Aufnahmegrenze" aria-keyshortcuts="N"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 6l9 6-9 6z"/></svg></button><strong id="clock">00:00:00</strong><span class="timezone">Berlin</span><canvas id="overview" role="slider" aria-label="Tagesübersicht" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="86400" aria-valuenow="0" tabindex="0"></canvas><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select>
               </div>
               <div class="timeline-tools">
                 <button id="zoom-out" class="icon-button" aria-label="Zeitleiste verkleinern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom-label">24 Std.</span><button id="zoom-in" class="icon-button" aria-label="Zeitleiste vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="reset-zoom" class="text-button">Ganzer Tag</button><button id="shortcut-help-button" class="icon-button" type="button" aria-label="Tastenkürzel anzeigen" title="Tastenkürzel (?)" aria-haspopup="dialog"><span aria-hidden="true">?</span></button>
               </div>
             </div>
             <div id="timeline-resize" role="separator" aria-orientation="horizontal" aria-label="Höhe der Zeitleiste" aria-valuemin="100" aria-valuemax="650" aria-valuenow="240" aria-valuetext="240 Pixel" tabindex="0"></div>
-            <canvas id="overview" role="slider" aria-label="Tagesübersicht" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="86400" aria-valuenow="0" tabindex="0"></canvas>
             <div class="timeline-viewport" id="timeline-viewport">
               <div id="timeline-tooltip" class="timeline-tooltip" hidden></div>
               <canvas id="timeline" role="slider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="86400" aria-valuenow="0" tabindex="0" aria-describedby="timeline-help timeline-description" aria-label="Aufnahme-Zeitleiste"></canvas>
@@ -190,11 +189,12 @@
             <div>
               <h2>Mehrere Kameras hinzufügen</h2>
             </div>
-            <button id="batch-close" class="button secondary" type="button" aria-label="Zurück zu Kameras">← Kameras</button>
+            <button id="batch-close" class="button secondary" type="button" aria-label="Zurück"></button>
           </div>
-          <p>
-            Wähle für jede Kamera ihren Aufnahmeordner. Zeitzone, Indexierung und Ansichten werden aus dem Kameraformular übernommen. Weitwinkel und Zoom gehören in denselben Kameraordner, bei Bedarf in Unterordner.
+          <p class="muted">
+            Wähle für jede Kamera ihren Aufnahmeordner. Weitwinkel und Zoom gehören in denselben Kameraordner, bei Bedarf in Unterordner.
           </p>
+          <p id="batch-settings" class="muted"></p>
           <div id="batch-browser"></div>
           <h3>Ausgewählte Kameras</h3>
           <div id="batch-selected"></div>
@@ -206,7 +206,7 @@
             <div>
               <h2 id="preferences-title">Persönliche Einstellungen</h2>
             </div>
-            <button id="preferences-close" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+            <button id="preferences-close" class="button secondary" type="button" aria-label="Zurück"></button>
           </div>
           <form class="settings-form" id="preferences-form">
             <p class="muted">Änderungen werden sofort für dein Konto gespeichert.</p>
@@ -252,7 +252,7 @@
               </section>
             </div>
             <div class="preferences-footer">
-              <span class="muted">CCTV Viewer · Version 0.21.2</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
+              <span class="muted">CCTV Viewer · Version 0.22.0</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
             </div>
           </form>
         </section>
@@ -261,7 +261,7 @@
             <div>
               <h2>Aufnahmen suchen</h2>
             </div>
-            <button id="search-close" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+            <button id="search-close" class="button secondary" type="button" aria-label="Zurück"></button>
           </div>
           <form class="settings-form" id="search-form">
             <div class="search-presets" role="group" aria-labelledby="search-presets-label">
@@ -289,102 +289,29 @@
         <section class="content-page settings-page" role="main" hidden id="camera-dialog" aria-labelledby="camera-title">
           <div class="dialog-heading">
             <div>
-              <h2 id="camera-title">Kameras verwalten</h2>
+              <h2 id="camera-title">Kameras</h2>
             </div>
-            <button id="close-dialog" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+            <button id="close-dialog" class="button secondary" type="button" aria-label="Zurück"></button>
           </div>
+          <div id="camera-overview-page">
           <div class="settings-tabs camera-sections" role="tablist" aria-label="Kameraverwaltung">
             <button type="button" id="camera-section-list" role="tab" aria-controls="camera-workspace" aria-selected="true">Kameras</button>
             <button type="button" id="camera-section-maintenance" role="tab" aria-controls="camera-maintenance-panel" aria-selected="false" tabindex="-1">Wartung</button>
           </div>
-          <div class="camera-workspace" id="camera-workspace" role="tabpanel" aria-labelledby="camera-section-list">
-            <section class="camera-overview" aria-labelledby="camera-list-title">
-              <div class="camera-list-heading">
-                <h3 id="camera-list-title">Deine Kameras</h3>
-                <span id="camera-list-count" class="muted"></span>
-              </div>
-              <div class="camera-add-actions">
-                <button id="new-camera" class="button primary" type="button">Kamera hinzufügen</button><button id="batch-open" class="text-button" type="button">Mehrere hinzufügen</button><button id="scan-all-quick" class="text-button" type="button">Alle scannen</button>
-              </div>
-              <div id="camera-list" class="camera-list"></div>
-            </section>
-            <section class="camera-settings-editor">
-              <div class="camera-editor-empty">
-                <h3>Kamera auswählen</h3>
-                <p>Wähle links eine Kamera zum Bearbeiten oder füge eine neue hinzu.</p>
-              </div>
-              <div class="camera-editor-heading">
-                <button id="camera-back" class="text-button" type="button">← Zurück zur Übersicht</button><span class="eyebrow">Kameraeinstellungen</span>
-                <h3 id="camera-editor-title" tabindex="-1">Neue Kamera</h3>
-              </div>
-              <div class="settings-tabs" role="tablist" aria-label="Kameraeinstellungen">
-                <button type="button" id="camera-tab-general" role="tab" aria-controls="camera-general-panel">Allgemein</button>
-                <button type="button" id="camera-tab-recordings" role="tab" aria-controls="camera-recordings-panel">Aufnahmen</button>
-                <button type="button" id="camera-tab-live" role="tab" aria-controls="live-admin">Live</button>
-              </div>
-              <form class="settings-form" id="camera-form">
-                <input name="id" type="hidden">
-                <section id="camera-general-panel" role="tabpanel" aria-labelledby="camera-tab-general">
-                  <label>Anzeigename<input name="name" placeholder="Eingang" required maxlength="100"></label>
-                  <label>Ansichten<select name="viewMode" id="view-mode"><option value="single">Eine Ansicht</option><option value="dual">Weitwinkel + Zoom</option></select></label>
-                  <p class="muted">Zwei Objektive im selben Aufnahmeordner? Wähle „Weitwinkel + Zoom“, auch wenn du zunächst nur Weitwinkel sehen möchtest. „Eine Ansicht“ spielt alle passenden Dateien gemeinsam ab.</p>
-                </section>
-                <section id="camera-recordings-panel" role="tabpanel" aria-labelledby="camera-tab-recordings">
-                  <div class="folder-field">
-                    <label>Kameraordner<input name="folder" placeholder="Eingang" required aria-describedby="folder-help"></label>
-                    <small id="folder-help">Relativ zum Aufnahmeverzeichnis</small><button type="button" id="browse-folder" class="text-button">Ordner auswählen</button>
-                    <div id="folder-browser" hidden></div>
-                  </div>
-                  <fieldset id="dual-fields" hidden>
-                    <legend>Dateien zuordnen</legend>
-                    <div class="form-row">
-                      <label>Weitwinkel-Kennung<input name="wideMarker" value="_00_" maxlength="100"></label>
-                      <label>Zoom-Kennung<input name="zoomMarker" value="_01_" maxlength="100"></label>
-                    </div>
-                    <details class="field-info">
-                      <summary>So werden Dateien zugeordnet</summary>
-                      <p>Die Kennung steht im Dateinamen oder Unterordner; unterschiedliche Startzeiten sind erlaubt, die Großschreibung wird ignoriert (Beispiel: _00_ und _01_). Fehlen beide Kennungen oder passen beide, ist die Zuordnung unklar. Die Bildprüfung kontrolliert die Zuordnung und tauscht Kennungen bei eindeutigem Ergebnis automatisch.</p>
-                    </details>
-                    <label>
-                      Zusätzlicher Zoom-Zeitversatz (Sekunden)<input name="zoomOffset" type="number" value="0" min="-86400" max="86400" step="0.1"><small>Negativ verschiebt den Zoom früher. Die gemeinsame Uhr synchronisiert beide Ansichten.</small>
-                    </label>
-                    <label class="checkbox"><input name="supportsZoom" type="checkbox" checked><span>Diese Kamera hat ein Zoom-Objektiv</span></label>
-                  </fieldset>
-                  <details id="camera-advanced" class="camera-advanced">
-                    <summary>Erweiterte Einstellungen</summary>
-                    <label>
-                      Aufnahmeformat<select name="format" id="camera-format"><option value="automatic">Automatische Erkennung</option><option value="custom" hidden>Bestehendes Dateimuster</option><option value="reolink" hidden>Bestehendes Reolink-Muster</option></select>
-                    </label>
-                    <label>Indexierung<select id="indexing-mode" name="indexingMode"><option value="partitioned">Nach Datum</option><option value="full">Gesamter Ordner (rekursiv)</option></select></label>
-                    <label id="directory-pattern-label">Verzeichnismuster<input name="directoryPattern" value="{YYYY}/{MM}/{DD}"><small>{YYYY} oder {YY}, {MM}, {DD}</small></label>
-                    <label id="pattern-label" hidden>
-                      Pfad- und Dateimuster<input name="pattern" value="{YYYY}/{MM}/{DD}/{hh}-{mm}-{ss}.mp4" required><small>Platzhalter: {YYYY}, {MM}, {DD}, {hh}, {mm}, {ss}</small>
-                    </label>
-                    <div class="form-row">
-                      <label>Zeitzone<input name="timezone" value="Europe/Berlin" required></label>
-                      <label>Zeitversatz in Sekunden<input name="offset" type="number" value="0" min="-86400" max="86400" step="0.1" required></label>
-                    </div>
-                  </details>
-                  <section class="camera-preview" aria-labelledby="camera-preview-title">
-                    <h4 id="camera-preview-title">Erkennung prüfen</h4>
-                    <p class="setting-help">Zeigt mit den Angaben oben, welche Dateien erkannt werden, bevor die Kamera gespeichert wird.</p>
-                    <button id="preview" class="button secondary" type="button">Erkennung prüfen</button>
-                    <pre id="preview-result" hidden></pre>
-                  </section>
-                </section>
-                <div class="dialog-actions camera-editor-actions">
-                  <button id="camera-cancel" class="button secondary" type="button">Abbrechen</button><button class="button primary" type="submit">Kamera speichern</button>
-                </div>
-                <p id="camera-error" class="error" role="alert"></p>
-              </form>
-            </section>
+          <div id="camera-workspace" role="tabpanel" aria-labelledby="camera-section-list">
+            <div class="camera-add-actions">
+              <button id="new-camera" class="button primary" type="button">Kamera hinzufügen</button><button id="batch-open" class="text-button" type="button">Mehrere hinzufügen</button><button id="scan-all-quick" class="text-button" type="button">Alle einlesen</button>
+            </div>
+            <p id="camera-list-count" class="muted" role="status"></p>
+            <input id="camera-search" type="search" placeholder="Kameras suchen" aria-label="Kameras suchen" hidden>
+            <div id="camera-list" class="camera-list"></div>
           </div>
           <section id="camera-maintenance-panel" class="camera-maintenance" role="tabpanel" aria-labelledby="camera-section-maintenance" hidden>
             <section>
-              <h3>Aufnahmen indexieren</h3>
+              <h3>Aufnahmen einlesen</h3>
               <p class="setting-help">Neue Aufnahmen aller Kameras einlesen.</p>
               <div class="dialog-actions">
-                <button id="scan-all" class="button secondary" type="button">Alle Kameras scannen</button>
+                <button id="scan-all" class="button secondary" type="button">Alle Kameras einlesen</button>
               </div>
             </section>
             <section class="scan-history storage-overview">
@@ -402,6 +329,69 @@
               <button id="rebuild-index" class="button danger" type="button">Index neu aufbauen</button>
             </section>
           </section>
+          </div>
+          <div id="camera-editor-page" hidden>
+            <div class="settings-tabs camera-sections" role="tablist" aria-label="Kameraeinstellungen">
+              <button type="button" id="camera-tab-recordings" role="tab" aria-controls="camera-form">Aufnahmen</button>
+              <button type="button" id="camera-tab-live" role="tab" aria-controls="live-admin">Livebild</button>
+            </div>
+            <form class="settings-form" id="camera-form" role="tabpanel" aria-labelledby="camera-tab-recordings">
+              <input name="id" type="hidden">
+              <div class="folder-field">
+                <label>Kameraordner<input name="folder" placeholder="Eingang" required autocomplete="off" aria-describedby="folder-help"></label>
+                <div class="folder-actions">
+                  <button type="button" id="browse-folder" class="button secondary">Ordner auswählen</button><button id="preview" class="text-button" type="button">Erkennung prüfen</button><button id="batch-from-form" class="text-button" type="button">Für mehrere Ordner verwenden</button>
+                </div>
+                <small id="folder-help">Ordner mit den Aufnahmen dieser Kamera, relativ zum Aufnahmeverzeichnis. Die Aufnahmen bleiben unverändert.</small>
+                <div id="folder-browser" hidden></div>
+                <div id="preview-result" class="detection" role="status" hidden></div>
+              </div>
+              <label>Anzeigename<input name="name" placeholder="Eingang" required maxlength="100" autocomplete="off"></label>
+              <label>
+                Ansichten<select name="viewMode" id="view-mode" aria-describedby="view-mode-help"><option value="single">Eine Ansicht</option><option value="dual">Weitwinkel + Zoom</option></select><small id="view-mode-help">„Weitwinkel + Zoom“ für Kameras mit zwei Objektiven im selben Ordner. Sonst „Eine Ansicht“.</small>
+              </label>
+              <fieldset id="dual-fields" hidden>
+                <legend>Dateien zuordnen</legend>
+                <div class="form-row">
+                  <label>Weitwinkel-Kennung<input name="wideMarker" value="_00_" maxlength="100"></label>
+                  <label>Zoom-Kennung<input name="zoomMarker" value="_01_" maxlength="100"></label>
+                </div>
+                <details class="field-info">
+                  <summary>So werden Dateien zugeordnet</summary>
+                  <p>Die Kennung steht im Dateinamen oder Unterordner; unterschiedliche Startzeiten sind erlaubt, die Großschreibung wird ignoriert (Beispiel: _00_ und _01_). Fehlen beide Kennungen oder passen beide, ist die Zuordnung unklar. Die Bildprüfung kontrolliert die Zuordnung und tauscht Kennungen bei eindeutigem Ergebnis automatisch.</p>
+                </details>
+                <label>
+                  Zusätzlicher Zoom-Zeitversatz (Sekunden)<input name="zoomOffset" type="number" value="0" min="-86400" max="86400" step="0.1"><small>Negativ verschiebt den Zoom früher. Die gemeinsame Uhr synchronisiert beide Ansichten.</small>
+                </label>
+                <label class="checkbox"><input name="supportsZoom" type="checkbox" checked><span>Diese Kamera hat ein Zoom-Objektiv</span></label>
+              </fieldset>
+              <details id="camera-advanced" class="camera-advanced">
+                <summary>Erweiterte Einstellungen</summary>
+                <label>
+                  Aufnahmeformat<select name="format" id="camera-format"><option value="automatic">Automatische Erkennung</option><option value="custom" hidden>Bestehendes Dateimuster</option><option value="reolink" hidden>Bestehendes Reolink-Muster</option></select>
+                </label>
+                <label>Indexierung<select id="indexing-mode" name="indexingMode"><option value="partitioned">Nach Datum</option><option value="full">Gesamter Ordner (rekursiv)</option></select></label>
+                <label id="directory-pattern-label">Verzeichnismuster<input name="directoryPattern" value="{YYYY}/{MM}/{DD}"><small>{YYYY} oder {YY}, {MM}, {DD}</small></label>
+                <label id="pattern-label" hidden>
+                  Pfad- und Dateimuster<input name="pattern" value="{YYYY}/{MM}/{DD}/{hh}-{mm}-{ss}.mp4" required><small>Platzhalter: {YYYY}, {MM}, {DD}, {hh}, {mm}, {ss}</small>
+                </label>
+                <div class="form-row">
+                  <label>Zeitzone<input name="timezone" value="Europe/Berlin" required></label>
+                  <label>Zeitversatz in Sekunden<input name="offset" type="number" value="0" min="-86400" max="86400" step="0.1" required></label>
+                </div>
+              </details>
+              <p id="camera-error" class="error" role="alert"></p>
+              <div class="dialog-actions save-bar">
+                <button id="camera-cancel" class="button secondary" type="button">Abbrechen</button><button class="button primary" type="submit">Kamera speichern</button>
+              </div>
+              <section id="camera-actions" class="camera-actions" aria-labelledby="camera-actions-title" hidden>
+                <h3 id="camera-actions-title">Diese Kamera</h3>
+                <div class="camera-action"><p>Neue Aufnahmen dieser Kamera jetzt einlesen.</p><button id="camera-scan" class="button secondary" type="button">Jetzt einlesen</button></div>
+                <div class="camera-action"><p>Einträge entfernen, deren Videodatei nicht mehr vorhanden ist.</p><button id="camera-cleanup" class="button secondary" type="button">Index bereinigen</button></div>
+                <div class="camera-action"><p>Aus dem Viewer entfernen. Die Originalaufnahmen bleiben erhalten.</p><button id="camera-remove" class="button danger" type="button">Kamera entfernen</button></div>
+              </section>
+            </form>
+          </div>
         </section>
       </div>
     </div>

@@ -26,7 +26,7 @@ export async function savePreferences(page:Page){
  await expect(page.locator('#preference-status')).not.toHaveText(/werden gespeichert/);
  await page.locator('#preferences-close').click();
  await expect(page.locator('#preferences-dialog')).toBeHidden();
- await expect(page).toHaveURL(/#recordings$/);
+ await openPage(page,'recordings');
 }
 
 // Browser cases share a disposable server and synthetic account. Reset its
@@ -59,13 +59,18 @@ export async function openViewOptions(page:Page){
 export async function openPage(page:Page,path:string){
  if(new URL(page.url()).hash==='#'+path)return;
  const link=page.locator('a[data-page="'+path+'"]');
- // Settings and administration pages sit behind the single rail entry "Einstellungen".
+ // Settings and administration pages sit behind the single entry "Einstellungen"; narrow screens open their list.
  if(!(await link.isVisible())&&/^(settings|admin)\//.test(path)){
   await page.locator('#settings-entry').click();
   await expect(page.locator('#settings-nav')).toBeVisible();
   if(new URL(page.url()).hash==='#'+path)return;
  }
  await link.click();await expect(page).toHaveURL(new RegExp('#'+path+'$'));await expect(page.locator('.content-page[aria-busy=true]:visible')).toHaveCount(0);
+}
+/** The actions of one camera sit behind its menu button in the list. */
+export async function cameraAction(page:Page,name:string,action:string){
+ const entry=page.locator('#camera-list .camera-entry').filter({has:page.locator('.camera-name').getByText(name,{exact:true})});
+ await entry.locator('summary').click();await entry.getByRole('button',{name:action}).click();
 }
 export async function openNavigation(page:Page,id:string){
  const routes:Record<string,string>={'preferences-button':'settings/appearance','settings-button':'admin/cameras','search-button':'search'};

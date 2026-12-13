@@ -33,6 +33,7 @@ test('archive and settings pages fit phones, landscape, tablets and desktop',asy
    expect(controlsTop).toBeGreaterThanOrEqual(gridBottom);
    await expect(page.locator('#timeline-section > #playback-controls')).toHaveCount(1);
    await expect(page.locator('#playback-controls')).toHaveCSS('position','static');
+   await expect(page.locator('#play')).toBeInViewport({ratio:1});
    if(width<=700){
     // The four views stay at the bottom edge with playback directly above them.
     const nav=await page.locator('#rail-nav').boundingBox(),transport=await page.locator('.transport').boundingBox();
@@ -61,7 +62,8 @@ test('archive and settings pages fit phones, landscape, tablets and desktop',asy
     await expect(page.locator('#'+close)).toBeInViewport();
     if(width===360||width===1366)await page.screenshot({path:info.outputPath(`${id}-${theme}-${width}.png`)});
     await page.locator('#'+close).click();
-    await expect(page).toHaveURL(/#recordings$/);
+    // Narrow screens go back to the settings list first.
+    await expect(page).toHaveURL(width<=900&&close!=='search-close'?/#settings$/:/#recordings$/);await openPage(page,'recordings');
    }
   }
  }

@@ -1,4 +1,4 @@
-import {navigate,registerPage} from './navigation';
+import {goBack,registerPage} from './navigation';
 import {createLatestRequest} from './latest-request';
 import {berlinEpoch} from './berlin-time';
 import {berlinDate,clock} from './timeline';
@@ -40,7 +40,7 @@ export function initSearchPage(options:SearchOptions){
   select.value=previous;
   if(retryInitial)void load();
  }});
- $('search-close').addEventListener('click',()=>navigate('recordings'));
+ $('search-close').addEventListener('click',goBack);
  async function load(append=false){
   if(!params)return;
   if(!append)retryInitial=true;

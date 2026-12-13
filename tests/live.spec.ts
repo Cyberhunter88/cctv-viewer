@@ -1,4 +1,4 @@
-import {test,expect,openPage,cameraMutation,type Page} from './fixtures';
+import {test,expect,openPage,cameraAction,answerConfirm,cameraMutation,type Page} from './fixtures';
 async function login(page:Page){await page.goto('/');await page.locator('#login-form input[name=username]').fill('browser');await page.locator('#login-form input[name=password]').fill('synthetic browser test password');await page.locator('#login-form button').click();await expect(page.locator('#app')).toBeVisible()}
 
 test('live navigation and empty selection persist independently from recordings',async({page})=>{
@@ -17,11 +17,12 @@ test('live navigation and empty selection persist independently from recordings'
 });
 
 test('live camera administration protects unsaved edits and does not disclose passwords',async({page})=>{
- await login(page);await openPage(page,'admin/cameras');await page.locator('#camera-list .camera-entry').first().getByRole('button',{name:/Live einrichten/}).click();
+ await login(page);await openPage(page,'admin/cameras');await cameraAction(page,'Testkamera-A','Livebild einrichten');
  await expect(page.locator('#live-admin')).toBeVisible();await expect(page.locator('#live-password')).toHaveValue('');
  await page.locator('#live-fast').fill('rtsp://camera.example.org/sub');
- page.once('dialog',dialog=>dialog.dismiss());await page.locator('#close-dialog').click();await expect(page.locator('#live-admin')).toBeVisible();await expect(page.locator('#live-fast')).toHaveValue('rtsp://camera.example.org/sub');
- page.once('dialog',dialog=>dialog.accept());await page.locator('#close-dialog').click();await expect(page).toHaveURL(/#recordings$/);
+ await page.locator('#close-dialog').click();await answerConfirm(page,false);await expect(page.locator('#live-admin')).toBeVisible();await expect(page.locator('#live-fast')).toHaveValue('rtsp://camera.example.org/sub');
+ page.once('dialog',dialog=>dialog.dismiss());await page.locator('a[data-page=recordings]').click();await expect(page.locator('#live-fast')).toHaveValue('rtsp://camera.example.org/sub');
+ await page.locator('#close-dialog').click();await answerConfirm(page,true);await expect(page).toHaveURL(/#admin\/cameras$/);
 });
 
 test('Home Assistant server URL persists in the form and generates copyable links',async({page})=>{

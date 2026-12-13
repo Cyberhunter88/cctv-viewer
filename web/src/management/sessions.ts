@@ -1,4 +1,4 @@
-import {navigate, registerPage, currentPage} from '../navigation.ts';
+import {goBack, registerPage, currentPage} from '../navigation.ts';
 import {confirmAction} from '../confirm-dialog.ts';
 import {$, formatDateTime, roleLabel, type Management} from './shared.ts';
 
@@ -8,7 +8,7 @@ export const sessionsPage = `
 <section id="sessions-page" class="content-page settings-page" role="main" hidden aria-labelledby="sessions-title">
   <div class="dialog-heading">
     <h2 id="sessions-title">Meine Sitzungen</h2>
-    <button id="sessions-close" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+    <button id="sessions-close" class="button secondary" type="button" aria-label="Zurück"></button>
   </div>
   <p class="muted">Aktive Anmeldungen verwalten. Nach dem Beenden einer Sitzung ist eine neue Anmeldung erforderlich.</p>
   <div class="dialog-actions">
@@ -88,7 +88,7 @@ export function initSessions(m: Management) {
     });
   }
 
-  $('sessions-close').onclick = () => navigate('recordings');
+  $('sessions-close').onclick = goBack;
   $('sessions-refresh').onclick = () => void loadSessions();
   $('sessions-end-own').onclick = () =>
     void run('sessions-error', async () => {

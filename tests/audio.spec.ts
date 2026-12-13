@@ -34,9 +34,8 @@ for(const dual of [false,true])test(`audio selects one ${dual?'perspective':'cam
      const video=el.querySelector('video')!.getBoundingClientRect(),button=el.querySelector('.tile-audio')!.getBoundingClientRect();
      return {pictureBottom:video.bottom,buttonTop:button.top,buttonBottom:button.bottom};
     });
-    // Phones lay the buttons on the lower edge of the picture; wider screens keep them below it.
-    if(width>700)expect(bounds.buttonTop).toBeGreaterThanOrEqual(bounds.pictureBottom);
-    else expect(bounds.buttonBottom).toBeLessThanOrEqual(bounds.pictureBottom);
+    // The buttons lie on the lower edge of the picture on every width.
+    expect(bounds.buttonBottom).toBeLessThanOrEqual(bounds.pictureBottom);
    }
   }
   await page.setViewportSize({width:1440,height:1000});

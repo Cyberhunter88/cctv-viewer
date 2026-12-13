@@ -1,11 +1,11 @@
-import {navigate, registerPage} from '../navigation.ts';
+import {navigate, goBack, registerPage} from '../navigation.ts';
 import {$, field, roleLabel, type Management} from './shared.ts';
 
 export const accountPage = `
 <section id="password-dialog" class="content-page settings-page" role="main" hidden aria-labelledby="password-title">
   <div class="dialog-heading">
     <h2 id="password-title">Mein Konto</h2>
-    <button type="button" id="password-close" class="button secondary" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+    <button type="button" id="password-close" class="button secondary" aria-label="Zurück"></button>
   </div>
   <p id="account-info" class="muted"></p>
   <form id="password-form" class="settings-form">
@@ -88,7 +88,7 @@ export function initAccount(m: Management) {
   });
 
   $('password-button').onclick = () => navigate('settings/account');
-  $('password-close').onclick = () => navigate('recordings');
+  $('password-close').onclick = goBack;
 
   $('totp-start').onclick = () => {
     void run('totp-error', async () => {
