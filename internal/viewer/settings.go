@@ -99,8 +99,8 @@ func configWithValues(c Config, v map[string]json.RawMessage) (Config, error) {
 				}
 				c.MaxTranscoders = int(n)
 			case "sessionMinutes":
-				if n < 15 || n > 1440 {
-					return c, errors.New("Sitzungsdauer: 15–1440 Minuten")
+				if n < 15 || n > maxSessionMinutes {
+					return c, errors.New("Sitzungsdauer: 15–129600 Minuten")
 				}
 				c.SessionTTL = time.Duration(n) * time.Minute
 			}
@@ -260,6 +260,9 @@ func (a *App) activateSettings(c Config, v map[string]json.RawMessage, candidate
 		if _, e = tx.Exec(`DELETE FROM oidc_flows`); e != nil {
 			return e
 		}
+	}
+	if e = a.db.saveOIDCFingerprint(tx, c); e != nil {
+		return e
 	}
 	if !c.LocalAdmin {
 		if _, e = tx.Exec(`DELETE FROM sessions WHERE kind='local'`); e != nil {

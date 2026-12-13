@@ -259,7 +259,7 @@ func TestSchemaVersionSevenAddsSecondFactorColumns(t *testing.T) {
 	var enabled bool
 	var step int64
 	store.QueryRow(`PRAGMA user_version`).Scan(&version)
-	if err = store.QueryRow(`SELECT totp_secret,totp_enabled,totp_step FROM admins WHERE username='kept'`).Scan(&secret, &enabled, &step); err != nil || version != 7 || secret != "" || enabled || step != 0 {
+	if err = store.QueryRow(`SELECT totp_secret,totp_enabled,totp_step FROM admins WHERE username='kept'`).Scan(&secret, &enabled, &step); err != nil || version != 8 || secret != "" || enabled || step != 0 {
 		t.Fatal(version, secret, enabled, step, err)
 	}
 	store.Close()
@@ -268,7 +268,7 @@ func TestSchemaVersionSevenAddsSecondFactorColumns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(`PRAGMA user_version=8`); err != nil {
+	if _, err = db.Exec(`PRAGMA user_version=9`); err != nil {
 		t.Fatal(err)
 	}
 	db.Close()

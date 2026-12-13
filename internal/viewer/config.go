@@ -11,6 +11,15 @@ import (
 	"time"
 )
 
+// A session ends after this many minutes without use. However often it is used,
+// it never outlives maxSessionMinutes, so role and group changes at the identity
+// provider take effect at some point.
+const (
+	defaultSessionMinutes = 30 * 24 * 60
+	maxSessionMinutes     = 90 * 24 * 60
+	maxSessionLifetime    = maxSessionMinutes * time.Minute
+)
+
 type StreamProfile struct {
 	Scale   int `json:"scale"`
 	FPS     int `json:"fps"`
@@ -63,7 +72,7 @@ func Secret(name string) (string, error) {
 	return value, nil
 }
 func LoadConfig() (Config, error) {
-	c := Config{AutoScanMinutes: 60, HLSTempBytes: 256 << 20, Balanced: StreamProfile{50, 15, 1200}, Fast: StreamProfile{30, 8, 450}, Address: env("CTV_ADDRESS", ":8080"), DataDir: env("CTV_DATA_DIR", "/data"), RecordingsDir: env("CTV_RECORDINGS_DIR", "/recordings"), BaseURL: env("CTV_BASE_URL", "http://localhost:8080"), LocalAdmin: env("CTV_LOCAL_ADMIN", "true") == "true", OIDCIssuer: os.Getenv("CTV_OIDC_ISSUER"), OIDCClientID: os.Getenv("CTV_OIDC_CLIENT_ID"), OIDCGroupClaim: env("CTV_OIDC_GROUP_CLAIM", "groups"), AllowedUsers: list(os.Getenv("CTV_OIDC_ALLOWED_SUBJECTS")), AllowedGroups: list(os.Getenv("CTV_OIDC_ALLOWED_GROUPS")), AdminUsers: list(os.Getenv("CTV_OIDC_ADMIN_SUBJECTS")), AdminGroups: list(os.Getenv("CTV_OIDC_ADMIN_GROUPS")), SessionTTL: 8 * time.Hour, ScanInterval: 5 * time.Minute, DevHTTP: env("CTV_DEV_HTTP", "false") == "true"}
+	c := Config{AutoScanMinutes: 60, HLSTempBytes: 256 << 20, Balanced: StreamProfile{50, 15, 1200}, Fast: StreamProfile{30, 8, 450}, Address: env("CTV_ADDRESS", ":8080"), DataDir: env("CTV_DATA_DIR", "/data"), RecordingsDir: env("CTV_RECORDINGS_DIR", "/recordings"), BaseURL: env("CTV_BASE_URL", "http://localhost:8080"), LocalAdmin: env("CTV_LOCAL_ADMIN", "true") == "true", OIDCIssuer: os.Getenv("CTV_OIDC_ISSUER"), OIDCClientID: os.Getenv("CTV_OIDC_CLIENT_ID"), OIDCGroupClaim: env("CTV_OIDC_GROUP_CLAIM", "groups"), AllowedUsers: list(os.Getenv("CTV_OIDC_ALLOWED_SUBJECTS")), AllowedGroups: list(os.Getenv("CTV_OIDC_ALLOWED_GROUPS")), AdminUsers: list(os.Getenv("CTV_OIDC_ADMIN_SUBJECTS")), AdminGroups: list(os.Getenv("CTV_OIDC_ADMIN_GROUPS")), SessionTTL: defaultSessionMinutes * time.Minute, ScanInterval: 5 * time.Minute, DevHTTP: env("CTV_DEV_HTTP", "false") == "true"}
 	var err error
 	c.Go2RTCPath = env("CTV_GO2RTC_PATH", "go2rtc")
 	c.LiveRTSPAddress = env("CTV_LIVE_RTSP_ADDRESS", "127.0.0.1:8554")
@@ -87,9 +96,9 @@ func LoadConfig() (Config, error) {
 		}
 		c.TrustedProxies = append(c.TrustedProxies, n)
 	}
-	minutes, err := strconv.Atoi(env("CTV_SESSION_MINUTES", "480"))
-	if err != nil || minutes < 15 || minutes > 1440 {
-		return c, errors.New("CTV_SESSION_MINUTES muss zwischen 15 und 1440 liegen")
+	minutes, err := strconv.Atoi(env("CTV_SESSION_MINUTES", strconv.Itoa(defaultSessionMinutes)))
+	if err != nil || minutes < 15 || minutes > maxSessionMinutes {
+		return c, errors.New("CTV_SESSION_MINUTES muss zwischen 15 und 129600 liegen")
 	}
 	c.SessionTTL = time.Duration(minutes) * time.Minute
 	seconds, err := strconv.Atoi(env("CTV_SCAN_INTERVAL_SECONDS", "300"))

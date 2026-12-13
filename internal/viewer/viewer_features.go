@@ -38,6 +38,7 @@ func viewerDefaults(c Config) Config {
 }
 func preferenceOwner(s Session) string { return digest(s.Kind + "\x00" + s.Subject) }
 func (a *App) registerViewerRoutes(m *http.ServeMux) {
+	m.HandleFunc("GET /api/recording-days", a.protect(false, a.recordingDays))
 	m.HandleFunc("GET /api/search", a.protect(false, a.searchRecordings))
 	m.HandleFunc("POST /api/scan", a.protect(true, a.requestScan))
 	m.HandleFunc("POST /api/index/rebuild", a.protect(true, a.rebuildIndex))
@@ -147,6 +148,11 @@ const correctedSearchStart = "(r.start+CASE WHEN c.view_mode='dual' AND c.zoom_m
 
 func (a *App) searchRecordings(w http.ResponseWriter, r *http.Request) {
 	effectiveStart := correctedSearchStart
+	access, err := a.sessionCameras(r)
+	if err != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
 
 	// Keep camera corrections, count and result rows in the same read snapshot.
 	// A camera edit during a search must not invalidate the unadjusted fast path.
@@ -176,6 +182,10 @@ func (a *App) searchRecordings(w http.ResponseWriter, r *http.Request) {
 	}
 	conditions := []string{"r.codec!='jpeg'"}
 	args := []any{}
+	if !access.all {
+		conditions = append(conditions, "r.camera_id IN (SELECT value FROM json_each(?))")
+		args = append(args, access.list())
+	}
 	if text := q.Get("q"); text != "" {
 		if len(text) > 300 {
 			fail(w, 400, "Suchtext zu lang")

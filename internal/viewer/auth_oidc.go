@@ -3,6 +3,8 @@ package viewer
 import (
 	"context"
 	"crypto/subtle"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -83,7 +85,7 @@ func contains(list []string, v string) bool {
 	}
 	return false
 }
-func (a *App) oidcRole(subject string, claims map[string]any) string {
+func (a *App) oidcGroups(claims map[string]any) []string {
 	var groups []string
 	if raw, ok := claims[a.config().OIDCGroupClaim].([]any); ok {
 		for _, v := range raw {
@@ -92,6 +94,10 @@ func (a *App) oidcRole(subject string, claims map[string]any) string {
 			}
 		}
 	}
+	return groups
+}
+func (a *App) oidcRole(subject string, claims map[string]any) string {
+	groups := a.oidcGroups(claims)
 	admin := contains(a.config().AdminUsers, subject)
 	allowed := contains(a.config().AllowedUsers, subject)
 	for _, g := range groups {
@@ -172,7 +178,7 @@ func (a *App) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = id.Subject
 	}
-	s := Session{Subject: a.config().OIDCIssuer + "\x00" + id.Subject, Name: name, Role: role, Kind: "oidc"}
+	s := Session{Subject: a.config().OIDCIssuer + "\x00" + id.Subject, Name: name, Role: role, Kind: "oidc", Groups: a.oidcGroups(claims)}
 	if a.confirmOIDC != nil {
 		if e = a.confirmOIDC(s); e != nil {
 			fail(w, 403, e.Error())
@@ -234,4 +240,61 @@ func (a *App) oidcCookie() string {
 		return "ctv_oidc_test"
 	}
 	return "ctv_oidc"
+}
+
+// oidcFingerprint describes everything that decides who may sign in through SSO.
+func oidcFingerprint(c Config) (string, error) {
+	b, e := json.Marshal([]any{c.OIDCIssuer, c.OIDCClientID, c.OIDCSecret, c.OIDCGroupClaim, append([]string{}, c.AllowedUsers...), append([]string{}, c.AllowedGroups...), append([]string{}, c.AdminUsers...), append([]string{}, c.AdminGroups...)})
+	return string(b), e
+}
+
+const oidcStateKey = "oidc"
+
+func (s *Store) saveOIDCFingerprint(tx *sql.Tx, c Config) error {
+	current, e := oidcFingerprint(c)
+	if e != nil {
+		return e
+	}
+	// The fingerprint contains the client secret and is stored encrypted.
+	sealed, e := s.sealSecret(current, secretScope("app_state", oidcStateKey, "value"))
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(`INSERT INTO app_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, oidcStateKey, sealed)
+	return e
+}
+
+// reconcileOIDCSessions keeps SSO sessions across a restart. They end only when the
+// SSO configuration changed while the server was down, for example in the environment:
+// the role of a session was decided by the former rules.
+func (a *App) reconcileOIDCSessions() error {
+	current, e := oidcFingerprint(a.config())
+	if e != nil {
+		return e
+	}
+	var stored string
+	e = a.db.QueryRow(`SELECT value FROM app_state WHERE key=?`, oidcStateKey).Scan(&stored)
+	if e != nil && !errors.Is(e, sql.ErrNoRows) {
+		return e
+	}
+	if e == nil {
+		if stored, e = a.db.openSecret(stored, secretScope("app_state", oidcStateKey, "value")); e != nil {
+			return e
+		}
+		if stored == current {
+			return nil
+		}
+	}
+	tx, e := a.db.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	if _, e = tx.Exec(`DELETE FROM sessions WHERE kind='oidc'`); e != nil {
+		return e
+	}
+	if e = a.db.saveOIDCFingerprint(tx, a.config()); e != nil {
+		return e
+	}
+	return tx.Commit()
 }

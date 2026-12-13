@@ -111,7 +111,7 @@ func BenchmarkSearchRecordings(b *testing.B) {
 						b.Run(tc.name, func(b *testing.B) {
 							b.ReportAllocs()
 							for i := 0; i < b.N; i++ {
-								r := httptest.NewRequest("GET", "/api/search?"+tc.query, nil)
+								r := adminRequest("/api/search?"+tc.query)
 								w := httptest.NewRecorder()
 								a.searchRecordings(w, r)
 								if w.Code != 200 {

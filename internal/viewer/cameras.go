@@ -18,6 +18,12 @@ func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Kameras nicht lesbar")
 		return
 	}
+	access, e := a.sessionCameras(r)
+	if e != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
+	cams = access.filter(cams)
 	// While a scan adds recordings the counts are refreshed every few seconds;
 	// otherwise only a change of the index or the safety interval recounts.
 	maxAge := 5 * time.Minute
@@ -71,6 +77,10 @@ func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
 		}(&cams[i])
 	}
 	checks.Wait()
+	if e := a.markAlerts(r.Context(), cams, time.Now()); e != nil {
+		fail(w, 500, "Kamerastatus nicht lesbar")
+		return
+	}
 	if r.Context().Value(sessionKey).(Session).Role != "admin" {
 		for i := range cams {
 			cams[i].Folder = ""

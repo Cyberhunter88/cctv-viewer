@@ -104,7 +104,7 @@ func TestSearchClockCorrectionAndPagination(t *testing.T) {
 							} {
 								t.Helper()
 								w := httptest.NewRecorder()
-								app.searchRecordings(w, httptest.NewRequest("GET", "/api/search?"+params.Encode(), nil))
+								app.searchRecordings(w, adminRequest("/api/search?"+params.Encode()))
 								if w.Code != 200 {
 									t.Fatal(w.Code, w.Body.String())
 								}

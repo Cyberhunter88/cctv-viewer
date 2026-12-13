@@ -129,6 +129,11 @@ type Camera struct {
 	LastScan         int64          `json:"lastScan"`
 	LastRecording    float64        `json:"lastRecording"`
 	IndexedVideos    int            `json:"indexedVideos"`
+	// AlertHours is the time without recordings after which the camera is reported,
+	// 0 turns the warning off. A missing value keeps the stored or default one.
+	AlertHours *int `json:"alertHours,omitempty"`
+	// Alert is "offline", "stale" or empty; it is computed for the camera list.
+	Alert string `json:"alert,omitempty"`
 }
 type Recording struct {
 	View      string  `json:"view,omitempty"`
@@ -148,7 +153,7 @@ func (s *Store) Cameras() ([]Camera, error) { return s.CamerasContext(context.Ba
 
 // CamerasContext lists the cameras and stops when the request goes away.
 func (s *Store) CamerasContext(ctx context.Context) ([]Camera, error) {
-	rows, e := s.reader().QueryContext(ctx, `SELECT id,name,folder,pattern,timezone,offset,format,prefix,indexing_mode,directory_pattern,view_mode,wide_marker,zoom_marker,zoom_offset,supports_zoom FROM cameras ORDER BY name`)
+	rows, e := s.reader().QueryContext(ctx, `SELECT id,name,folder,pattern,timezone,offset,format,prefix,indexing_mode,directory_pattern,view_mode,wide_marker,zoom_marker,zoom_offset,supports_zoom,alert_hours FROM cameras ORDER BY name`)
 	if e != nil {
 		return nil, e
 	}
@@ -156,7 +161,7 @@ func (s *Store) CamerasContext(ctx context.Context) ([]Camera, error) {
 	out := []Camera{}
 	for rows.Next() {
 		var c Camera
-		if e = rows.Scan(&c.ID, &c.Name, &c.Folder, &c.Pattern, &c.Timezone, &c.Offset, &c.Format, &c.Prefix, &c.IndexingMode, &c.DirectoryPattern, &c.ViewMode, &c.WideMarker, &c.ZoomMarker, &c.ZoomOffset, &c.SupportsZoom); e != nil {
+		if e = rows.Scan(&c.ID, &c.Name, &c.Folder, &c.Pattern, &c.Timezone, &c.Offset, &c.Format, &c.Prefix, &c.IndexingMode, &c.DirectoryPattern, &c.ViewMode, &c.WideMarker, &c.ZoomMarker, &c.ZoomOffset, &c.SupportsZoom, &c.AlertHours); e != nil {
 			return nil, e
 		}
 		out = append(out, c)
@@ -165,7 +170,7 @@ func (s *Store) CamerasContext(ctx context.Context) ([]Camera, error) {
 }
 func (s *Store) Camera(id string) (Camera, error) {
 	var c Camera
-	e := s.reader().QueryRow(`SELECT id,name,folder,pattern,timezone,offset,format,prefix,indexing_mode,directory_pattern,view_mode,wide_marker,zoom_marker,zoom_offset,supports_zoom FROM cameras WHERE id=?`, id).Scan(&c.ID, &c.Name, &c.Folder, &c.Pattern, &c.Timezone, &c.Offset, &c.Format, &c.Prefix, &c.IndexingMode, &c.DirectoryPattern, &c.ViewMode, &c.WideMarker, &c.ZoomMarker, &c.ZoomOffset, &c.SupportsZoom)
+	e := s.reader().QueryRow(`SELECT id,name,folder,pattern,timezone,offset,format,prefix,indexing_mode,directory_pattern,view_mode,wide_marker,zoom_marker,zoom_offset,supports_zoom,alert_hours FROM cameras WHERE id=?`, id).Scan(&c.ID, &c.Name, &c.Folder, &c.Pattern, &c.Timezone, &c.Offset, &c.Format, &c.Prefix, &c.IndexingMode, &c.DirectoryPattern, &c.ViewMode, &c.WideMarker, &c.ZoomMarker, &c.ZoomOffset, &c.SupportsZoom, &c.AlertHours)
 	return c, e
 }
 func (s *Store) SaveCamera(c Camera) error {
@@ -201,7 +206,7 @@ func (s *Store) SaveCamera(c Camera) error {
 		}
 	}
 	defer s.RecordingsChanged()
-	_, e = tx.Exec(`INSERT INTO cameras(id,name,folder,pattern,timezone,offset,format,prefix,indexing_mode,directory_pattern,view_mode,wide_marker,zoom_marker,zoom_offset,supports_zoom) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,folder=excluded.folder,pattern=excluded.pattern,timezone=excluded.timezone,offset=excluded.offset,format=excluded.format,prefix=excluded.prefix,indexing_mode=excluded.indexing_mode,directory_pattern=excluded.directory_pattern,view_mode=excluded.view_mode,wide_marker=excluded.wide_marker,zoom_marker=excluded.zoom_marker,zoom_offset=excluded.zoom_offset,supports_zoom=excluded.supports_zoom`, c.ID, c.Name, c.Folder, c.Pattern, c.Timezone, c.Offset, cameraFormat(c), c.Prefix, c.IndexingMode, c.DirectoryPattern, c.ViewMode, c.WideMarker, c.ZoomMarker, c.ZoomOffset, c.SupportsZoom)
+	_, e = tx.Exec(`INSERT INTO cameras(id,name,folder,pattern,timezone,offset,format,prefix,indexing_mode,directory_pattern,view_mode,wide_marker,zoom_marker,zoom_offset,supports_zoom,alert_hours) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,COALESCE(?,24)) ON CONFLICT(id) DO UPDATE SET name=excluded.name,folder=excluded.folder,pattern=excluded.pattern,timezone=excluded.timezone,offset=excluded.offset,format=excluded.format,prefix=excluded.prefix,indexing_mode=excluded.indexing_mode,directory_pattern=excluded.directory_pattern,view_mode=excluded.view_mode,wide_marker=excluded.wide_marker,zoom_marker=excluded.zoom_marker,zoom_offset=excluded.zoom_offset,supports_zoom=excluded.supports_zoom,alert_hours=COALESCE(?,cameras.alert_hours)`, c.ID, c.Name, c.Folder, c.Pattern, c.Timezone, c.Offset, cameraFormat(c), c.Prefix, c.IndexingMode, c.DirectoryPattern, c.ViewMode, c.WideMarker, c.ZoomMarker, c.ZoomOffset, c.SupportsZoom, c.AlertHours, c.AlertHours)
 	if e != nil {
 		return e
 	}

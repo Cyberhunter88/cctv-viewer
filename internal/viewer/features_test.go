@@ -288,7 +288,7 @@ func TestCLIRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.db.Exec("INSERT INTO settings VALUES(1,5,?)", payload)
-	a.db.Exec(`INSERT INTO sessions VALUES('old','old','old','admin','oidc','csrf',9999999999)`)
+	a.db.Exec(`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires) VALUES('old','old','old','admin','oidc','csrf',9999999999)`)
 	if e := a.db.CreateAdminRecovery("rescue", "long rescue password", true); e != nil {
 		t.Fatal(e)
 	}

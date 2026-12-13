@@ -25,6 +25,9 @@ type Session struct {
 	Role    string `json:"role"`
 	Kind    string `json:"kind"`
 	CSRF    string `json:"csrf"`
+	// Groups are the identity provider's groups at sign-in; camera rules refer to them.
+	Groups           []string `json:"-"`
+	created, expires int64
 }
 type contextKey int
 
@@ -131,7 +134,12 @@ func (a *App) newSession(w http.ResponseWriter, s Session) error {
 	if e != nil {
 		return e
 	}
-	_, e = a.db.Exec(`INSERT INTO sessions VALUES(?,?,?,?,?,?,?)`, digest(raw), s.Subject, s.Name, s.Role, s.Kind, csrf, time.Now().Add(a.config().SessionTTL).Unix())
+	groups, e := json.Marshal(append([]string{}, s.Groups...))
+	if e != nil {
+		return e
+	}
+	now := time.Now()
+	_, e = a.db.Exec(`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires,created,group_list) VALUES(?,?,?,?,?,?,?,?,?)`, digest(raw), s.Subject, s.Name, s.Role, s.Kind, csrf, now.Add(a.config().SessionTTL).Unix(), now.Unix(), string(groups))
 	if e == nil {
 		a.cookie(w, "ctv_session", raw, int(a.config().SessionTTL.Seconds()))
 	}
@@ -141,13 +149,17 @@ func (a *App) session(r *http.Request) (Session, error) {
 	a.authMu.RLock()
 	defer a.authMu.RUnlock()
 	var s Session
+	var groups string
 	c, e := r.Cookie("ctv_session")
 	if e != nil {
 		return s, e
 	}
-	e = a.db.reader().QueryRowContext(r.Context(), `SELECT subject,name,role,kind,csrf FROM sessions WHERE hash=? AND expires>?`, digest(c.Value), time.Now().Unix()).Scan(&s.Subject, &s.Name, &s.Role, &s.Kind, &s.CSRF)
+	e = a.db.reader().QueryRowContext(r.Context(), `SELECT subject,name,role,kind,csrf,created,expires,group_list FROM sessions WHERE hash=? AND expires>?`, digest(c.Value), time.Now().Unix()).Scan(&s.Subject, &s.Name, &s.Role, &s.Kind, &s.CSRF, &s.created, &s.expires, &groups)
 	if e != nil {
 		return s, e
+	}
+	if e = json.Unmarshal([]byte(groups), &s.Groups); e != nil {
+		return Session{}, e
 	}
 	s.CSRF, e = a.db.openSecret(s.CSRF, secretScope("sessions", digest(c.Value), "csrf"))
 	if e != nil {
@@ -160,6 +172,35 @@ func (a *App) session(r *http.Request) (Session, error) {
 		return Session{}, errors.New("lokale Anmeldung deaktiviert")
 	}
 	return s, e
+}
+
+// renewSession extends a session that is being used, at most once per 1/24 of its
+// duration. The token stays the same because running streams belong to it. A failed
+// renewal is not an error: the session remains valid and the next request retries.
+func (a *App) renewSession(w http.ResponseWriter, r *http.Request, s Session) {
+	now, ttl := time.Now(), a.config().SessionTTL
+	expires := min(now.Add(ttl).Unix(), s.created+int64(maxSessionLifetime.Seconds()))
+	// A shortened duration also applies to sessions that were opened before.
+	if gained := expires - s.expires; gained >= 0 && gained < max(1, int64(ttl.Seconds())/24) {
+		return
+	}
+	c, e := r.Cookie("ctv_session")
+	if e != nil {
+		return
+	}
+	// The single write connection may be busy with an index update.
+	ctx, cancel := context.WithTimeout(r.Context(), 500*time.Millisecond)
+	defer cancel()
+	// Only an unchanged row is extended, so a session that was ended meanwhile
+	// never comes back and parallel requests renew it once.
+	result, e := a.db.ExecContext(ctx, `UPDATE sessions SET expires=? WHERE hash=? AND expires=?`, expires, digest(c.Value), s.expires)
+	if e != nil {
+		return
+	}
+	if n, e := result.RowsAffected(); e != nil || n != 1 {
+		return
+	}
+	a.cookie(w, "ctv_session", c.Value, int(expires-now.Unix()))
 }
 func (a *App) protect(admin bool, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -178,6 +219,7 @@ func (a *App) protect(admin bool, h http.HandlerFunc) http.HandlerFunc {
 				return
 			}
 		}
+		a.renewSession(w, r, s)
 		h(w, r.WithContext(context.WithValue(r.Context(), sessionKey, s)))
 	}
 }
@@ -313,12 +355,12 @@ func decodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) boo
 // session is inserted. This closes races with password resets and account edits.
 func (a *App) newLocalSession(w http.ResponseWriter, name, role, hash string) error {
 	raw, csrf := token(), token()
-	ttl := a.config().SessionTTL
+	ttl, now := a.config().SessionTTL, time.Now()
 	sealed, e := a.db.sealSecret(csrf, secretScope("sessions", digest(raw), "csrf"))
 	if e != nil {
 		return e
 	}
-	result, e := a.db.Exec(`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires) SELECT ?,username,username,role,'local',?,? FROM admins WHERE username=? AND hash=? AND role=? AND disabled=0`, digest(raw), sealed, time.Now().Add(ttl).Unix(), name, hash, role)
+	result, e := a.db.Exec(`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires,created) SELECT ?,username,username,role,'local',?,?,? FROM admins WHERE username=? AND hash=? AND role=? AND disabled=0`, digest(raw), sealed, now.Add(ttl).Unix(), now.Unix(), name, hash, role)
 	if e != nil {
 		return e
 	}
