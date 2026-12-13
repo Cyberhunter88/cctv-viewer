@@ -89,9 +89,10 @@ test('single-view cameras hide zoom controls while preserving saved streams',asy
  }
 });
 
-test('all settings pages and camera source controls fit mobile and desktop themes',async({page},info)=>{
+// One case per width: WebKit allows 100 history entries in 10 seconds, and all pages at once exceed that.
+for(const width of [360,768,1440])test(`all settings pages and camera source controls fit both themes at ${width} px`,async({page},info)=>{
  await login(page);
- for(const width of [360,768,1440])for(const theme of ['light','dark']){
+ for(const theme of ['light','dark']){
   await page.setViewportSize({width,height:900});await page.emulateMedia({colorScheme:theme as 'light'|'dark'});await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
   for(const path of ['settings/appearance','settings/playback','settings/account','settings/sessions','admin/cameras','admin/live-share','admin/users','admin/sessions','admin/oidc','admin/operation']){
    await openPage(page,path);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
