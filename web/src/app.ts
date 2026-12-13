@@ -29,6 +29,8 @@ import {renderCameraFilters,type FilterActions} from './camera-filters';
 import {renderScanStatus} from './scan-status';
 import {initCameraForm} from './camera-form';
 import {initLogin} from './login';
+import {initCalendar,shiftDate,type MonthDays} from './calendar';
+import {initCameraAlerts} from './camera-alerts';
 import {popoverMenu} from './popover-menu';
 import type {Camera,Scan,Day} from './types';
 interface Session {preferenceKey:string;name:string;role:'admin'|'viewer';csrf:string;kind:'local'|'oidc'}
@@ -129,7 +131,9 @@ function grid(){
 }
 function visiblePageCapacity(){const [cols,rows]=grid();return pageCapacity($<HTMLSelectElement>('layout').value,cols,rows)}
 function visible():Camera[]{const all=ordered(),capacity=visiblePageCapacity();page=clamp(page,0,Math.max(0,Math.ceil(all.length/capacity)-1));return all.slice(page*capacity,(page+1)*capacity)}
-function pause(){playing=false;playbackClock.stop();$('play').textContent='▶';$('play').setAttribute('aria-label','Abspielen');tiles.forEach(t=>{t.paused();t.setPlaying(false)});renderPosition()}
+// Set while playback waits for the index to learn the rest of the shown day.
+let awaitingIndex=false,scannedDates:string[]=[];
+function pause(){playing=awaitingIndex=false;playbackClock.stop();$('play').textContent='▶';$('play').setAttribute('aria-label','Abspielen');tiles.forEach(t=>{t.paused();t.setPlaying(false)});renderPosition()}
 function play(){
  if(!playableRecords.length||!visible().length){
   notify('Für diese Auswahl sind keine Aufnahmen vorhanden.');
@@ -143,7 +147,7 @@ function play(){
   }
   cursor=next
  }
- playing=true;
+ playing=true;awaitingIndex=false;
  $('play').textContent='Ⅱ';
  $('play').setAttribute('aria-label','Pause');
  tiles.forEach(t=>{
@@ -153,7 +157,33 @@ function play(){
  update();
  if(!document.hidden&&currentPage()==='recordings')playbackClock.start()
 }
-function seek(time:number){playbackClock.reset();lastHotspotCursor=undefined;cursor=clamp(time,from,to-.001);update();updateSliders(true)}
+// Jumping to the end of the day stops there; only playback runs on into the next day.
+function seek(time:number){if(playing&&to&&time>=to-.001)pause();awaitingIndex=false;playbackClock.reset();lastHotspotCursor=undefined;cursor=clamp(time,from,to-.001);update();updateSliders(true)}
+const dayBeingRead=()=>scannedDates.includes(dateInput.value);
+/** Playback found no further recording on the shown day. */
+function dayFinished(){
+ if(dateInput.value>=berlinDate(new Date()))return;
+ if(dayBeingRead()){
+  awaitingIndex=true;
+  notify('Der Tag wird noch eingelesen. Die Wiedergabe geht danach weiter.')
+ }else if(cursor<=from)notify('An diesem Tag gibt es keine weiteren Aufnahmen. Die Wiedergabe ist angehalten.');
+ else void continueNextDay()
+}
+function resumePlayback(){
+ const ids=visible().map(c=>c.id);
+ if(ids.some(id=>recordingAt(displayedRecords,id,cursor))||nextRecording(displayedRecords,ids,cursor)!==undefined)play();
+ else dayFinished()
+}
+/** Continues at the start of the following day. Only one day is tried, so a long gap stops playback. */
+async function continueNextDay(){
+ const next=shiftDate(dateInput.value,1);
+ if(next>berlinDate(new Date()))return;
+ dateInput.value=next;
+ const generation=loadGeneration+1;
+ try{await loadDay(true,undefined,true)}catch(error){notifyError((error as Error).message);return}
+ // Another date, a jump or another page meanwhile wins over the continuation.
+ if(generation===loadGeneration&&currentPage()==='recordings'&&!document.hidden&&!playing&&cursor===from)resumePlayback()
+}
 const tileContext:TileContext={
  state,cursor:()=>cursor,playing:()=>playing,speed,quality:()=>$<HTMLSelectElement>('quality').value,
  recordings:()=>records,playableRecordings:()=>playableRecords,audioTile:()=>audioTile,setAudioTile:tile=>{audioTile=tile},
@@ -191,10 +221,10 @@ const playbackClock=createPlaybackClock({
   const matching=[...tiles.values()].filter(t=>t.current());
   if(matching.length&&!matching.some(t=>t.failed||!t.loading&&t.video.readyState>=2))return;
   cursor+=seconds*speed();
-  if(cursor>=to){cursor=to-.001;pause();return}
+  if(cursor>=to){cursor=to-.001;pause();void continueNextDay();return}
   if(!visible().some(c=>recordingAt(displayedRecords,c.id,cursor))){
    const next=nextRecording(displayedRecords,visible().map(c=>c.id),cursor);
-   if(next===undefined){pause();return}cursor=next;
+   if(next===undefined){pause();dayFinished();return}cursor=next;
   }
   if(cursor>viewEnd&&viewEnd-viewStart<to-from){const width=viewEnd-viewStart;viewStart=clamp(cursor-width/4,from,to-width);viewEnd=viewStart+width}
  },
@@ -210,8 +240,27 @@ const scanPoller=createPoller({
   }
  },onError:error=>notifyError((error as Error).message)
 });
+// Camera warnings change slowly; only the status fields are taken over, so the grid stays untouched.
+const showCameraAlerts=initCameraAlerts();
+let camerasRefreshed=0;
+const alertPoller=createPoller({
+ interval:5*60*1000,
+ request:async signal=>{
+  if(Date.now()-camerasRefreshed<60*1000)return;
+  const current=await api<Camera[]>('/api/cameras',{signal});if(signal.aborted)return;
+  camerasRefreshed=Date.now();
+  for(const camera of cameras){
+   const update=current.find(c=>c.id===camera.id);
+   if(update)Object.assign(camera,{alert:update.alert,sourceStatus:update.sourceStatus,lastRecording:update.lastRecording,indexedVideos:update.indexedVideos})
+  }
+  showCameraAlerts(cameras);
+  if(currentPage()==='admin/cameras')renderCameraList()
+ },onError:()=>{/* The scan poller already reports a lost connection. */}
+});
+function startPolling(){scanPoller.start();alertPoller.start()}
+function stopPolling(){scanPoller.stop();alertPoller.stop()}
 let pollingReady=false;
-function stopBackground(){pollingReady=false;scanPoller.stop();pause();tiles.forEach(t=>t.release())}
+function stopBackground(){pollingReady=false;stopPolling();pause();tiles.forEach(t=>t.release())}
 function refreshDisplayedRecords(){displayedRecords=displayedRecordings(playableRecords,cameras,openZoom)}
 function renderGrid(){
  // Detaching the native fullscreen element ends fullscreen, including during viewport changes.
@@ -301,10 +350,11 @@ function renderCameras(){
 }
 function setScan(scan:Scan){
  scanRunning=scan.running;
+ scannedDates=[...(scan.running?[scan.date]:[]),...(scan.queue||[]).map(job=>job.date)];
  scanCompletion=scan.completion??scanCompletion;
  renderScanStatus(scan,id=>cameras.find(c=>c.id===id)?.name);
 }
-async function loadDay(reset=true,signal?:AbortSignal){
+async function loadDay(reset=true,signal?:AbortSignal,fromStart=false){
  // A scan refresh must not supersede an explicit date change or its reset.
  if(!reset&&dayLoadPending)return;
  const generation=reset?++loadGeneration:loadGeneration,date=dateInput.value,completionAtStart=scanCompletion;
@@ -313,13 +363,15 @@ async function loadDay(reset=true,signal?:AbortSignal){
   const data=await api<Day>('/api/day?date='+encodeURIComponent(date)+(reset?'':'&refresh=1'),{signal});
   if(signal?.aborted||generation!==loadGeneration||date!==dateInput.value)return;
   loadedScanCompletion=completionAtStart;records=data.recordings;playableRecords=playbackRecordings(records,cameras);from=data.from;to=data.to;setScan(data.scan);refreshDisplayedRecords();
-  if(reset){const ids=new Set(visible().map(c=>c.id));cursor=firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);viewStart=from;viewEnd=to}
+  if(reset){const ids=new Set(visible().map(c=>c.id));cursor=fromStart?from:firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);viewStart=from;viewEnd=to}
   $('recording-count').textContent=`${records.length} Aufnahmen · ${cameras.length} Kameras`;$('latest-recording').hidden=records.length>0||!cameras.length;update();refreshRange();
+  if(!reset&&awaitingIndex&&!dayBeingRead()){awaitingIndex=false;if(currentPage()==='recordings'&&!document.hidden)resumePlayback()}
  }finally{if(reset&&generation===loadGeneration)dayLoadPending=false}
 }
 async function refreshCameras(request=api<Camera[]>('/api/cameras')){
  const previous=new Set(cameras.map(c=>c.id));
  cameras=await request;
+ camerasRefreshed=Date.now();showCameraAlerts(cameras);
  for(const id of openZoom)if(!cameras.some(c=>c.id===id&&c.viewMode==='dual'))openZoom.delete(id);
  order=[...order.filter(id=>cameras.some(c=>c.id===id)),...cameras.filter(c=>!order.includes(c.id)).map(c=>c.id)];
  for(const c of cameras)if(!previous.has(c.id))selected.add(c.id);
@@ -393,12 +445,17 @@ on('reset-zoom',()=>{
  draw();
  refreshRange()
 });
-function changeDate(delta:number){const d=new Date(dateInput.value+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);dateInput.value=d.toISOString().slice(0,10);return loadDay()}
+function changeDate(delta:number){dateInput.value=shiftDate(dateInput.value,delta);return loadDay()}
 on('prev-day',()=>changeDate(-1));
 on('next-day',()=>changeDate(1));
 on('today',()=>{
  dateInput.value=berlinDate(new Date());
  return loadDay()
+});
+initCalendar({
+ input:dateInput,button:$('calendar-open'),today:()=>berlinDate(new Date()),
+ request:(month,signal)=>api<MonthDays>('/api/recording-days?month='+month,{signal}),
+ select:date=>{dateInput.value=date;void loadDay().catch(e=>notifyError(e.message))}
 });
 dateInput.addEventListener('change',()=>void loadDay().catch(e=>notifyError(e.message)));
 $<HTMLSelectElement>('layout').addEventListener('change',()=>{
@@ -429,21 +486,21 @@ window.addEventListener('pagehide',stopBackground);
 window.addEventListener('pageshow',event=>{
  if(event.persisted&&session){
   pollingReady=true;
-  if(!document.hidden)scanPoller.start()
+  if(!document.hidden)startPolling()
  }
 });
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  scanPoller.stop();
+  stopPolling();
   pause();
   tiles.forEach(t=>t.release())
- }else if(pollingReady)scanPoller.start()
+ }else if(pollingReady)startPolling()
 });
 const loginForm=initLogin();
 let managementInitialized=false;
 async function boot(){
  pollingReady=false;
- scanPoller.stop();
+ stopPolling();
  playbackClock.stop();
  $('app').hidden=true;
  $('login').hidden=true;
@@ -522,7 +579,7 @@ async function boot(){
  $('app').hidden=false;
  startNavigation(()=>session.role==='admin',pause);
  pollingReady=true;
- if(!document.hidden)scanPoller.start();
+ if(!document.hidden)startPolling();
 }
 function showBootError(error:unknown){$('boot-error-message').textContent=(error as Error).message||'Unbekannter Fehler';$('boot-error').hidden=false}
 async function runBoot(){

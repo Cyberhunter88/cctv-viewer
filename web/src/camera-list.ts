@@ -1,6 +1,6 @@
 import {confirmAction} from './confirm-dialog';
 import {moveCamera} from './view-state';
-import {formatBytes,dailyAverage,type StorageOverview} from './storage';
+import {formatBytes,dailyAverage,diskText,type StorageOverview} from './storage';
 import {createReorderToggle} from './chip-order';
 import {popoverMenus} from './popover-menu';
 import type {Camera,Scan} from './types';
@@ -42,6 +42,11 @@ export function initCameraList(ctx:Context){
   foot.append(row(['Gesamt',data.videos.toLocaleString('de-DE'),formatBytes(data.bytes),'',''],'td','row'));
   table.append(head,body,foot);
   root.append(table);
+  // With several file systems each line names its cameras.
+  for(const disk of data.disks??[]){
+   const names=disk.cameras.map(id=>data.cameras.find(c=>c.id===id)?.name).filter(Boolean).join(', ');
+   root.append(element('p','storage-disk',(data.disks!.length>1?names+': ':'')+diskText(disk)));
+  }
  }
  async function loadScanHistory(){
   const rows=await ctx.api<ScanHistoryRow[]>('/api/index/history'),root=$('scan-history-list');root.replaceChildren();
@@ -97,6 +102,7 @@ export function initCameraList(ctx:Context){
   edit.id='camera-edit-'+c.id;
   // Only a problem stands out; the normal state is quiet text.
   if(offline)status.append(element('span','camera-chip is-bad','Quelle offline'));
+  else if(c.alert==='stale')status.append(element('span','camera-chip is-bad','Keine neuen Aufnahmen'));
   const facts=[`${videos.toLocaleString('de-DE')} ${videos===1?'Video':'Videos'}`];
   if(live)facts.push(live.enabled?'Livebild eingerichtet':'kein Livebild');
   status.append(element('span','camera-meta',facts.join(' · ')),element('span','camera-meta',c.lastRecording?'Letzte Aufnahme '+stamp(c.lastRecording):'Noch keine Aufnahme im Index'));

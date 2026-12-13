@@ -20,12 +20,25 @@
   .index-state #rescan { position:absolute; top:4px; right:88px; }
  }
 
+ /* ---------- Warning about cameras that stopped recording */
+ .camera-alerts { display:flex; align-items:flex-start; gap:var(--space-2); margin-bottom:var(--space-2); border:1px solid var(--warning-border); border-radius:var(--radius); background:var(--warning-bg); color:var(--warning-text); }
+ .camera-alerts[hidden] { display:none; }
+ .camera-alerts details { flex:1; min-width:0; }
+ .camera-alerts summary { display:flex; align-items:center; gap:var(--space-2); min-height:44px; padding:var(--space-2) var(--space-3); font-weight:600; }
+ .camera-alerts summary span { min-width:0; overflow-wrap:anywhere; }
+ .camera-alerts summary::after { content:'Details'; flex:none; margin-left:auto; font-weight:500; text-decoration:underline; }
+ .camera-alerts details[open] summary::after { content:'Weniger'; }
+ .camera-alerts ul { margin:0; padding:0 var(--space-3) var(--space-3) 42px; line-height:1.6; overflow-wrap:anywhere; }
+ .camera-alerts .icon-button { flex:none; width:44px; color:inherit; font-size:20px; }
+
  /* ---------- Archive controls: one line for the date and view, one for the cameras */
  .archive-controls { margin-bottom:var(--space-3); }
  .view-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); }
  .date-control { display:flex; align-items:center; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-l); }
  .date-control input[type=date] { min-height:44px; padding:8px var(--space-1); border-color:transparent; background:transparent; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; text-align:center; }
  .date-control .text-button { padding-inline:var(--space-4); border-left:1px solid var(--line); border-radius:0 var(--radius-l) var(--radius-l) 0; font-size:14px; }
+ /* The calendar button replaces the browser's picker, which cannot mark recordings. */
+ .date-control input[type=date]::-webkit-calendar-picker-indicator { display:none; }
  .view-options { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
  .compact-label { flex-direction:row; align-items:center; gap:var(--space-2); min-width:0; font-size:13px; }
  .compact-label select { min-height:44px; min-width:0; padding:8px 12px; border-color:var(--line); border-radius:var(--radius); background-color:var(--panel); color:var(--text); font-size:13px; font-weight:500; }
@@ -91,4 +104,36 @@
   .date-control { flex:none; }
   .compact-label select { width:100%; text-overflow:ellipsis; }
  }
+
+ /* ---------- Calendar: a filled dot marks recordings, a ring a day that was not read yet */
+ .calendar-dialog { width:min(400px,calc(100vw - 16px)); max-width:none; max-height:calc(100dvh - 16px); padding:var(--space-3); overflow:auto; border:1px solid var(--line); border-radius:var(--radius-l); background:var(--panel); color:var(--text); box-shadow:var(--shadow-2); }
+ .calendar-dialog::backdrop { background:#0008; }
+ .calendar-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
+ .calendar-heading h2 { margin:0; font-size:17px; text-align:center; }
+ .calendar-dialog button { min-height:44px; }
+ .calendar-dialog .icon-button { flex:none; width:44px; }
+ .calendar-month { width:100%; table-layout:fixed; border-collapse:collapse; }
+ .calendar-month th { padding:var(--space-2) 0; color:var(--muted); font-size:12px; font-weight:600; }
+ .calendar-month td { padding:0; }
+ .calendar-day { position:relative; display:block; width:100%; padding:0 0 10px; border:1px solid transparent; border-radius:var(--radius-s); background:transparent; font-size:15px; font-variant-numeric:tabular-nums; }
+ .calendar-day:hover { background:var(--surface); }
+ .calendar-day:focus-visible { outline-offset:-2px; }
+ .calendar-day[aria-current] { border-color:var(--control-line); }
+ .calendar-day[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); font-weight:700; }
+ .calendar-day[data-state=recorded] { font-weight:700; }
+ .calendar-day:is([data-state=empty],:not([data-state])):not([aria-pressed]) { color:var(--muted); }
+ .calendar-day::after { position:absolute; left:50%; bottom:6px; translate:-50% 0; }
+ :is(.calendar-day,.calendar-legend span)[data-state=recorded]::after { content:''; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+ :is(.calendar-day,.calendar-legend span)[data-state=unknown]::after { content:''; width:7px; height:7px; border:1.5px solid var(--muted); border-radius:50%; }
+ .calendar-day[aria-pressed=true][data-state=unknown]::after { border-color:var(--accent-ink); }
+ .calendar-day[aria-pressed=true][data-state=recorded]::after { background:var(--accent-ink); }
+ .calendar-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-1) var(--space-4); margin:var(--space-2) 0; color:var(--muted); font-size:12px; }
+ .calendar-legend span { display:inline-flex; flex-direction:row-reverse; align-items:center; gap:6px; }
+ .calendar-legend span[data-state=empty]::after { content:'–'; }
+ #calendar-status { margin:0 0 var(--space-2); overflow-wrap:anywhere; }
+ #calendar-status:empty { display:none; }
+ .calendar-dialog .dialog-actions > button { flex:1 1 auto; }
+ @media (max-width:700px) { .date-control .icon-button { flex:none; width:44px; } }
+ /* Too narrow for the date beside four buttons; the calendar offers "Heute" as well. */
+ @media (max-width:359px) { .date-control #today { display:none; } }
 }

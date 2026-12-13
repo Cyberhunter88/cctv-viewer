@@ -31,6 +31,7 @@ const auditActions: Record<string, string> = {
   'camera.save': 'Kamera gespeichert',
   'camera.batch': 'Kameras gespeichert',
   'camera.delete': 'Kamera gelöscht',
+  'camera-groups.save': 'Kamerarechte für SSO-Gruppen gespeichert',
   'alert.test': 'Testwarnung gesendet',
   'backup.export': 'Sicherung exportiert',
   'backup.import': 'Sicherung importiert',

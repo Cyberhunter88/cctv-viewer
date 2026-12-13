@@ -38,6 +38,16 @@ const profileFields = (legend: string, prefix: string) => `
       <label>Bitrate (kbit/s)<input name="${prefix}Bitrate" type="number" min="100" max="8000" required></label>
     </fieldset>`;
 
+const sessionDurations = [480, 1440, 10080, 43200, 129600];
+
+/** Whole days or hours where possible, e.g. "30 Tage". */
+export function durationText(minutes: number): string {
+  for (const [size, one, many] of [[1440, 'Tag', 'Tage'], [60, 'Stunde', 'Stunden']] as const) {
+    if (minutes % size === 0) return minutes / size + ' ' + (minutes === size ? one : many);
+  }
+  return minutes + ' Minuten';
+}
+
 export const operationPanel = `
 <section id="operation-panel" hidden>
   <h3>Betrieb</h3>
@@ -56,7 +66,7 @@ export const operationPanel = `
     <label>Video-Encoder<select name="encoder"><option value="software">Software (libx264)</option><option value="vaapi">VAAPI (Intel/AMD)</option><option value="qsv">Intel Quick Sync</option></select><small>Hardware-Encoder benötigen ein durchgereichtes Gerät unter /dev/dri. Schlägt der Start fehl, übernimmt für zehn Minuten der Software-Encoder.</small></label>
     ${profileFields('Ausgewogen', 'balanced')}
     ${profileFields('Schnell', 'fast')}
-    <label>Sitzungsdauer in Minuten<input name="sessionMinutes" type="number" min="15" max="1440" required></label>
+    <label>Angemeldet bleiben<select name="sessionMinutes" data-number>${sessionDurations.map(minutes => `<option value="${minutes}">${durationText(minutes)}</option>`).join('')}</select><small>So lange bleibt eine Anmeldung ohne Nutzung gültig. Jede Nutzung verlängert sie, nach 90 Tagen ist immer eine neue Anmeldung nötig.</small></label>
     <button type="submit" class="button primary">Betrieb speichern</button>
   </form>
   <section class="storage-info">
@@ -85,7 +95,7 @@ const labels: Record<string, string> = {
   hlsTempMB: 'Temporärer Videospeicher',
   balanced: 'Profil Ausgewogen',
   fast: 'Profil Schnell',
-  sessionMinutes: 'Sitzungsdauer',
+  sessionMinutes: 'Angemeldet bleiben',
   encoder: 'Video-Encoder',
 };
 
@@ -115,7 +125,13 @@ export function initRuntimeSettings(m: Management) {
       const form = $<HTMLFormElement>(id);
       for (const [key, value] of Object.entries(settings.values)) {
         const element = form.elements.namedItem(key);
-        if (element instanceof HTMLSelectElement) element.value = String(value ?? '');
+        if (element instanceof HTMLSelectElement) {
+          // A duration from the environment need not be one of the offered ones.
+          if (key === 'sessionMinutes' && ![...element.options].some(option => option.value === String(value))) {
+            element.add(new Option(durationText(Number(value)), String(value)));
+          }
+          element.value = String(value ?? '');
+        }
         else if (element instanceof HTMLInputElement) {
           if (element.type === 'checkbox') element.checked = !!value;
           else element.value = listText(value);
@@ -195,7 +211,7 @@ export function initRuntimeSettings(m: Management) {
     const values: Record<string, unknown> = {};
     for (const entry of Array.from(form.elements)) {
       if (entry instanceof HTMLSelectElement) {
-        values[entry.name] = entry.value;
+        values[entry.name] = 'number' in entry.dataset ? Number(entry.value) : entry.value;
         continue;
       }
       if (!(entry instanceof HTMLInputElement)) continue;

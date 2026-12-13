@@ -1,6 +1,8 @@
 interface PollerOptions {
   request: (signal: AbortSignal) => Promise<void>;
   onError: (error: unknown) => void;
+  /** Pause between successful requests in milliseconds. */
+  interval?: number;
   schedule?: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>;
   cancel?: (timer: ReturnType<typeof setTimeout>) => void;
 }
@@ -10,6 +12,7 @@ interface PollerOptions {
 export function createPoller(options: PollerOptions) {
   const schedule = options.schedule ?? setTimeout;
   const cancel = options.cancel ?? clearTimeout;
+  const interval = options.interval ?? 4000;
   let enabled = false;
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -22,7 +25,7 @@ export function createPoller(options: PollerOptions) {
     if (!enabled || request) return;
     const own = generation;
     const controller = request = new AbortController();
-    let delay = 4000;
+    let delay = interval;
     try {
       await options.request(controller.signal);
       if (controller.signal.aborted || own !== generation) return;
@@ -30,7 +33,7 @@ export function createPoller(options: PollerOptions) {
       lastError = '';
     } catch (error) {
       if (controller.signal.aborted || own !== generation) return;
-      delay = Math.min(30000, 4000 * 2 ** Math.min(++failures, 3));
+      delay = Math.max(interval, Math.min(30000, 4000 * 2 ** Math.min(++failures, 3)));
       const message = error instanceof Error ? error.message : String(error);
       if (message !== lastError) {
         lastError = message;

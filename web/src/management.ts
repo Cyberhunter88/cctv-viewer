@@ -26,9 +26,9 @@ const adminPage = `
 </section>`;
 
 const tabs = {
-  users: {title: 'Benutzer', form: 'user-form'},
-  oidc: {title: 'Anmeldung / OIDC', form: 'oidc-form'},
-  operation: {title: 'Betrieb', form: 'operation-form'},
+  users: {title: 'Benutzer', forms: ['user-form', 'camera-group-form']},
+  oidc: {title: 'Anmeldung / OIDC', forms: ['oidc-form']},
+  operation: {title: 'Betrieb', forms: ['operation-form']},
 } as const;
 type Tab = keyof typeof tabs;
 
@@ -37,7 +37,7 @@ export function initManagement(c: ManagementContext) {
   root.innerHTML = adminPage + accountPage + auditPage + sessionsPage;
   document.querySelector('.workspace')!.append(...Array.from(root.children));
 
-  const m = createManagement(c, ['user-form', 'oidc-form', 'operation-form', 'password-form']);
+  const m = createManagement(c, ['user-form', 'camera-group-form', 'oidc-form', 'operation-form', 'password-form']);
   const users = initUsers(m);
   const runtime = initRuntimeSettings(m);
   const metrics = initMetrics(c);
@@ -59,7 +59,7 @@ export function initManagement(c: ManagementContext) {
       element: $('management-dialog'),
       title: tabs[tab].title,
       admin: true,
-      leave: () => !m.isBusy() && m.guards[tabs[tab].form].leave(),
+      leave: () => !m.isBusy() && tabs[tab].forms.every(form => m.guards[form].leave()),
       enter: async () => {
         showTab(tab);
         await m.run('settings-error', async () => {
