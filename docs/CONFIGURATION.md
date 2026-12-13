@@ -11,12 +11,12 @@ Bearbeitung der `.env` für weitere Benutzer erforderlich.
 | Einstellungen → Mein Konto / Meine Sitzungen | Eigenes lokales Passwort ändern; eigene aktive Sitzungen einzeln oder gemeinsam beenden |
 | Verwaltung → Kameras | Eigene Seite je Kamera mit den Reitern Aufnahmen und Livebild; Aufnahmeordner, Dateizuordnung, Livequellen und Vorladen |
 | Verwaltung → Streamfreigabe | Globale RTSP-Freigabe, Home-Assistant-Zugangsdaten und kopierbare Server-URL |
-| Verwaltung → Benutzer | Lokale Konten anlegen, suchen, bearbeiten, sperren, entsperren und löschen; Passwörter setzen |
+| Verwaltung → Benutzer | Lokale Konten anlegen, suchen, bearbeiten, sperren, entsperren und löschen; Passwörter setzen; sichtbare Kameras je Konto und SSO-Gruppe |
 | Verwaltung → Alle Sitzungen | Aktive lokale und SSO-Sitzungen aller Konten anzeigen und einzeln beenden |
 | Verwaltung → Anmeldung / OIDC | Lokale Anmeldung, Issuer, Client-ID, Client-Secret, Gruppen-Claim sowie Gruppen-/Subject-Freigaben |
-| Verwaltung → Betrieb | Automatische Indexierung und Intervall, Cache, Umwandlungen, temporärer Videospeicher, Streamingprofile und Sitzungsdauer |
+| Verwaltung → Betrieb | Automatische Indexierung und Intervall, Cache, Umwandlungen, temporärer Videospeicher, Streamingprofile und „Angemeldet bleiben“ |
 
-Administratoren und Betrachter behalten die bisherigen Rechte. SSO-Konten,
+Ohne Kameraauswahl sehen Betrachter alle Kameras. SSO-Konten,
 Gruppenzugehörigkeiten und SSO-Passwörter werden beim Identity Provider verwaltet.
 Das Beenden einer Viewer-Sitzung beendet keine globale Sitzung beim Anbieter;
 eine erneute Anmeldung bleibt möglich. Geräte und IP-Adressen werden nicht erfasst.
@@ -48,7 +48,7 @@ zurückgesetzt werden. Ohne gesetzte Variable gilt dann der Programmstandard.
 | Optionale Variable | Entsprechung in der Verwaltung |
 | --- | --- |
 | `CTV_LOCAL_ADMIN` | Lokale Anmeldung aktiv |
-| `CTV_SESSION_MINUTES` | Sitzungsdauer für neue Anmeldungen |
+| `CTV_SESSION_MINUTES` | Gültigkeit einer Anmeldung ohne Nutzung, 15–129600 Minuten (Vorgabe 43200 = 30 Tage); spätestens nach 90 Tagen ist eine neue Anmeldung nötig |
 | `CTV_OIDC_ISSUER`, `CTV_OIDC_CLIENT_ID`, `CTV_OIDC_CLIENT_SECRET` | OIDC-Anbieter und Client |
 | `CTV_OIDC_GROUP_CLAIM` | Gruppen-Claim |
 | `CTV_OIDC_ALLOWED_GROUPS`, `CTV_OIDC_ADMIN_GROUPS` | Exakte Gruppenfreigaben und Administratorgruppen |
@@ -146,3 +146,13 @@ erforderlich; die verschlüsselten Konfigurationen sind dort nicht lesbar.
 - **Hardware-Encoding:** „Video-Encoder“ unter „Betrieb“ wählt Software (Vorgabe), VAAPI oder Intel Quick Sync für die reduzierte Wiedergabe. Voraussetzung sind ein in den Container durchgereichtes Gerät (`devices: ["/dev/dri:/dev/dri"]`), Zugriff des Containerbenutzers auf dessen Gruppe und ein FFmpeg mit passendem Treiber; das mitgelieferte Image enthält keine zusätzlichen Treiberpakete. Ab 0.19.0 dekodiert und skaliert die gewählte Hardware das Video ebenfalls, sodass auch eine Umwandlung in voller Auflösung (etwa H.265 im Chrome unter Linux) die CPU kaum belastet; auf einer Intel-GPU sank die CPU-Zeit für 1440p-H.265 auf etwa ein Zwanzigstel. Kann die GPU einen Codec nicht dekodieren, dekodiert für zehn Minuten die Software diesen Codec, der Hardware-Encoder bleibt aktiv. Schlägt auch das fehl, übernimmt für zehn Minuten der Software-Encoder; der Zähler `encoderFallbacks` in den Metriken zeigt das an. Mit `CTV_TEST_VAAPI=/dev/dri/renderD128` laufen die Go-Tests auch gegen eine echte VAAPI-GPU.
 - **Zweiter Faktor:** Lokale Konten richten unter „Mein Konto“ einen zeitbasierten Einmalcode (TOTP, 6 Stellen, 30 Sekunden) ein. Geht die Authenticator-App verloren, setzt ein Administrator den Faktor in der Benutzerverwaltung zurück; ist kein Administrator mehr anmeldbar, legt `cctv admin --recover` ein neues Administratorkonto an. Die Datenbank wechselt dabei auf Schema 7; ältere Programmversionen starten mit dieser Datenbank nicht mehr.
 - **Speicherbelegung:** `GET /api/admin/storage` (nur Administratoren) liefert Anzahl und Größe der indexierten Aufnahmen je Kamera sowie die letzten 30 Tage.
+
+## Anmeldung, Kamerarechte und Warnungen (ab 0.22.1)
+
+- **Angemeldet bleiben:** Die Dauer zählt ab der letzten Nutzung. Beim Umstieg wird ein gespeicherter alter Vorgabewert von 480 Minuten einmalig entfernt, damit die neue Vorgabe gilt; andere gespeicherte Werte und `CTV_SESSION_MINUTES` bleiben. Wer weiterhin acht Stunden möchte, wählt sie danach unter „Betrieb“.
+- **SSO nach Neustart:** SSO-Sitzungen bleiben gültig, solange die OIDC-Einstellungen unverändert sind. Entzogene Gruppen oder gesperrte Konten beim Identity Provider wirken erst bei der nächsten Anmeldung; vorhandene Sitzungen unter „Alle Sitzungen“ beenden.
+- **Kamerarechte:** `POST /api/admin/users` nimmt optional `restricted` und `cameras` an; fehlende Felder lassen die Auswahl unverändert. `GET` und `PUT /api/admin/camera-groups` lesen und ersetzen die Regeln für SSO-Gruppen. Wird die letzte ausgewählte Kamera gelöscht, sieht das Konto keine Kamera. Die Konfigurationssicherung enthält die Kamerarechte nicht.
+- **Ausfallwarnung:** Kameras melden `alert` mit `offline` oder `stale`. `alertHours` legt die Stunden ohne Aufnahme fest (0–720, 0 = keine Warnung). Es werden keine Nachrichten verschickt.
+- **Kalender:** `GET /api/recording-days?month=JJJJ-MM` liefert je Tag `recorded`, `empty` oder `unknown` und startet keinen Scan.
+- **Speicherprognose:** `GET /api/admin/storage` nennt zusätzlich freien Platz und mittleren Tageszuwachs je Dateisystem. Daraus schätzt die Kameraverwaltung, wie lange der Platz ohne Löschen alter Aufnahmen reicht. Mit zu wenigen Tagen im Index entfällt die Schätzung.
+- **Datenbank:** Die Datenbank wechselt auf Schema 8; vorher entsteht `/data/viewer-before-v8.db`. Ältere Programmversionen starten mit der neuen Datenbank nicht. Für den Rückweg den Viewer anhalten, `viewer.db` samt `viewer.db-wal` und `viewer.db-shm` beiseitelegen und die Sicherung als `viewer.db` verwenden. Änderungen seit dem Umstieg fehlen dann.
