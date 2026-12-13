@@ -1,11 +1,11 @@
-import {confirmAction} from './confirm-dialog';
 export interface CameraEditorCamera {
  id:string;name:string;folder:string;pattern:string;timezone:string;offset:number;
  format?:string;indexingMode?:string;directoryPattern?:string;viewMode?:string;
  wideMarker?:string;zoomMarker?:string;zoomOffset?:number;supportsZoom?:boolean;
 }
 
-export function initCameraEditor(form:HTMLFormElement,dialog:HTMLElement,onSaved:()=>void,saving:()=>boolean){
+/** Form state of the camera page: filling, comparing and resetting the fields. */
+export function initCameraEditor(form:HTMLFormElement){
  const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
  let baseline='';
  function cameraFormatChanged(){
@@ -23,21 +23,12 @@ export function initCameraEditor(form:HTMLFormElement,dialog:HTMLElement,onSaved
  const cameraDirty=()=>snapshot()!==baseline;
  // Page changes still ask synchronously with the native dialog because the router needs an immediate answer.
  const discardCamera=()=>!cameraDirty()||confirm('Ungespeicherte Kameraänderungen verwerfen?');
- // Buttons inside the page ask in the themed dialog.
- const confirmDiscard=async()=>!cameraDirty()||confirmAction({title:'Änderungen verwerfen',message:'Die ungespeicherten Änderungen an dieser Kamera gehen verloren.',confirm:'Verwerfen',danger:true});
- function markCameraSaved(){baseline=snapshot();form.dataset.dirty='false';onSaved()}
+ function markCameraSaved(){baseline=snapshot();form.dataset.dirty='false'}
  function resetCamera(){
   form.reset();(form.elements.namedItem('id') as HTMLInputElement).value='';
-  $('preview-result').hidden=true;$('camera-error').textContent='';$('folder-browser').hidden=true;
-  $('camera-editor-title').textContent='Neue Kamera';$<HTMLDetailsElement>('camera-advanced').open=false;
+  $('camera-error').textContent='';
+  $<HTMLDetailsElement>('camera-advanced').open=false;
   cameraFormatChanged();markCameraSaved();
- }
- function showCameraEditor(){
-  form.dispatchEvent(new Event('cameraeditorchange'));
-  dialog.classList.add('camera-editing');
-  dialog.scrollTop=0;
-  $('camera-editor-title').focus({preventScroll:true});
-  if(matchMedia('(max-width:899px)').matches)$('camera-editor-title').closest('.camera-settings-editor')?.scrollIntoView({block:'start'})
  }
  function editCamera(camera:CameraEditorCamera){
   form.reset();
@@ -46,22 +37,14 @@ export function initCameraEditor(form:HTMLFormElement,dialog:HTMLElement,onSaved
    if(input instanceof HTMLInputElement){if(input.type==='checkbox')input.checked=value==='true'||value===true;else input.value=String(value)}
    else if(input instanceof HTMLSelectElement)input.value=String(value);
   }
-  $('preview-result').hidden=true;$('camera-error').textContent='';$('folder-browser').hidden=true;
-  $('camera-editor-title').textContent=camera.name+' bearbeiten';
+  $('camera-error').textContent='';
   $<HTMLDetailsElement>('camera-advanced').open=!!(camera.offset||camera.format&&camera.format!=='automatic'||camera.timezone!=='Europe/Berlin');
   cameraFormatChanged();markCameraSaved();
- }
- async function leaveCameraEditor(){
-  if(saving()||!await confirmDiscard())return;
-  resetCamera();
-  dialog.classList.remove('camera-editing');
-  form.dispatchEvent(new Event('cameraeditorclosed'));
-  $('new-camera').focus()
  }
  form.addEventListener('input',()=>form.dataset.dirty=String(cameraDirty()));
  form.addEventListener('change',()=>form.dataset.dirty=String(cameraDirty()));
  $<HTMLSelectElement>('camera-format').addEventListener('change',cameraFormatChanged);
  $<HTMLSelectElement>('indexing-mode').onchange=cameraFormatChanged;
  $<HTMLSelectElement>('view-mode').onchange=cameraFormatChanged;
- return {cameraFormatChanged,cameraInput,cameraDirty,discardCamera,confirmDiscard,markCameraSaved,resetCamera,showCameraEditor,editCamera,leaveCameraEditor};
+ return {cameraInput,cameraDirty,discardCamera,markCameraSaved,resetCamera,editCamera};
 }

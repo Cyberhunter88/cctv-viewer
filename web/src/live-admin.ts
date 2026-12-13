@@ -1,5 +1,5 @@
 import {confirmAction} from './confirm-dialog';
-import {registerPage,navigate,formGuard,currentPage} from './navigation';
+import {registerPage,goBack,formGuard,currentPage} from './navigation';
 import {liveKeys,importLiveURL} from './live-source';
 type Camera={id:string;name:string;viewMode?:string};
 type Sources=Record<string,string>;
@@ -14,13 +14,13 @@ export function initLiveAdmin(c:Context){
  const names={fast:'Weitwinkel · Schnell',high:'Weitwinkel · Hohe Qualität',zoomFast:'Zoom · Schnell',zoomHigh:'Zoom · Hohe Qualität'};
  root.innerHTML=`<p id="live-admin-empty" class="setting-help">Zuerst eine Kamera speichern, um Livequellen einzurichten.</p>
  <form id="live-camera-form" hidden><fieldset><legend>Kamerazugang</legend><label class="checkbox"><input id="live-enabled" type="checkbox"> Liveansicht aktivieren</label><div class="form-row"><label>Benutzername<input id="live-username" maxlength="256" autocomplete="off"></label><label>Neues Kamerapasswort<input id="live-password" type="password" maxlength="1024" autocomplete="new-password"><small id="live-password-state"></small></label></div><details><summary>Passwort verwalten</summary><label class="checkbox"><input id="live-clear-password" type="checkbox"> Gespeichertes Kamerapasswort entfernen</label></details><p class="setting-help">Die Zugangsdaten gelten für alle Quellen dieser Kamera. RTSP und HTTPS-FLV werden unterstützt. Für FLV H.264 verwenden.</p></fieldset>
- <div class="live-source-list">${liveKeys.map(key=>`<fieldset class="live-source-card" data-source="${key}"><legend>${names[key]}</legend><label>Streamadresse${key==='fast'?'':' (optional)'}<input id="live-${key}" type="url" maxlength="2048" autocomplete="off" placeholder="rtsp://kamera.example.org/sub oder https://kamera.example.org/flv?…"></label><p id="live-type-${key}" class="setting-help"></p><div class="form-row"><label>Verbindung bereithalten<select id="live-preload-${key}"><option value="off">Bei Bedarf</option><option value="idle">60 Sekunden Nachlauf</option><option value="always">Dauerhaft bereit</option></select></label><p id="live-status-${key}" class="source-state" role="status">Nicht verbunden</p></div><details><summary>Erweitert</summary><label class="checkbox"><input id="live-tls-${key}" type="checkbox"> Zertifikatsprüfung für diese HTTPS-Quelle überspringen</label><small>Nur für Kameras mit selbstsigniertem Zertifikat aktivieren. Die Identität der Kamera wird dann nicht geprüft.</small></details></fieldset>`).join('')}</div>
- <p class="setting-help">Nachlauf hält eine genutzte Quelle kurz bereit. Dauerhaft bereit verbindet sie auch ohne Zuschauer und benötigt laufend Bandbreite. Es werden keine Liveaufnahmen gespeichert.</p><label class="checkbox"><input id="live-shared" type="checkbox"> Diese Kamera für Home Assistant freigeben</label>
- <div class="dialog-actions settings-actions"><button id="live-test" class="button secondary" type="button">Verbindung testen</button><button id="live-discard" class="button secondary" type="button">Änderungen verwerfen</button><button class="button primary" type="submit">Liveeinstellungen speichern</button></div><pre id="live-test-result" hidden></pre><details class="danger-zone"><summary>Livekonfiguration entfernen</summary><p>Entfernt die Livequellen und die gespeicherten Kamerazugangsdaten.</p><button id="live-remove" class="button secondary" type="button">Livekonfiguration entfernen</button></details></form><p id="live-admin-error" class="error" role="alert"></p><button id="live-load-retry" class="button secondary" type="button" hidden>Erneut laden</button>`;
+ <div class="live-source-list">${liveKeys.map(key=>`<details class="live-source-card" data-source="${key}"${key==='fast'?' open':''}><summary><span>${names[key]}</span><span id="live-type-${key}" class="source-state"></span></summary><div role="group" aria-label="${names[key]}"><label>Streamadresse${key==='fast'?'':' (optional)'}<input id="live-${key}" type="url" maxlength="2048" autocomplete="off" placeholder="rtsp://kamera.example.org/sub oder https://kamera.example.org/flv?…"></label><p id="live-status-${key}" class="source-state" role="status">Nicht verbunden</p><details><summary>Erweitert</summary><label>Verbindung bereithalten<select id="live-preload-${key}" aria-describedby="live-preload-help"><option value="off">Bei Bedarf</option><option value="idle">60 Sekunden Nachlauf</option><option value="always">Dauerhaft bereit</option></select></label><label class="checkbox"><input id="live-tls-${key}" type="checkbox"> Zertifikatsprüfung für diese HTTPS-Quelle überspringen</label><small>Nur für Kameras mit selbstsigniertem Zertifikat aktivieren. Die Identität der Kamera wird dann nicht geprüft.</small></details></div></details>`).join('')}</div>
+ <p id="live-preload-help" class="setting-help">Nachlauf hält eine genutzte Quelle kurz bereit. Dauerhaft bereit verbindet sie auch ohne Zuschauer und benötigt laufend Bandbreite. Es werden keine Liveaufnahmen gespeichert.</p><label class="checkbox"><input id="live-shared" type="checkbox"> Diese Kamera für Home Assistant freigeben</label>
+ <div class="dialog-actions settings-actions"><button id="live-test" class="button secondary" type="button">Verbindung testen</button><button id="live-discard" class="button secondary" type="button">Änderungen verwerfen</button><button class="button primary" type="submit">Liveeinstellungen speichern</button></div><ul id="live-test-result" class="live-test-result" role="status" hidden></ul><details class="danger-zone"><summary>Livekonfiguration entfernen</summary><p>Entfernt die Livequellen und die gespeicherten Kamerazugangsdaten.</p><button id="live-remove" class="button secondary" type="button">Livekonfiguration entfernen</button></details></form><p id="live-admin-error" class="error" role="alert"></p><button id="live-load-retry" class="button secondary" type="button" hidden>Erneut laden</button>`;
  const shareRoot=document.createElement('section');
  shareRoot.className='content-page settings-page';
  shareRoot.id='live-share-page';
- shareRoot.innerHTML=`<div class="dialog-heading"><div><h2>Streamfreigabe</h2><p class="muted">Kamerabilder im Heimnetz für Home Assistant bereitstellen.</p></div><button id="live-share-back" class="button secondary" type="button">← Kameras</button></div><form id="live-share-form" class="settings-form"><fieldset><legend>Home Assistant</legend><p>In der Integration „Generic Camera“ RTSP über TCP auswählen.</p><label class="checkbox"><input id="live-share-enabled" type="checkbox"> RTSP-Freigabe im Heimnetz aktivieren</label><details><summary>Zugangsdaten erneuern</summary><label class="checkbox"><input id="live-share-reset" type="checkbox"> Neue Zugangsdaten erzeugen und bestehende ersetzen</label></details><label>Server-URL für Home Assistant<input id="live-share-server-url" type="url" maxlength="255" autocomplete="url" placeholder="rtsp://192.168.1.10:8554"></label><p class="setting-help">Erzeugt kopierbare Streamadressen. Der Heimnetz-Port wird separat über die Installation freigegeben; diese Eingabe ändert ihn nicht.</p><p id="live-share-status" class="muted" role="status"></p><div id="live-share-secret" hidden><strong>Neues Passwort – jetzt sicher übernehmen:</strong><code id="live-share-password"></code></div></fieldset><fieldset><legend>Streamadressen</legend><label>Kamera<select id="live-admin-camera"></select></label><p class="setting-help">Benutzername und Passwort separat in Home Assistant eintragen.</p><div id="live-share-urls"></div></fieldset><div class="dialog-actions settings-actions"><button id="live-share-discard" type="button" class="button secondary">Änderungen verwerfen</button><button class="button primary" type="submit">Freigabe speichern</button></div><p id="live-share-error" class="error" role="alert"></p></form>`;
+ shareRoot.innerHTML=`<div class="dialog-heading"><div><h2>Streamfreigabe</h2><p class="muted">Kamerabilder im Heimnetz für Home Assistant bereitstellen.</p></div><button id="live-share-back" class="button secondary" type="button" aria-label="Zurück"></button></div><form id="live-share-form" class="settings-form"><fieldset><legend>Home Assistant</legend><p>In der Integration „Generic Camera“ RTSP über TCP auswählen.</p><label class="checkbox"><input id="live-share-enabled" type="checkbox"> RTSP-Freigabe im Heimnetz aktivieren</label><details><summary>Zugangsdaten erneuern</summary><label class="checkbox"><input id="live-share-reset" type="checkbox"> Neue Zugangsdaten erzeugen und bestehende ersetzen</label></details><label>Server-URL für Home Assistant<input id="live-share-server-url" type="url" maxlength="255" autocomplete="url" placeholder="rtsp://192.168.1.10:8554"></label><p class="setting-help">Erzeugt kopierbare Streamadressen. Der Heimnetz-Port wird separat über die Installation freigegeben; diese Eingabe ändert ihn nicht.</p><p id="live-share-status" class="muted" role="status"></p><div id="live-share-secret" hidden><strong>Neues Passwort – jetzt sicher übernehmen:</strong><code id="live-share-password"></code></div></fieldset><fieldset><legend>Streamadressen</legend><label>Kamera<select id="live-admin-camera"></select></label><p class="setting-help">Benutzername und Passwort separat in Home Assistant eintragen.</p><div id="live-share-urls"></div></fieldset><div class="dialog-actions settings-actions"><button id="live-share-discard" type="button" class="button secondary">Änderungen verwerfen</button><button class="button primary" type="submit">Freigabe speichern</button></div><p id="live-share-error" class="error" role="alert"></p></form>`;
  document.querySelector('.workspace')!.append(root,shareRoot);
  const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
  const input=(id:string)=>$<HTMLInputElement>(id);
@@ -31,10 +31,20 @@ export function initLiveAdmin(c:Context){
  function types(){
   for(const key of liveKeys){
    const value=input('live-'+key).value;
-   $('live-type-'+key).textContent=value.startsWith('https:')?'HTTPS · FLV':value?'RTSP · Livequelle':'Keine Quelle eingerichtet';
+   $('live-type-'+key).textContent=value.startsWith('https:')?'HTTPS · FLV':value?'RTSP':'Nicht eingerichtet';
    input('live-tls-'+key).disabled=busy||!value.startsWith('https:')
   }
  }
+ /** Configured sources and unusual settings are open, everything else stays folded away. */
+ function unfold(){
+  for(const key of liveKeys){
+   const card=root.querySelector<HTMLDetailsElement>(`[data-source="${key}"]`)!;
+   card.open=key==='fast'||!!input('live-'+key).value;
+   card.querySelector<HTMLDetailsElement>('details')!.open=input('live-tls-'+key).checked||$<HTMLSelectElement>('live-preload-'+key).value==='always'
+  }
+ }
+ // The browser cannot point at an invalid address inside a closed section.
+ form.addEventListener('invalid',event=>{(event.target as HTMLElement).closest<HTMLDetailsElement>('.live-source-card')?.setAttribute('open','')},true);
  function importURL(key:string){
   const field=input('live-'+key);if(!field.value)return;
   try{
@@ -98,6 +108,7 @@ export function initLiveAdmin(c:Context){
    }
    $('live-password-state').textContent=config.hasPassword?'Passwort gespeichert. Leer lassen, um es beizubehalten.':'Noch kein Passwort gespeichert.';
    types();
+   unfold();
    guard.clean();
    form.hidden=false;
    loaded=true;
@@ -127,7 +138,16 @@ export function initLiveAdmin(c:Context){
  $('live-test').onclick=()=>void action(async()=>{
   const result=await c.api<Record<string,{ok:boolean;message?:string;codecs?:{streams:{codec_type:string;codec_name:string;width?:number;height?:number}[]}}>>('/api/cameras/'+encodeURIComponent(current)+'/live/test',{method:'POST',body:JSON.stringify(payload())});
   $('live-test-result').hidden=false;
-  $('live-test-result').textContent=Object.entries(result).map(([key,value])=>key+': '+(value.ok?value.codecs?.streams.map(stream=>stream.codec_type+' '+stream.codec_name+(stream.width?' '+stream.width+'×'+stream.height:'')).join(', '):value.message)).join('\n')||'Keine Quellen eingetragen.';
+  const codec=(stream:{codec_type:string;codec_name:string;width?:number;height?:number})=>`${stream.codec_type==='audio'?'Ton':'Bild'} ${stream.codec_name.toUpperCase()}${stream.width?` ${stream.width}×${stream.height}`:''}`;
+  const rows=Object.entries(result).map(([key,value])=>{
+   const row=document.createElement('li'),name=document.createElement('strong');
+   row.className=value.ok?'is-ok':'is-bad';
+   name.textContent=names[key as keyof typeof names]||key;
+   row.append(name,' '+(value.ok?['Verbunden',...(value.codecs?.streams||[]).map(codec)].join(' · '):value.message||'Verbindung fehlgeschlagen'));
+   return row
+  });
+  if(!rows.length){const row=document.createElement('li');row.textContent='Noch keine Streamadresse eingetragen.';rows.push(row)}
+  $('live-test-result').replaceChildren(...rows);
  });
  $('live-remove').onclick=async()=>{
   if(!await confirmAction({title:'Livekonfiguration entfernen',message:'Die Livequellen und die gespeicherten Kamerazugangsdaten dieser Kamera werden entfernt.',confirm:'Livekonfiguration entfernen',danger:true}))return;
@@ -179,7 +199,7 @@ export function initLiveAdmin(c:Context){
   }catch(error){$('live-share-error').textContent=(error as Error).message}
  }
  input('live-share-server-url').addEventListener('input',renderShareURLs);
- $('live-share-back').onclick=()=>navigate('admin/cameras');
+ $('live-share-back').onclick=goBack;
  picker.onchange=()=>void urls();
  shareForm.onsubmit=event=>{
   event.preventDefault();
@@ -213,7 +233,5 @@ export function initLiveAdmin(c:Context){
  },hide(){
   root.hidden=true;
   clearTimeout(timer)
- },open(id?:string){
-  document.dispatchEvent(new CustomEvent('cameraliveopen',{detail:id}))
- }};
+ },dirty:()=>form.dataset.dirty==='true',busy:()=>busy,clean:()=>guard.clean()};
 }

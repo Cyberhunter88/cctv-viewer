@@ -59,25 +59,19 @@ for(const role of ['admin','viewer'])test(`${role} responsive shell and settings
   await page.setViewportSize({width,height:1000});await open(page);await (await preferenceControl(page,'theme')).selectOption(theme);await save(page);await open(page);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const box=await page.locator('#preferences-dialog').boundingBox();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width);
-  await page.screenshot({path:info.outputPath(`${theme}-${width}-settings.png`)});await page.locator('#preferences-close').click();
+  await page.screenshot({path:info.outputPath(`${theme}-${width}-settings.png`)});await openPage(page,'recordings');
   await page.locator('#account-menu summary').click();await expect(page.locator('#password-button')).toBeVisible();await page.locator('#password-button').click();await expect(page.locator('#account-info')).toContainText(role==='viewer'?'Identity Provider':'Lokales Konto');if(role==='viewer')await expect(page.locator('#password-form')).toBeHidden();await page.locator('#password-close').click();
  }
  expect(errors).toEqual([]);
 });
 
-test('original migration, collapsible rail, account placement and laptop controls',async({page},info)=>{
+test('original migration, account placement and laptop controls',async({page},info)=>{
  await login(page);const session=await legacyAccount(page);
  await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({quality:'fast',density:'comfortable'})),session.preferenceKey);
  await page.reload();await expect(page.locator('#quality')).toHaveValue('native');
  await page.locator('#quality').selectOption('balanced');await page.reload();await expect(page.locator('#quality')).toHaveValue('balanced');
  await page.locator('#quality').selectOption('native');
  await page.setViewportSize({width:1366,height:768});
- const brand=await page.locator('.rail-logo').boundingBox(),collapse=await page.locator('#rail-toggle').boundingBox();expect(Math.abs(brand!.y+brand!.height/2-collapse!.y-collapse!.height/2)).toBeLessThan(1);
- const toggle=page.locator('#rail-toggle');await expect(toggle).toHaveAttribute('aria-expanded','true');
- await toggle.click();await expect(toggle).toHaveAttribute('aria-expanded','false');
- await expect(page.locator('.workspace')).toHaveCSS('margin-left','72px');
- await page.reload();await expect(toggle).toHaveAttribute('aria-expanded','false');
- await toggle.focus();await page.keyboard.press('Enter');await expect(toggle).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('.page-heading #account-menu')).toHaveCount(0);
  const account=page.locator('#account-menu');await expect(page.locator('.rail-bottom #account-menu')).toHaveCount(1);
  await account.locator('summary').click();await expect(page.locator('#logout')).toBeVisible();
@@ -242,7 +236,7 @@ test('settings page actions remain reachable in short windows',async({page},info
   await page.setViewportSize({width,height:500});await open(page);await (await preferenceControl(page,'theme')).selectOption(theme);await save(page);await openPage(page,'settings/playback');
   await page.locator('#preferences-reset').scrollIntoViewIfNeeded();await expect(page.locator('#preferences-reset')).toBeInViewport();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(page.locator('#diagnostics-open')).toHaveCount(0);
-  await page.screenshot({path:info.outputPath(`settings-${theme}-${width}.png`)});await page.locator('#preferences-close').click();
+  await page.screenshot({path:info.outputPath(`settings-${theme}-${width}.png`)});await openPage(page,'recordings');
  }
 });
 

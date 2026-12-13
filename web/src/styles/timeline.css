@@ -1,16 +1,15 @@
 @layer pages {
  /* ---------- Timeline */
  .timeline-section { margin-top:var(--space-4); overflow:clip; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-l); scroll-margin-top:var(--space-4); }
- .playback-toolbar { position:static; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2) var(--space-5); padding:var(--space-2) var(--space-3); }
- :root[data-density=compact] .playback-toolbar { padding:var(--space-2) var(--space-3); }
+ .playback-toolbar { position:static; display:flex; align-items:center; justify-content:flex-end; padding:var(--space-2) var(--space-3); }
  .transport,.timeline-tools { display:flex; align-items:center; gap:var(--space-2); }
+ /* Playback stays in reach, directly above the navigation. It reaches one pixel below it, so
+    fractional pixels never leave a gap. */
+ .transport { position:fixed; inset:auto 0 calc(var(--bottom-nav) - 1px) var(--side-nav,0px); z-index:19; min-height:61px; padding:6px max(var(--shell-space),env(safe-area-inset-right)) 7px max(var(--shell-space),env(safe-area-inset-left)); background:var(--panel); border-top:1px solid var(--line); }
  .play-button { flex:none; display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border:0; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-size:16px; }
  .play-button:hover { background:var(--accent-hover); }
- .transport select { min-width:64px; font-variant-numeric:tabular-nums; }
- /* Wider screens seek with the arrow keys and the larger timeline. */
- .transport .phone-seek { display:none; }
- .transport-divider { width:1px; height:28px; margin-inline:var(--space-2); background:var(--line); }
- .transport strong { font-family:var(--mono); font-size:20px; font-weight:550; font-variant-numeric:tabular-nums; letter-spacing:.01em; }
+ .transport select { min-width:64px; border-color:var(--line); font-variant-numeric:tabular-nums; }
+ .transport strong { margin-left:var(--space-2); font-family:var(--mono); font-size:18px; font-weight:550; font-variant-numeric:tabular-nums; }
  .timezone { color:var(--muted); font-size:12px; }
  .timeline-tools { flex-wrap:wrap; color:var(--muted); font-size:13px; }
  #shortcut-help-button span { font-size:15px; font-weight:700; }
@@ -21,8 +20,8 @@
  #timeline-resize:hover::after { background:var(--accent); }
  #timeline-resize:focus-visible { outline-offset:-2px; }
  #timeline-resize:focus-visible::after { background:var(--accent); }
- #overview { width:100%; height:34px; cursor:crosshair; touch-action:pan-y; border-block:1px solid var(--line); }
- #overview:focus-visible { outline-offset:-2px; }
+ /* The day overview is the scrubber of the playback bar. */
+ #overview { flex:1 1 0; width:0; min-width:0; height:34px; margin-inline:var(--space-3); cursor:pointer; touch-action:pan-y; }
  .timeline-viewport { position:relative; overflow:auto; min-height:100px; max-height:650px; }
  #timeline { width:100%; cursor:crosshair; touch-action:pan-y; }
  /* Outlines paint above the canvas content, unlike an inset shadow. */
@@ -46,36 +45,41 @@
  .scan-camera-status { padding:var(--space-2) 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
  #scan-queue { color:var(--muted); overflow-wrap:anywhere; }
  #warnings { margin-top:var(--space-4); }
- @media (max-width:1000px) {
-  .playback-toolbar { gap:var(--space-2) var(--space-3); }
-  .timeline-tools { flex:1; justify-content:flex-end; }
+ /* Wide enough for the number of recordings beside the timeline tools. */
+ @media (min-width:701px) {
+  .timeline-section { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .timeline-section > * { grid-column:1/-1; }
+  .timeline-section > .playback-toolbar { grid-area:1/2; }
+  .timeline-section > .timeline-bottom { grid-area:1/1; border:0; }
+ }
+ @media (max-width:1000px) { .timezone,.timeline-help-pointer { display:none; } }
+ /* Upright tablets and phones: the overview takes a line of its own above the buttons. */
+ @media (max-width:700px),(max-width:1000px) and (min-height:501px) {
+  .transport { flex-wrap:wrap; align-content:flex-end; gap:2px; }
+  #overview { order:-1; flex:0 0 100%; margin:0; }
+  .transport strong { margin-inline:auto var(--space-2); }
  }
  @media (max-width:700px) {
-  /* Playback stays within reach of the thumb, directly above the navigation. It reaches one
-     pixel below it, so fractional pixels never leave a gap. */
-  .transport { position:fixed; inset:auto 0 calc(var(--bottom-nav) - 1px); z-index:19; justify-content:space-between; gap:2px; min-height:61px; padding:6px max(var(--space-3),env(safe-area-inset-right)) 7px max(var(--space-3),env(safe-area-inset-left)); background:var(--panel); border-top:1px solid var(--line); }
-  .transport strong { margin-left:auto; font-size:clamp(15px,4.8vw,18px); }
-  .transport .phone-seek { display:inline-flex; }
-  .timeline-tools select { width:72px; margin-right:auto; padding:6px; font-size:16px; }
-  #zoom-label { min-width:52px; white-space:nowrap; }
+  .transport { justify-content:space-between; }
+  .transport strong { margin-right:0; font-size:clamp(15px,4.4vw,18px); }
+  .timeline-section { margin-top:var(--space-3); }
+  .timeline-tools { flex:1; flex-wrap:nowrap; justify-content:flex-end; gap:var(--space-1); }
+  .timeline-tools select { width:72px; margin-right:auto; padding:6px; border-color:var(--line); font-size:16px; }
   .timeline-tools .text-button { padding-inline:6px; white-space:nowrap; }
+  #zoom-label { min-width:52px; white-space:nowrap; }
   #shortcut-help-button { display:none; }
-  .transport :is(.timezone,.transport-divider) { display:none; }
-  .timeline-tools { flex-wrap:nowrap; flex-basis:100%; width:100%; justify-content:flex-end; gap:var(--space-1); }
-  .timeline-bottom { justify-content:space-between; padding:6px var(--space-3); }
-  .timeline-help-pointer { display:none; }
-  .timeline-bottom > .timeline-help-touch { display:block; }
+  .timeline-bottom { justify-content:space-between; }
   #latest-recording { padding-inline:0; }
  }
  @media (max-width:359px) {
-  .transport { gap:0; padding-inline:var(--space-1) var(--space-2); }
+  .transport { gap:2px 0; padding-inline:var(--space-1) var(--space-2); }
   #zoom-label { display:none; }
  }
- @media (pointer:coarse) {
+ @media (pointer:coarse) and (min-width:1001px),(max-width:700px) {
   .timeline-help-pointer { display:none; }
   .timeline-bottom > .timeline-help-touch { display:block; }
  }
- @media (pointer:coarse) and (min-width:701px) {
+ @media (pointer:coarse) and (min-width:1001px) {
   .timeline-bottom > .timeline-help-touch { margin-left:auto; }
  }
 }

@@ -5,10 +5,12 @@
  .primary:hover,.button.primary:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
  .secondary,.button.secondary { background:var(--panel); color:var(--text); border-color:var(--control-line); }
  .secondary:hover,.button.secondary:hover { background:var(--surface); }
+ .button.danger { background:var(--panel); }
  .button.danger,.danger-zone .button.secondary { color:var(--error); border-color:var(--danger-line); }
  .button.danger:hover,.danger-zone .button.secondary:hover { background:var(--danger-bg); }
  .text-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border:0; border-radius:var(--radius-s); background:transparent; color:var(--accent); font-size:13px; font-weight:600; }
  .text-button:hover { background:var(--surface); }
+ .text-button[aria-pressed=true] { background:var(--selected); }
  .icon-button { display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:var(--radius-s); background:transparent; color:var(--muted); font-size:18px; }
  .icon-button:hover { background:var(--surface); color:var(--text); }
  .icon-button svg { width:20px; height:20px; }

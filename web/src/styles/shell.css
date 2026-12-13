@@ -1,111 +1,50 @@
 @layer layout {
- /* Navigation rail */
- .rail { position:fixed; inset:0 auto 0 0; z-index:20; width:var(--nav-width); display:flex; flex-direction:column; gap:var(--space-5); padding:var(--space-4) var(--space-3); background:var(--panel); border-right:1px solid var(--line); }
- .rail-heading { display:flex; align-items:center; gap:var(--space-2); min-width:0; flex-shrink:0; }
- .rail-logo { display:flex; align-items:center; gap:10px; flex:1; min-width:0; min-height:44px; padding:0 var(--space-2); border-radius:var(--radius-s); color:var(--text); font-size:16px; font-weight:700; letter-spacing:-.01em; }
- .rail-logo svg { width:24px; height:24px; color:var(--accent); }
- .rail-logo > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
- .nav-brand-sub { color:var(--muted); font-weight:450; }
- .rail-collapse { flex:none; display:inline-flex; align-items:center; justify-content:center; width:44px; padding:0; border:1px solid transparent; border-radius:var(--radius-s); background:transparent; color:var(--muted); }
- .rail-collapse:hover { background:var(--surface); color:var(--text); }
- .rail nav { display:flex; flex:1 1 auto; flex-direction:column; gap:2px; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin-inline:-4px; padding-inline:4px; }
- .nav-section-label { padding:var(--space-3) var(--space-3) var(--space-1); color:var(--muted); font-size:12px; font-weight:650; letter-spacing:.02em; }
- .rail-item,.nav-group > summary { position:relative; display:flex; align-items:center; gap:var(--space-3); width:100%; min-height:44px; padding:10px var(--space-3); border-radius:var(--radius-s); color:var(--muted); font-size:14px; font-weight:500; }
- .rail-item:hover,.nav-group > summary:hover { background:var(--surface); color:var(--text); }
- .rail-item.active { background:var(--selected); color:var(--text); font-weight:650; }
- .rail-item.active::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:3px; background:var(--accent); }
- .rail-item.active .rail-symbol { color:var(--accent); }
- .rail-symbol { display:inline-flex; align-items:center; justify-content:center; flex:none; width:22px; }
- .rail-symbol svg { width:20px; height:20px; }
- .rail-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
- .nav-group { margin-top:var(--space-3); }
- /* Groups read as quiet section labels; their icons only matter in the collapsed rail. */
- .nav-group > summary { color:var(--muted); font-size:12px; font-weight:600; cursor:pointer; list-style:none; }
- .nav-group > summary::-webkit-details-marker { display:none; }
- .nav-group > summary .rail-symbol { opacity:.55; }
- .nav-group > summary::after { content:''; margin-left:auto; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg) translateY(-2px); opacity:.6; }
- .nav-group[open] > summary::after { transform:rotate(225deg) translate(-2px,0); }
- .nav-submenu { display:flex; flex-direction:column; gap:2px; margin:0; }
- .nav-submenu .rail-item { font-size:14px; }
- .rail-bottom { margin-top:auto; flex-shrink:0; display:flex; align-items:center; gap:var(--space-1); padding-top:var(--space-3); border-top:1px solid var(--line); }
- .rail-bottom .account-menu { flex:1; min-width:0; }
+ #app { min-height:100dvh; background:var(--background); }
+ html { scroll-padding-bottom:calc(var(--bottom-nav) + var(--bottom-transport)); }
 
- /* Collapsed rail (tablet and desktop only). An explicit choice uses .rail-collapsed;
-    without one (.rail-auto) the media query decides, so CSS never lags behind a resize. */
- @media (min-width:701px) {
-  :root.rail-collapsed .rail { padding-inline:10px; }
-  :root.rail-collapsed .rail-heading { flex-direction:column; gap:var(--space-2); }
-  :root.rail-collapsed .rail-logo { flex:none; justify-content:center; padding:0 10px; }
-  :root.rail-collapsed .rail-collapse svg { transform:rotate(180deg); }
-  :root.rail-collapsed :is(.rail-logo > span,.rail-label,.nav-section-label) { display:none; }
-  :root.rail-collapsed #user-name,:root.rail-collapsed .account-chevron { display:none; }
-  :root.rail-collapsed :is(.rail-item,.nav-group > summary) { justify-content:center; gap:0; padding:10px 4px; }
-  :root.rail-collapsed .nav-group > summary::after { display:none; }
-  :root.rail-collapsed .nav-group { margin-top:var(--space-1); }
-  :root.rail-collapsed .nav-group .nav-submenu { display:none; }
-  :root.rail-collapsed .rail-bottom { flex-direction:column; }
-  :root.rail-collapsed .rail-bottom .account-menu { width:100%; flex:none; }
-  :root.rail-collapsed .account-menu summary { justify-content:center; }
- }
- @media (min-width:701px) and (max-width:1100px) {
-  :root.rail-auto .rail { padding-inline:10px; }
-  :root.rail-auto .rail-heading { flex-direction:column; gap:var(--space-2); }
-  :root.rail-auto .rail-logo { flex:none; justify-content:center; padding:0 10px; }
-  :root.rail-auto .rail-collapse svg { transform:rotate(180deg); }
-  :root.rail-auto :is(.rail-logo > span,.rail-label,.nav-section-label) { display:none; }
-  :root.rail-auto #user-name,:root.rail-auto .account-chevron { display:none; }
-  :root.rail-auto :is(.rail-item,.nav-group > summary) { justify-content:center; gap:0; padding:10px 4px; }
-  :root.rail-auto .nav-group > summary::after { display:none; }
-  :root.rail-auto .nav-group { margin-top:var(--space-1); }
-  :root.rail-auto .nav-group .nav-submenu { display:none; }
-  :root.rail-auto .rail-bottom { flex-direction:column; }
-  :root.rail-auto .rail-bottom .account-menu { width:100%; flex:none; }
-  :root.rail-auto .account-menu summary { justify-content:center; }
- }
+ /* Account and logout sit at the right of the page title and scroll away with it. */
+ .rail { position:absolute; inset:0 0 auto auto; padding:calc(var(--space-2) + env(safe-area-inset-top)) max(var(--space-2),env(safe-area-inset-right)) 0 0; }
+ .rail-bottom { position:relative; z-index:21; display:flex; align-items:center; }
+ #user-name,.account-chevron { display:none; }
+
+ /* The four views stay in a bar at the bottom edge on every screen. */
+ .rail nav { position:fixed; inset:auto 0 0; z-index:20; display:flex; justify-content:center; gap:var(--space-2);
+  padding:var(--space-1) env(safe-area-inset-right) calc(var(--space-1) + env(safe-area-inset-bottom)) env(safe-area-inset-left); background:var(--panel); border-top:1px solid var(--line); }
+ .keyboard-open .rail nav { display:none; }
+ .rail-item { display:flex; align-items:center; justify-content:center; gap:var(--space-2); min-width:136px; min-height:44px; padding:0 var(--space-4); border-radius:22px; color:var(--muted); font-size:14px; font-weight:550; }
+ .rail-item:hover { background:var(--surface); color:var(--text); }
+ .rail-item.active { background:var(--selected); color:var(--accent); font-weight:650; }
+ .rail-item:focus-visible { outline-offset:-2px; }
+ .rail-symbol { display:inline-flex; align-items:center; justify-content:center; flex:none; }
+ .rail-symbol svg { width:20px; height:20px; }
+ .rail-label { min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
  /* Workspace */
- .workspace { margin-left:var(--nav-width); min-width:0; }
- #app { min-height:100dvh; background:var(--background); }
- #app main { display:block; max-width:1840px; margin:0 auto; padding:var(--space-5) var(--shell-space) calc(var(--space-7) + env(safe-area-inset-bottom)); }
- :root[data-density=compact] #app main { padding-top:var(--space-4); }
+ .workspace { min-width:0; padding-top:env(safe-area-inset-top); }
+ #app main { display:block; max-width:1840px; margin:0 auto; padding:var(--space-1) max(var(--shell-space),env(safe-area-inset-right)) calc(var(--space-5) + var(--bottom-nav) + var(--bottom-transport)) max(var(--shell-space),env(safe-area-inset-left)); }
 
  /* The page reaches behind the system bars (viewport-fit=cover). This strip keeps the clock
     readable while content scrolls below it. */
  body::before { content:''; position:fixed; inset:0 0 auto; z-index:25; height:env(safe-area-inset-top); background:var(--panel); pointer-events:none; }
- .rail { padding-top:calc(var(--space-4) + env(safe-area-inset-top)); padding-bottom:calc(var(--space-4) + env(safe-area-inset-bottom)); }
- .workspace { padding-top:env(safe-area-inset-top); }
 
- /* Phone: slim top bar with the account, the four views in a bar at the bottom edge. */
+ /* Narrow screens share the width between the views, with the name below the symbol. */
  @media (max-width:700px) {
-  html { scroll-padding-bottom:calc(var(--bottom-nav) + var(--bottom-transport)); }
-  .rail { position:static; width:auto; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:var(--space-2);
-   padding:calc(var(--space-1) + env(safe-area-inset-top)) max(var(--space-3),env(safe-area-inset-right)) var(--space-1) max(var(--space-3),env(safe-area-inset-left)); border-right:0; border-bottom:1px solid var(--line); }
-  .rail-heading { flex-direction:row; }
-  .rail-collapse { display:none; }
-  .rail-logo { padding:0; justify-content:flex-start; }
-  .rail-bottom { flex-direction:row; margin:0; padding:0; border:0; }
-  .rail-bottom .account-menu { width:auto; flex:none; }
-  #user-name,.account-chevron { display:none; }
-  .rail nav { position:fixed; inset:auto 0 0; z-index:20; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; margin:0; overflow:visible;
-   padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--panel); border-top:1px solid var(--line); }
-  .keyboard-open .rail nav { display:none; }
-  .rail nav .rail-item { flex-direction:column; justify-content:center; gap:2px; min-height:56px; margin:0; padding:var(--space-1) 0; border-radius:0; font-size:min(12px,3.6vw); line-height:1.3; }
-  .rail nav .rail-item.active { background:none; color:var(--accent); }
-  .rail nav .rail-item.active::before { display:none; }
-  .rail nav .rail-symbol { width:56px; height:28px; border-radius:14px; }
-  .rail nav .rail-item.active .rail-symbol { background:var(--selected); }
-  .rail nav .rail-label { max-width:100%; }
-  .rail nav .rail-item:focus-visible { outline-offset:-2px; }
-  .workspace { margin-left:0; padding-top:0; }
-  #app main { padding:var(--space-3) max(var(--space-3),env(safe-area-inset-right)) calc(var(--space-5) + var(--bottom-nav) + var(--bottom-transport)) max(var(--space-3),env(safe-area-inset-left)); }
+  .rail nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding-block:0 env(safe-area-inset-bottom); }
+  /* Narrow enough for a system font scale of 130 %. */
+  .rail-item { flex-direction:column; gap:2px; min-width:0; min-height:56px; padding:var(--space-1) 0; border-radius:0; font-size:min(12px,3.2vw); line-height:1.3; letter-spacing:-.02em; }
+  .rail-item:is(.active,:hover) { background:none; }
+  .rail-symbol { width:56px; height:28px; border-radius:14px; }
+  .rail-item.active .rail-symbol { background:var(--selected); }
  }
 
- /* Phone held sideways: only the icons, so all of them fit the low screen. */
+ /* Phone held sideways: only the icons, at the left edge, so the pictures keep the height. */
  @media (min-width:701px) and (max-width:1000px) and (max-height:500px) {
-  :root.rail-collapsed .rail { gap:var(--space-1); padding:calc(var(--space-2) + env(safe-area-inset-top)) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom)) calc(var(--space-2) + env(safe-area-inset-left)); }
-  :root.rail-collapsed .rail-heading { display:none; }
-  :root.rail-collapsed .rail-bottom { gap:0; padding-top:var(--space-1); }
-  .workspace { padding-right:env(safe-area-inset-right); }
-  #app main { padding-top:var(--space-3); }
+  .rail { position:fixed; inset:0 auto 0 0; z-index:20; width:var(--side-nav); display:flex; flex-direction:column; gap:var(--space-1); padding:calc(var(--space-2) + env(safe-area-inset-top)) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom)) calc(var(--space-2) + env(safe-area-inset-left)); background:var(--panel); border-right:1px solid var(--line); }
+  .rail nav { position:static; flex:1 1 auto; flex-direction:column; justify-content:flex-start; gap:2px; min-height:0; padding:0; border:0; }
+  .rail-item { min-width:0; padding:0; border-radius:var(--radius-s); }
+  .rail-label { display:none; }
+  .rail-bottom { flex-direction:column; padding-top:var(--space-1); border-top:1px solid var(--line); }
+  .workspace { margin-left:var(--side-nav); padding-right:env(safe-area-inset-right); }
+  #app main { padding-left:var(--shell-space); }
  }
 }

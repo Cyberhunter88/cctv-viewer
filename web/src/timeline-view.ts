@@ -34,38 +34,33 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   if(!frame.cameras.length){const item=document.createElement('li');item.textContent='Keine Kameras sichtbar.';list.append(item)}
   root.append(list);
  }
+ // The day overview is the scrubber of the playback bar, with its own hours and a cursor that is easy to see.
  function drawOverview(frame:TimelineFrame,palette:Record<string,string>){
   const {from,to,cursor,viewStart,viewEnd,cameras,records}=frame;
-  const width=Math.max(100,overview.parentElement!.clientWidth),dpr=devicePixelRatio||1;
-  if(overview.width!==width*dpr){overview.width=width*dpr;overview.height=34*dpr}
-  const ctx=overview.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);
-  // On phones the overview is the scrubber: it carries its own hours and a cursor that is easy to see.
-  const scrubber=matchMedia('(max-width:700px)').matches,bar=scrubber?{y:3,height:15}:{y:10,height:14};
-  const ids=cameras.map(camera=>camera.id),key=[from,to,width,dpr,scrubber,...ids].join('/');
+  const width=overview.clientWidth,dpr=devicePixelRatio||1,bar={y:3,height:15},x=(time:number)=>(time-from)/(to-from)*width;
+  if(!width)return;
+  if(overview.width!==Math.round(width*dpr)||overview.height!==Math.round(34*dpr)){overview.width=Math.round(width*dpr);overview.height=Math.round(34*dpr)}
+  const ctx=overview.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,34);
+  const ids=cameras.map(camera=>camera.id),key=[from,to,width,dpr,...ids].join('/');
   if(overviewKey!==key||overviewRecords!==records){
-   if(scrubber){
-    ctx.clearRect(0,0,width,34);ctx.fillStyle=palette.track;ctx.beginPath();ctx.roundRect(0,bar.y,width,bar.height,4);ctx.fill();
-    ctx.fillStyle=palette.muted;ctx.font='10px system-ui';ctx.textAlign='center';
-    for(const part of [1,2,3]){const time=from+(to-from)*part/4;ctx.fillText(clock(time).slice(0,5),width*part/4,30)}
-   }else{ctx.fillStyle=palette.track;ctx.fillRect(0,0,width,34)}
+   ctx.fillStyle=palette.track;ctx.beginPath();ctx.roundRect(0,bar.y,width,bar.height,4);ctx.fill();
+   ctx.fillStyle=palette.muted;ctx.font='10px system-ui';ctx.textAlign='center';
+   const parts=width>=720?8:4;
+   for(let part=1;part<parts;part++)ctx.fillText(clock(from+(to-from)*part/parts).slice(0,5),width*part/parts,30);
    ctx.fillStyle=palette.record;
    for(const record of records)if(ids.includes(record.cameraId)){
     const start=clamp(record.start,from,to);
-    ctx.fillRect((start-from)/(to-from)*width,bar.y,Math.max(scrubber?2:1,(Math.min(to,record.start+record.duration)-start)/(to-from)*width),bar.height);
+    ctx.fillRect(x(start),bar.y,Math.max(2,x(Math.min(to,record.start+record.duration))-x(start)),bar.height);
    }
    overviewLayer.width=overview.width;overviewLayer.height=overview.height;
    overviewLayer.getContext('2d')!.drawImage(overview,0,0);overviewKey=key;overviewRecords=records;
-  }else{ctx.clearRect(0,0,width,34);ctx.drawImage(overviewLayer,0,0,width,34)}
-  if(scrubber){
-   // The whole day needs no frame; a zoomed timeline shows its part as a line.
-   if(viewEnd-viewStart<to-from-1){ctx.fillStyle=palette.cursor;ctx.fillRect((viewStart-from)/(to-from)*width,bar.y+bar.height+1,Math.max(2,(viewEnd-viewStart)/(to-from)*width),2)}
-   const x=clamp((cursor-from)/(to-from)*width,5,width-5);
-   ctx.fillStyle=palette.cursor;ctx.beginPath();ctx.roundRect(x-1.5,0,3,bar.y*2+bar.height,1.5);ctx.fill();
-   ctx.beginPath();ctx.arc(x,bar.y+bar.height/2,5,0,2*Math.PI);ctx.fill();
-   return
-  }
-  ctx.strokeStyle=palette.cursor;ctx.strokeRect((viewStart-from)/(to-from)*width,1,(viewEnd-viewStart)/(to-from)*width,32);
-  ctx.fillStyle=palette.cursor;ctx.fillRect((cursor-from)/(to-from)*width,0,1,34);
+  }else ctx.drawImage(overviewLayer,0,0,width,34);
+  // The whole day needs no frame; a zoomed timeline shows its part as a line.
+  ctx.fillStyle=palette.cursor;
+  if(viewEnd-viewStart<to-from-1)ctx.fillRect(x(viewStart),bar.y+bar.height+1,Math.max(2,x(viewEnd)-x(viewStart)),2);
+  const position=clamp(x(cursor),5,width-5);
+  ctx.beginPath();ctx.roundRect(position-1.5,0,3,bar.y*2+bar.height,1.5);ctx.fill();
+  ctx.beginPath();ctx.arc(position,bar.y+bar.height/2,5,0,2*Math.PI);ctx.fill();
  }
  function draw(frame:TimelineFrame){
   const {from,to,cursor,viewStart,viewEnd,cameras,records,height:preferredHeight}=frame;

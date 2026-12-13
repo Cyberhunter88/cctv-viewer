@@ -1,4 +1,4 @@
-import {openNavigation,seekToRecording} from './fixtures';
+import {openPage,openNavigation,seekToRecording} from './fixtures';
 import {test,expect,type Page} from './fixtures';
 // The disposable server trusts loopback as a synthetic proxy. Give this test
 // its own client IP so adding a ninth test does not exhaust the login quota.
@@ -20,21 +20,21 @@ test('batch setup, paired views, offset sync, enlargement and cleanup',async({pa
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
  await openNavigation(page,'settings-button');await page.locator('#new-camera').click();
  await page.locator('#view-mode').selectOption('dual');
- await page.locator('#camera-tab-recordings').click();await expect(page.locator('#camera-form input[name=wideMarker]')).toHaveValue('_00_');await expect(page.locator('#camera-form input[name=zoomMarker]')).toHaveValue('_01_');
+ await expect(page.locator('#camera-form input[name=wideMarker]')).toHaveValue('_00_');await expect(page.locator('#camera-form input[name=zoomMarker]')).toHaveValue('_01_');
  await page.locator('#camera-form input[name=wideMarker]').fill('_wide');await page.locator('#camera-form input[name=zoomMarker]').fill('_zoom');
  await page.locator('#camera-form input[name=zoomOffset]').fill('-5');
- await page.locator('#batch-open').click();
+ await page.locator('#batch-from-form').click();
  for(const folder of ['DualTestA','DualTestB'])await page.getByRole('checkbox',{name:'Kameraordner '+folder+' auswählen',exact:true}).check();
  await expect(page.locator('#batch-selected input')).toHaveCount(2);
  await page.locator('#batch-save').click();await expect(page.locator('#batch-dialog')).not.toBeVisible();
  await expect(page.locator('#recording-count')).toContainText('6 Aufnahmen',{timeout:20000});await expect(page.locator('#rescan')).toBeEnabled({timeout:20000});
  await openNavigation(page,'settings-button');
  await page.locator('#camera-list .camera-edit').filter({has:page.locator('.camera-name').getByText('DualTestA',{exact:true})}).click();
- await page.locator('#camera-tab-recordings').click();await page.locator('#preview').click();
+ await page.locator('#preview').click();
  await expect(page.locator('#preview-result')).toContainText('Kennungen: Weitwinkel _wide, Zoom _zoom');
  await expect(page.locator('#preview-result')).toContainText(' · Weitwinkel');
  await expect(page.locator('#preview-result')).toContainText(' · Zoom');
- await page.locator('#close-dialog').click();
+ await openPage(page,'recordings');
  await expect(page.locator('.camera-group.dual')).toHaveCount(2);
  for(const group of await page.locator('.camera-group.dual').all()){
   await expect(group.locator('video')).toHaveCount(1);await expect(group.locator('.tile-title')).toContainText('Weitwinkel');

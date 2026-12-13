@@ -13,5 +13,6 @@
   #totp-section { margin-top:var(--space-5); }
   .source-row { display:block; }
   .source-row button { margin-top:6px; }
+  #user-list .camera-entry > button:first-child { justify-content:flex-start; padding-left:var(--space-2); }
  }
 }

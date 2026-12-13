@@ -28,8 +28,8 @@ test('personal preferences validate persisted input and retain old defaults',()=
 });
 
 test('rail preference and original migration version stay separate from legacy collapsed',()=>{
- assert.deepEqual(validView({collapsed:false,railCollapsed:true,originalQualityVersion:1},[]),{collapsed:false,railCollapsed:true,originalQualityVersion:1});
- assert.deepEqual(validView({railCollapsed:'false',originalQualityVersion:2},[]),{});
+ assert.deepEqual(validView({collapsed:false,railCollapsed:true,originalQualityVersion:1},[]),{collapsed:false,originalQualityVersion:1});
+ assert.deepEqual(validView({originalQualityVersion:2},[]),{});
 });
 test('removed saved views and display toggles are ignored when loading old preferences',()=>{
  assert.deepEqual(validView({views:[{name:'Außen',cameras:['a'],layout:'2x2',columns:2,rows:2}],showNames:false,showCodec:false},['a']),{});

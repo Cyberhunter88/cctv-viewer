@@ -1,9 +1,9 @@
 import {confirmAction} from './confirm-dialog';
-import {navigate,registerPage} from './navigation';
+import {goBack,registerPage} from './navigation';
 import {defaultView,type ViewState} from './view-state';
 interface Context {
  state:ViewState;notify:(message:string)=>void;scheduleResize:()=>void;setTimelineHeight:(height:number)=>void;
- resetSelection:()=>void;applyRail:()=>void;releaseTiles:()=>void;renderCameras:()=>void;saveView:()=>Promise<void>;
+ resetSelection:()=>void;releaseTiles:()=>void;renderCameras:()=>void;saveView:()=>Promise<void>;
  /** Captures and restores everything a reset changes, for "Rückgängig". */
  snapshot:()=>unknown;restore:(snapshot:unknown)=>void;
  notifyAction:(message:string,label:string,run:()=>void)=>void;
@@ -53,8 +53,7 @@ export function initPreferencesDialog(c:Context){
  },
   // A value typed just before leaving is still stored.
   leave:()=>{if(typingTimer!==undefined)commit();return true}});
- on('preferences-close',()=>navigate('recordings'));
- preferences.addEventListener('cancel',e=>{e.preventDefault();navigate('recordings')});
+ on('preferences-close',goBack);
  preferencesForm.noValidate=true;
  preferencesForm.addEventListener('change',commit);
  preferencesForm.addEventListener('input',e=>{if(e.target instanceof HTMLInputElement&&e.target.type==='number'){clearTimeout(typingTimer);typingTimer=setTimeout(commit,600)}});
@@ -65,13 +64,11 @@ export function initPreferencesDialog(c:Context){
   typingTimer=undefined;
   const previous=c.snapshot();
   Object.assign(c.state,defaultView());
-  delete c.state.railCollapsed;
   c.state.theme='system';
   c.resetSelection();
   for(const id of ['layout','quality','speed'] as const)$<HTMLSelectElement>(id).value=c.state[id];
   window.dispatchEvent(new CustomEvent('themecommit',{detail:'system'}));
   c.setTimelineHeight(c.state.timelineHeight);
-  c.applyRail();
   applyPreferences();
   c.releaseTiles();
   c.renderCameras();

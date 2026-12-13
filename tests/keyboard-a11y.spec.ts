@@ -9,13 +9,13 @@ async function login(page:Page){
 test('skip link moves focus past the navigation to the page heading',async({page})=>{
  await login(page);
  // The skip link is the first focusable element: Shift+Tab from the first navigation control reaches it.
- await page.locator('#rail-toggle').focus();await page.keyboard.press('Shift+Tab');await expect(page.locator('#skip-link')).toBeFocused();await expect(page.locator('#skip-link')).toBeInViewport();
+ await page.locator('#rail-nav > a').first().focus();await page.keyboard.press('Shift+Tab');await expect(page.locator('#skip-link')).toBeFocused();await expect(page.locator('#skip-link')).toBeInViewport();
  await page.keyboard.press('Enter');await expect(page.locator('#recordings h1')).toBeFocused();
 });
 
 test('accent buttons show an outer focus ring',async({page})=>{
  await login(page);
- await page.locator('#skip-back').focus();await page.keyboard.press('Tab');await expect(page.locator('#play')).toBeFocused();
+ await page.locator('#seek-back').focus();await page.keyboard.press('Tab');await expect(page.locator('#play')).toBeFocused();
  const ring=await page.locator('#play').evaluate(e=>{const s=getComputedStyle(e);return {style:s.outlineStyle,offset:parseFloat(s.outlineOffset),width:parseFloat(s.outlineWidth)}});
  expect(ring.style).toBe('solid');expect(ring.offset).toBeGreaterThan(0);expect(ring.width).toBeGreaterThanOrEqual(2);
 });

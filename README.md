@@ -161,11 +161,10 @@ starten oder bestehende Sitzungen ablaufen lassen.
 
 ## Benutzer und Webeinstellungen
 
-Die linke Navigation bietet unter **Verwaltung** eigene Seiten in drei Gruppen:
-**Kameras & Live** (Kameras, Streamfreigabe), **Zugriff** (Benutzer, Alle Sitzungen,
-Anmeldung/OIDC) und **System** (Betrieb, Protokoll). **Einstellungen** enthält
-Darstellung, Wiedergabe, das eigene Konto und eigene Sitzungen. Auf schmalen
-Bildschirmen öffnet **Menü** die Navigation. Lokale Konten haben die Rolle
+**Einstellungen** enthält unter **Persönlich** Darstellung, Wiedergabe, das eigene Konto
+und eigene Sitzungen. Administratoren sehen dort zusätzlich **Kameras & Live** (Kameras,
+Streamfreigabe), **Zugriff** (Benutzer, Alle Sitzungen, Anmeldung/OIDC) und **System**
+(Betrieb, Protokoll). Lokale Konten haben die Rolle
 „Administrator“ oder „Betrachter“. Bestehende Administratorkonten und Passwort-Hashes
 werden übernommen. Benutzer können gesperrt, gelöscht und ihre Passwörter
 zurückgesetzt werden. Passwort-, Rollen- und Sperränderungen widerrufen die
@@ -204,8 +203,12 @@ werden die Aufnahmen des geöffneten Tages eingelesen. Tages- und vollständige
 Scans verarbeiten bis zu drei Kameras parallel; Aufträge bleiben untereinander
 geordnet. Der Fortschritt zeigt aktive und abgeschlossene Kameras sowie neue Videos.
 
-In „Kameras verwalten“ einen relativen Ordner innerhalb des eingebundenen
-Aufnahmeverzeichnisses auswählen. SMB/NFS vorher auf dem Host mounten; der Viewer
+Unter „Einstellungen → Kameras“ öffnet „Kamera hinzufügen“ die Ordnerauswahl. Nach der
+Wahl des Kameraordners wird der Name vorgeschlagen und sofort geprüft, ob die Aufnahmen
+erkannt werden. Nach dem Speichern führt die Meldung zum Livebild. Ein Klick auf eine
+Kamera öffnet ihre Seite mit den Reitern „Aufnahmen“ und „Livebild“; dort lassen sich auch
+der Index bereinigen und die Kamera entfernen. „Reihenfolge ändern“ blendet Pfeile zum
+Sortieren ein, „Mehrere hinzufügen“ richtet mehrere Ordner auf einmal ein. SMB/NFS vorher auf dem Host mounten; der Viewer
 speichert keine Freigabe-Zugangsdaten. Symlinks werden beim Indexieren übersprungen.
 Ein nicht erreichbarer Kameraordner erhält seinen bisherigen Index. Ein leer
 erscheinendes, nicht mehr gemountetes NAS lässt sich von echten Löschungen nicht
@@ -351,7 +354,7 @@ Vorschaubild-Streifen unter der Zeitleiste (die Vorschau erscheint beim Überfah
 die Legende der Zeitleiste sowie die Schalter für Kameranamen und Codec. Ältere
 gespeicherte Werte dazu werden ignoriert. Codec, Aufnahmestatus
 und Kachel-Schaltflächen erscheinen mit der Maus erst beim Überfahren oder bei
-Fokus; auf Touch-Geräten bleiben sie sichtbar. Seitenleiste, Kontomenü und
+Fokus; auf Touch-Geräten bleiben sie sichtbar. Navigation, Kontomenü und
 Einstellungen nutzen denselben ruhigen Stil.
 
 Im Vollbild und in der vergrößerten Ansicht hat jedes Kamerabild eine eigene
@@ -541,21 +544,24 @@ Neustart sowie schreibgeschützte Aufnahme-Mounts und erstellt AMD64/ARM64-Image
 
 Über „Einstellungen → Darstellung“ stehen System, Hell und Dunkel zur Verfügung;
 auch die Anmeldung bietet eine Farbschema-Auswahl. Die Auswahl wird
-lokal gespeichert. Die linke Seitenleiste lässt sich ein- und ausklappen. Ab 0.19.1
-enthält sie nur Liveansicht, Aufnahmen, Suche und einen Eintrag „Einstellungen“;
-die persönlichen Einstellungen und die Verwaltung haben dort eine eigene
-Unternavigation (auf Tablet und Handy als scrollbare Leiste), und der Eintrag öffnet
-wieder die zuletzt besuchte Einstellungsseite. Das
-Kontomenü mit Passwortänderung und Abmelden befindet sich unten in der Seitenleiste;
-auf Mobilgeräten steht es oben rechts. Auf dem Handy liegen Liveansicht, Aufnahmen,
-Suche und Einstellungen in einer festen Leiste am unteren Rand, direkt darüber die
-Wiedergabe mit Tasten für 10 Sekunden zurück und vor und der Tagesübersicht, die sich mit
-dem Finger ziehen lässt. Uhrzeit und Kachelknöpfe liegen auf dem Bild, die Geschwindigkeit
-steht über der Zeitleiste. Während einer Indexierung zeigt die Überschrift nur den Fortschritt,
-alles Weitere steht unter „Indexierung · Details“. Qualität und Raster klappen über den Knopf „Ansicht“ neben den Kameras
-auf; die Kameraauswahl lässt sich seitlich wischen. Im Querformat zeigt die
-Seitenleiste nur Symbole, und Vollbild dreht breite Bilder, soweit der Browser das
-erlaubt. Der Vollbildknopf,
+lokal gespeichert. Der Aufbau ist auf allen Geräten gleich:
+Liveansicht, Aufnahmen, Suche und Einstellungen liegen in einer festen Leiste am unteren
+Rand, direkt darüber die Wiedergabe mit Tasten für 10 Sekunden zurück und vor und der
+Tagesübersicht, die sich ziehen lässt. Ab etwa 1000 Pixeln Breite steht die Wiedergabe in
+einer Zeile, darunter in zwei. Das Kontomenü mit Passwortänderung und das Abmelden stehen
+oben rechts; Uhrzeit und Kachelknöpfe liegen auf dem Bild.
+
+Auf dem Handy steht die Geschwindigkeit über der Zeitleiste, Qualität und Raster klappen
+über den Knopf „Ansicht“ auf, und die Kameraauswahl lässt sich seitlich wischen. Während
+einer Indexierung zeigt die Überschrift dort nur den Fortschritt, alles Weitere steht unter
+„Indexierung · Details“. Ein quer gehaltenes Handy zeigt die Navigation als schmale
+Symbolleiste links, damit die Höhe für die Bilder bleibt; Vollbild dreht breite Bilder,
+soweit der Browser das erlaubt.
+
+„Einstellungen“ ist eine gegliederte Liste aller persönlichen Seiten und der Verwaltung.
+Bis 900 Pixel Breite öffnet sie sich als eigene Seite, und der Zurück-Pfeil führt dorthin
+zurück. Auf breiteren Bildschirmen steht sie neben der geöffneten Seite, und der Eintrag
+öffnet die zuletzt besuchte. Escape geht eine Ebene zurück. Der Vollbildknopf,
 ein Doppelklick auf die Aufnahme oder die Taste F öffnen echtes Browser-Vollbild;
 Escape beendet es. Falls der Browser dies nicht unterstützt, wird die Aufnahme
 innerhalb der Seite vergrößert. Neue Ansichten verwenden Originalwiedergabe und das natürliche
@@ -576,6 +582,6 @@ optionale Heimnetz-Streamfreigabe: [docs/LIVE.md](docs/LIVE.md).
 
 Ab 0.19.0 ist die Liveansicht wie die Aufnahmen aufgebaut: eine Werkzeugzeile, Kamera-Chips
 mit dem Menü „Kameraaktionen“ (⋯) und Kacheln mit dem Kameranamen und einer LIVE-Marke im
-Bild. In der Fußleiste stehen links der Verbindungsstatus und rechts Qualität, Ton, Zoom,
+Bild. Unten in der Kachel stehen links der Verbindungsstatus und rechts Qualität, Ton, Zoom,
 Neu verbinden und Vergrößern als Symbole. Doppelklick vergrößert, und im Vollbild blenden sich
 die Leisten wie bei Aufnahmen aus.

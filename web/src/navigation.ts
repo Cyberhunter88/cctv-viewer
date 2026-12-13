@@ -1,12 +1,23 @@
-type Page={element:HTMLElement;title:string;admin?:boolean;group?:string;enter?:()=>void|Promise<void>;leave?:(next:string)=>boolean};
+type Page={element:HTMLElement;title:string;admin?:boolean;group?:string;enter?:()=>void|Promise<void>;leave?:(next:string)=>boolean;back?:()=>void};
 const pages=new Map<string,Page>();
 let current='',lastSettings='settings/appearance',historyIndex=0,isAdmin=()=>false,onLeaveRecordings=()=>{};
 export const currentPage=()=>current;
-// Personal settings and administration share one rail entry and their own sub-navigation.
-export const isSettingsPage=(path:string)=>path.startsWith('settings/')||path.startsWith('admin/');
+// Personal settings and administration share one entry. Where the list fits beside the pages it
+// is always visible; narrower screens open it as a page of its own.
+const listBeside=matchMedia('(min-width:901px)');
+export const isSettingsPage=(path:string)=>path==='settings'||path.startsWith('settings/')||path.startsWith('admin/');
+const lastSettingsPage=()=>pages.get(lastSettings)?.admin&&!isAdmin()?'settings/appearance':lastSettings;
+const settingsEntry=()=>listBeside.matches?lastSettingsPage():'settings';
+/** The page one level up, for back buttons and Escape. */
+function parentPage(path:string){
+ if(path.startsWith('admin/cameras/'))return 'admin/cameras';
+ return isSettingsPage(path)&&path!=='settings'&&!listBeside.matches?'settings':'recordings'
+}
+export function goBack(){const back=pages.get(current)?.back;if(back)back();else navigate(parentPage(current))}
 export function registerPage(path:string,page:Page){pages.set(path,page);page.element.hidden=true}
-export function navigate(path:string){switchPage(path,false)}
-function switchPage(path:string,fromHistory:boolean){
+export function navigate(path:string,state:object={}){switchPage(path,false,state)}
+function switchPage(path:string,fromHistory:boolean,state:object={}){
+ if(path==='settings')path=settingsEntry();
  if(!pages.has(path)||pages.get(path)!.admin&&!isAdmin())path='recordings';
  if(path===current){if(fromHistory&&location.hash!=='#'+path)history.replaceState({...history.state,cctvPageIndex:historyIndex},'','#'+path);return;}
  const previous=pages.get(current),next=pages.get(path)!;
@@ -20,7 +31,7 @@ function switchPage(path:string,fromHistory:boolean){
  current=path;
  if(!fromHistory){
   historyIndex++;
-  history.pushState({...history.state,cctvPageIndex:historyIndex},'','#'+path)
+  history.pushState({...state,cctvPageIndex:historyIndex},'','#'+path)
  }else{
   historyIndex=initial?(typeof history.state?.cctvPageIndex==='number'?history.state.cctvPageIndex:0):targetIndex;
   history.replaceState({...history.state,cctvPageIndex:historyIndex},'','#'+path)
@@ -32,14 +43,15 @@ function switchPage(path:string,fromHistory:boolean){
   if(active){const group=link.closest('details');if(group)group.open=true}
  }
  const settings=isSettingsPage(path);
- if(settings)lastSettings=path.startsWith('admin/cameras/')?'admin/cameras':path;
+ if(settings&&path!=='settings')lastSettings=path.startsWith('admin/cameras/')?'admin/cameras':path;
  document.documentElement.classList.toggle('settings-open',settings);
+ document.documentElement.classList.toggle('settings-home',path==='settings');
  const settingsNav=document.getElementById('settings-nav');
  if(settingsNav)settingsNav.hidden=!settings;
  for(const link of document.querySelectorAll<HTMLAnchorElement>('[data-section="settings"]')){
   link.classList.toggle('active',settings);
   if(settings)link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');
-  link.href='#'+lastSettings
+  link.href='#'+settingsEntry()
  }
  document.querySelector('#settings-nav [aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
  document.dispatchEvent(new CustomEvent('pagechange',{detail:path}));
@@ -48,6 +60,7 @@ function switchPage(path:string,fromHistory:boolean){
  window.scrollTo(0,0);
 }
 export function startNavigation(admin:()=>boolean,pause:()=>void){
+ registerPage('settings',{element:document.getElementById('settings-page')!,title:'Einstellungen'});
  isAdmin=admin;
  onLeaveRecordings=pause;
  for(const node of document.querySelectorAll<HTMLElement>('[data-admin]'))node.hidden=!isAdmin();
@@ -55,9 +68,11 @@ export function startNavigation(admin:()=>boolean,pause:()=>void){
   const link=(event.target as Element).closest<HTMLAnchorElement>('a[data-page],a[data-section]');
   if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
   event.preventDefault();
-  navigate(link.dataset.page??(pages.get(lastSettings)?.admin&&!isAdmin()?'settings/appearance':lastSettings))
+  navigate(link.dataset.page??settingsEntry())
  });
  window.addEventListener('hashchange',()=>switchPage(location.hash.slice(1)||'recordings',true));
+ // The list needs no page of its own once it stands beside the pages.
+ listBeside.addEventListener('change',()=>{if(current==='settings')switchPage('settings',true)});
  window.addEventListener('beforeunload',event=>{if(document.querySelector('[data-dirty="true"]')){event.preventDefault();event.returnValue=''}});
  switchPage(location.hash.slice(1)||'recordings',true);
 }

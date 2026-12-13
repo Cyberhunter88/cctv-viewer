@@ -1,0 +1,50 @@
+import {test,expect,openPage,type Page} from './fixtures';
+// One layout for every screen: the same bars at the bottom edge, only wider.
+async function login(page:Page){
+ await page.goto('/');
+ await page.locator('#login-form input[name=username]').fill('browser');
+ await page.locator('#login-form input[name=password]').fill('synthetic browser test password');
+ await page.locator('#login-form button').click();
+ await expect(page.locator('#app')).toBeVisible();
+ await page.locator('#date').fill('2026-10-14');
+ await expect(page.locator('#recording-count')).toContainText('2 Aufnahmen',{timeout:20000});
+}
+const box=async(page:Page,selector:string)=>(await page.locator(selector).first().boundingBox())!;
+
+test('tablet and desktop keep playback and navigation in reach without covering the page',async({page})=>{
+ await login(page);
+ for(const [width,height] of [[768,1024],[1024,768],[1366,768],[1920,1080]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  const nav=await box(page,'#rail-nav'),transport=await box(page,'.transport');
+  expect(Math.abs(transport.y+transport.height-nav.y),String(width)).toBeLessThan(2);
+  // Buttons, time, day overview and speed stand side by side and stay inside the bar.
+  const parts=await page.evaluate(()=>['#skip-back','#seek-back','#play','#seek-forward','#skip-forward','#clock','#overview','#speed'].map(selector=>{const r=document.querySelector(selector)!.getBoundingClientRect();return {selector,left:r.left,right:r.right,top:r.top,bottom:r.bottom}}));
+  for(const [i,a] of parts.entries()){
+   expect(a.left,a.selector).toBeGreaterThanOrEqual(0);expect(a.right,a.selector).toBeLessThanOrEqual(width);
+   expect(a.top,a.selector).toBeGreaterThanOrEqual(transport.y);expect(a.bottom,a.selector).toBeLessThanOrEqual(nav.y+1);
+   for(const b of parts.slice(i+1))expect(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1,`${width}: ${a.selector} × ${b.selector}`).toBe(false);
+  }
+  const account=await box(page,'#account-menu'),rescan=await box(page,'#rescan');
+  expect(rescan.x+rescan.width).toBeLessThanOrEqual(account.x);
+  for(const tile of await page.locator('.camera-tile').all())expect((await tile.boundingBox())!.height).toBeLessThanOrEqual(height-transport.height-nav.height);
+  await page.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+  const last=await box(page,'.scan-details');expect(last.y+last.height).toBeLessThanOrEqual(transport.y);
+ }
+ await openPage(page,'live');await expect(page.locator('.transport')).toBeHidden();await expect(page.locator('#rail-nav')).toBeInViewport();
+});
+
+test('the day overview seeks to the clicked time in one line and in two',async({page})=>{
+ await login(page);
+ for(const width of [1920,1366,768]){
+  await page.setViewportSize({width,height:900});
+  for(const [part,hour] of [[.25,'06'],[.75,'18']] as const){
+   const overview=await box(page,'#overview');
+   await page.mouse.click(overview.x+overview.width*part,overview.y+overview.height/2);
+   const seconds=(await page.locator('#clock').textContent())!.split(':').reduce((sum,value)=>sum*60+Number(value),0);
+   expect(Math.abs(seconds-Number(hour)*3600),`${width}: ${hour}`).toBeLessThan(300);
+  }
+  // The canvas is drawn at its real size, so the marks are not stretched.
+  expect(await page.locator('#overview').evaluate((canvas:HTMLCanvasElement)=>Math.abs(canvas.width-canvas.clientWidth*devicePixelRatio))).toBeLessThanOrEqual(1);
+ }
+});

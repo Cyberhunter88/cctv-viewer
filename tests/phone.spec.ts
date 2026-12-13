@@ -40,11 +40,12 @@ test('swiping over pictures and the timeline may scroll the page',async({page})=
  for(const selector of ['.camera-tile video','#timeline','#overview'])await expect(page.locator(selector).first()).toHaveCSS('touch-action','pan-y');
 });
 
-test('a phone held sideways keeps icons, whole pictures and the stored rail preference',async({page})=>{
+test('a phone held sideways keeps the views as icons at the left edge and whole pictures',async({page})=>{
  await page.setViewportSize({width:915,height:412});await login(page);
  for(const link of await page.locator('#rail-nav > a').all())await expect(link).toBeInViewport({ratio:1});
  await expect(page.locator('#rail-nav .rail-label').first()).toBeHidden();
- for(const tile of await page.locator('.camera-tile').all())expect((await tile.boundingBox())!.height).toBeLessThanOrEqual(412);
+ for(const tile of await page.locator('.camera-tile').all())expect((await tile.boundingBox())!.height).toBeLessThanOrEqual(412-61);
+ await expect(page.locator('#play')).toBeInViewport({ratio:1});
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.setViewportSize({width:1366,height:800});
  await expect(page.locator('#rail-nav .rail-label').first()).toBeVisible();
@@ -95,14 +96,13 @@ test('the playback bar seeks ten seconds and hands the speed over to the timelin
  }
  await page.locator('#speed').selectOption('2');
  await page.setViewportSize({width:1366,height:768});
- await expect(page.locator('.transport > #skip-forward + #speed')).toHaveValue('2');
- await expect(page.locator('#seek-back')).toBeHidden();await expect(page.locator('#seek-forward')).toBeHidden();
+ await expect(page.locator('.transport > #overview + #speed')).toHaveValue('2');
+ await expect(page.locator('#seek-back')).toBeVisible();await expect(page.locator('#seek-forward')).toBeVisible();
 });
 
 test('a 6.2 inch phone shows two whole pictures between the header and the playback bar',async({page})=>{
  // 360×712 is what the Android app has left between the system bars of a 1080×2340 screen.
  await page.setViewportSize({width:360,height:712});await login(page);
- await expect(page.locator('.rail-logo')).toBeHidden();
  const transport=(await page.locator('.transport').boundingBox())!;
  for(const tile of await page.locator('.camera-tile').all()){
   const box=(await tile.boundingBox())!,footer=(await tile.locator('.tile-footer').boundingBox())!;

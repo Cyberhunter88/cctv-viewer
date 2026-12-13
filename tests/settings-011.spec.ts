@@ -1,22 +1,28 @@
-import {test,expect,openPage,cameraMutation,type Page} from './fixtures';
+import {test,expect,openPage,cameraAction,cameraMutation,type Page} from './fixtures';
+/** Opens one stream and its advanced settings. */
+async function openSource(page:Page,key:string){
+ const card=page.locator(`[data-source=${key}]`);
+ if(await card.getAttribute('open')===null)await card.locator(':scope > summary').click();
+ const advanced=card.locator('details');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').click();
+}
 async function login(page:Page){await page.goto('/');await page.locator('#login-form input[name=username]').fill('browser');await page.locator('#login-form input[name=password]').fill('synthetic browser test password');await page.locator('#login-form button').click();await expect(page.locator('#app')).toBeVisible()}
 
 test('camera tabs retain independent drafts and import HTTPS credentials safely',async({page})=>{
  await login(page);await openPage(page,'admin/cameras');
- await expect(page.locator('.camera-editor-empty')).toBeVisible();await expect(page.locator('#camera-form')).toBeHidden();
+ await expect(page.locator('#camera-list')).toBeVisible();await expect(page.locator('#camera-form')).toBeHidden();
  await page.locator('#camera-list .camera-edit').first().click();
  await page.locator('#camera-form input[name=name]').fill('Synthetic draft');
  await page.locator('#camera-tab-live').click();await expect(page.locator('#live-camera-form')).toBeVisible();
  await page.locator('#live-fast').fill('https://camera.example.org/flv?port=1935&app=bcs&stream=channel0_sub.bcs&user=synthetic&password=a%26b%23c');
- await page.locator('#live-fast').press('Tab');await page.locator('#live-preload-fast').selectOption('always');
+ await page.locator('#live-fast').press('Tab');await openSource(page,'fast');await openSource(page,'high');await page.locator('#live-preload-fast').selectOption('always');
  await expect(page.locator('#live-username')).toHaveValue('synthetic');await expect(page.locator('#live-password')).toHaveValue('a&b#c');
  await expect(page.locator('#live-fast')).not.toHaveValue(/password|user=/);
  await page.locator('#live-preload-high').selectOption('off');
- await page.locator('#camera-tab-general').click();await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Synthetic draft');
+ await page.locator('#camera-tab-recordings').click();await expect(page.locator('#camera-form input[name=name]')).toHaveValue('Synthetic draft');
  await page.locator('#camera-tab-live').click();await expect(page.locator('#live-preload-fast')).toHaveValue('always');await expect(page.locator('#live-preload-high')).toHaveValue('off');
  let confirmations=0;page.on('dialog',async dialog=>{confirmations++;await dialog.accept()});
- await page.locator('#close-dialog').click();await expect(page).toHaveURL(/#recordings$/);expect(confirmations).toBe(2);
- await openPage(page,'admin/cameras');await expect(page.locator('.camera-editor-empty')).toBeVisible();
+ await page.locator('a[data-page=recordings]').click();await expect(page).toHaveURL(/#recordings$/);expect(confirmations).toBe(2);
+ await openPage(page,'admin/cameras');await page.locator('#camera-list .camera-edit').first().click();await expect(page.locator('#camera-form input[name=name]')).not.toHaveValue('Synthetic draft');
 });
 
 test('per-source HTTPS and preload settings save with secret-free source URLs',async({page})=>{
@@ -27,11 +33,10 @@ test('per-source HTTPS and preload settings save with secret-free source URLs',a
   await route.fulfill({json:config});
  });
  await page.route('**/api/cameras/*/live/status',route=>route.fulfill({json:{fast:'ready'}}));
- await login(page);await openPage(page,'admin/cameras');await page.locator('#camera-list .camera-entry').first().getByRole('button',{name:/Live einrichten/}).click();
+ await login(page);await openPage(page,'admin/cameras');await cameraAction(page,'Testkamera-A','Livebild einrichten');
  await expect(page.locator('#live-camera-form')).toBeVisible();
  await page.locator('#live-password').fill('synthetic replacement');
- await page.locator('#live-preload-fast').selectOption('always');await page.locator('#live-preload-high').selectOption('off');
- const advanced=page.locator('.live-source-card').first().locator('details');await advanced.locator('summary').click();await page.locator('#live-tls-fast').check();
+ await openSource(page,'fast');await openSource(page,'high');await page.locator('#live-preload-fast').selectOption('always');await page.locator('#live-preload-high').selectOption('off');await page.locator('#live-tls-fast').check();
  await page.locator('#live-camera-form button[type=submit]').click();
  await expect(page.locator('#live-password')).toHaveValue('');await expect(page.locator('#live-status-fast')).toHaveText('Bereit');
  expect(saved?.preload).toEqual({fast:'always',high:'off',zoomFast:'idle',zoomHigh:'idle'});
@@ -56,11 +61,11 @@ test('single-view cameras hide zoom controls while preserving saved streams',asy
  await openPage(page,'admin/cameras');await edit().click();
  await expect(page.locator('#view-mode')).toHaveValue('single');await page.locator('#camera-tab-live').click();
  await expect(page.locator('[data-source=zoomFast]')).toBeHidden();await expect(page.locator('[data-source=zoomHigh]')).toBeHidden();
- await page.locator('#camera-tab-general').click();await page.locator('#view-mode').selectOption('dual');await page.locator('#camera-tab-live').click();
+ await page.locator('#camera-tab-recordings').click();await page.locator('#view-mode').selectOption('dual');await page.locator('#camera-tab-live').click();
  await expect(page.locator('[data-source=zoomFast]')).toBeVisible();await expect(page.locator('#live-zoomFast')).toHaveValue(zoom);
- await page.locator('#camera-tab-general').click();await page.locator('#view-mode').selectOption('single');await page.locator('#camera-tab-live').click();
+ await page.locator('#camera-tab-recordings').click();await page.locator('#view-mode').selectOption('single');await page.locator('#camera-tab-live').click();
  await expect(page.locator('[data-source=zoomFast]')).toBeHidden();await expect(page.locator('#live-zoomFast')).toHaveValue(zoom);
- await page.locator('#camera-tab-general').click();await page.locator('#camera-form button[type=submit]').click();
+ await page.locator('#camera-tab-recordings').click();await page.locator('#camera-form button[type=submit]').click();await expect(page.locator('#camera-form button[type=submit]')).toBeEnabled();
  await expect(page.locator('#camera-error')).toBeEmpty();
  await openPage(page,'admin/live-share');await page.locator('#live-admin-camera').selectOption(camera.id);
  await expect(page.locator('#live-share-urls')).toContainText('/wide/fast');
@@ -72,7 +77,7 @@ test('single-view cameras hide zoom controls while preserving saved streams',asy
  const restored=await(await page.request.get(`/api/cameras/${encodeURIComponent(camera.id)}/live`)).json();
  expect(restored.sources.zoomFast).toBe(zoom);expect(restored.preload.zoomFast).toBe('always');
  await openPage(page,'admin/cameras');await edit().click();
- await page.locator('#view-mode').selectOption('dual');await page.locator('#camera-form button[type=submit]').click();
+ await page.locator('#view-mode').selectOption('dual');await page.locator('#camera-form button[type=submit]').click();await expect(page.locator('#camera-form button[type=submit]')).toBeEnabled();
  await expect(page.locator('#camera-error')).toBeEmpty();
  await page.locator('#camera-tab-live').click();await expect(page.locator('[data-source=zoomFast]')).toBeVisible();
  await openPage(page,'admin/live-share');await page.locator('#live-admin-camera').selectOption(camera.id);

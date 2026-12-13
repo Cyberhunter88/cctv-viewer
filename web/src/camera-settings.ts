@@ -1,64 +1,157 @@
-import {registerPage,navigate} from './navigation';
+import {confirmAction} from './confirm-dialog';
+import {registerPage, navigate} from './navigation';
 import type {initLiveAdmin} from './live-admin';
-type LiveAdmin=ReturnType<typeof initLiveAdmin>;
-export function initCameraSettings(form:HTMLFormElement,dialog:HTMLElement,live:LiveAdmin,first:()=>string,selectCamera:(id:string)=>boolean,cameraLeave:()=>boolean,reset:()=>void){
- // The markup of the page lives in index.html; this module only wires tabs and the live panel.
- const byId=(id:string)=>document.getElementById(id) as HTMLElement;
- const editor=dialog.querySelector<HTMLElement>('.camera-settings-editor')!;
- const heading=editor.querySelector<HTMLElement>('.camera-editor-heading')!,empty=editor.querySelector<HTMLElement>('.camera-editor-empty')!,tabs=editor.querySelector<HTMLElement>('[role=tablist]')!;
- const general=byId('camera-general-panel'),recordings=byId('camera-recordings-panel');
- editor.append(live.root);
- let active='general',opened=false,previousID='';
- const buttons=new Map<string,HTMLButtonElement>();
- for(const [key,panel] of [['general',general],['recordings',recordings],['live',live.root]] as const){
-  const button=byId('camera-tab-'+key) as HTMLButtonElement;
-  panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id);
-  button.onclick=()=>show(key);buttons.set(key,button);
- }
- tabs.addEventListener('keydown',event=>{
-  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-  event.preventDefault();
-  const keys=[...buttons.keys()],index=keys.indexOf(active);
-  const key=event.key==='Home'?keys[0]:event.key==='End'?keys.at(-1)!:keys[(index+(event.key==='ArrowRight'?1:2))%3];
-  show(key);
-  buttons.get(key)!.focus()
- });
- function id(){return (form.elements.namedItem('id') as HTMLInputElement).value}
- function show(key:string){
-  active=key;empty.hidden=opened;heading.hidden=!opened;tabs.hidden=!opened;
-  form.hidden=!opened||key==='live';general.hidden=key!=='general';recordings.hidden=key!=='recordings';
-  if(opened&&key==='live'){live.show();void live.load(id())}else live.hide();
-  for(const [name,button] of buttons){button.setAttribute('aria-selected',String(name===key));button.tabIndex=name===key?0:-1}
-  dialog.classList.toggle('camera-editing',opened);
- }
- function selected(){opened=true;if(previousID!==id()){previousID=id();void live.load(id());active='general'}show(active)}
- form.addEventListener('cameraeditorchange',selected);
- document.addEventListener('cameraliveopen',event=>{
-  const target=(event as CustomEvent<string|undefined>).detail||id()||first();
-  if(target!==id()){if(!canChange())return;if(!selectCamera(target))return}
-  opened=true;navigate('admin/cameras/live');show('live');
- });
- function canChange(){return live.leave()}
- function leave(){if(!live.leave())return false;reset();opened=false;previousID='';void live.load('');show('general');return true}
- registerPage('admin/cameras/live',{element:dialog,title:'Kamera · Live',admin:true,enter:()=>{
-  if(!id()&&first())selectCamera(first());opened=true;show('live');
- },leave:next=>next==='admin/cameras'||cameraLeave()&&leave()});
- form.addEventListener('invalid',event=>{const target=event.target as HTMLElement;show(recordings.contains(target)?'recordings':'general')},true);
- show('general');
- // Page level tabs: the camera workspace and the global maintenance panel.
- const sections=new Map([['list',byId('camera-section-list')],['maintenance',byId('camera-section-maintenance')]]);
- const panels={list:byId('camera-workspace'),maintenance:byId('camera-maintenance-panel')};
- function showSection(key:'list'|'maintenance'){
-  for(const [name,button] of sections){button.setAttribute('aria-selected',String(name===key));button.tabIndex=name===key?0:-1}
-  panels.list.hidden=key!=='list';panels.maintenance.hidden=key!=='maintenance';
- }
- for(const [key,button] of sections)button.onclick=()=>showSection(key as 'list'|'maintenance');
- byId('camera-section-list').parentElement!.addEventListener('keydown',event=>{
-  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
-  event.preventDefault();
-  const key=event.key==='ArrowRight'?'maintenance':'list';
-  showSection(key);
-  sections.get(key)!.focus()
- });
- return {showSection,canChange,leave,show,selected,clear(){opened=false;previousID='';void live.load('');show('general')}};
+import type {Camera} from './types';
+
+interface Context {
+  form: HTMLFormElement;
+  dialog: HTMLElement;
+  live: ReturnType<typeof initLiveAdmin>;
+  cameras: () => Camera[];
+  saving: () => boolean;
+  dirty: () => boolean;
+  /** Asks with the native dialog, because the router needs an immediate answer. */
+  discard: () => boolean;
+  /** Takes the current values as saved, so leaving asks nothing. */
+  markSaved: () => void;
+  reset: () => void;
+  edit: (camera: Camera) => void;
+  opened: (camera?: Camera) => void;
+  enterList: () => void;
+}
+type Tab = 'recordings' | 'live';
+
+/**
+ * Camera administration: a list, and one page per camera with the tabs "Aufnahmen" and
+ * "Livebild". The history entry carries the camera, so reload and back open the right one.
+ */
+export function initCameraSettings(c: Context) {
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const {form, dialog, live} = c, overview = byId('camera-overview-page'), editor = byId('camera-editor-page'), title = byId('camera-title');
+  const id = () => (form.elements.namedItem('id') as HTMLInputElement).value;
+  editor.append(live.root);
+  let editing = false, kept = false;
+
+  const tabs = keyedTabs<Tab>({recordings: byId('camera-tab-recordings'), live: byId('camera-tab-live')}, show);
+  live.root.setAttribute('role', 'tabpanel');
+  live.root.setAttribute('aria-labelledby', 'camera-tab-live');
+  function show(tab: Tab) {
+    tabs.select(tab);
+    form.hidden = tab !== 'recordings';
+    if (tab === 'live') { live.show(); void live.load(id()); } else live.hide();
+  }
+
+  const panels = {list: byId('camera-workspace'), maintenance: byId('camera-maintenance-panel')};
+  const sections = keyedTabs<'list' | 'maintenance'>({list: byId('camera-section-list'), maintenance: byId('camera-section-maintenance')}, showSection);
+  function showSection(section: 'list' | 'maintenance') {
+    sections.select(section);
+    panels.list.hidden = section !== 'list';
+    panels.maintenance.hidden = section !== 'maintenance';
+  }
+
+  function layout() {
+    overview.hidden = editing;
+    editor.hidden = !editing;
+    dialog.classList.toggle('camera-editing', editing);
+    const camera = editing ? c.cameras().find(camera => camera.id === id()) : undefined;
+    title.textContent = !editing ? 'Kameras' : camera?.name || 'Neue Kamera';
+    byId('camera-actions').hidden = !camera;
+    byId('batch-from-form').hidden = !!camera;
+    byId('close-dialog').setAttribute('aria-label', editing ? 'Zurück zu Kameras' : 'Zurück');
+  }
+
+  function enterEditor(tab: Tab) {
+    const wanted = history.state?.camera as string | undefined;
+    const camera = c.cameras().find(camera => camera.id === wanted) ?? (tab === 'live' ? c.cameras()[0] : undefined);
+    editing = true;
+    // Returning from "several cameras" keeps the values already entered for a new camera.
+    if (!kept) {
+      if (camera) c.edit(camera); else c.reset();
+      c.opened(camera);
+    }
+    kept = false;
+    layout();
+    show(tab);
+  }
+
+  function leaveEditor(next: string) {
+    if (c.saving()) return false;
+    if (next === 'admin/cameras/batch') { kept = true; return live.leave(); }
+    if (!c.discard() || !live.leave()) return false;
+    close();
+    return true;
+  }
+  function close() {
+    editing = kept = false;
+    c.reset();
+    live.hide();
+    void live.load('');
+    layout();
+  }
+
+  /** Back button and Escape: one themed question for both tabs, then the list. */
+  async function back() {
+    if (c.saving() || live.busy()) return;
+    if ((c.dirty() || live.dirty()) && !await confirmAction({title: 'Änderungen verwerfen', message: 'Die ungespeicherten Änderungen an dieser Kamera gehen verloren.', confirm: 'Verwerfen', danger: true})) return;
+    const camera = id();
+    toList();
+    byId('camera-edit-' + camera)?.focus({preventScroll: true});
+  }
+  function toList() {
+    c.markSaved();
+    live.clean();
+    navigate('admin/cameras');
+  }
+
+  registerPage('admin/cameras', {element: dialog, title: 'Kameras', admin: true, enter: () => {
+    close();
+    showSection('list');
+    c.enterList();
+  }});
+  for (const [path, tab, name] of [['edit', 'recordings', 'Kamera'], ['live', 'live', 'Kamera · Livebild']] as const) {
+    registerPage('admin/cameras/' + path, {element: dialog, title: name, admin: true, enter: () => enterEditor(tab), leave: leaveEditor, back: () => void back()});
+  }
+  byId('camera-cancel').addEventListener('click', () => void back());
+  // The browser cannot point at a field inside a hidden tab or a closed section.
+  form.addEventListener('invalid', event => {
+    show('recordings');
+    (event.target as HTMLElement).closest('details')?.setAttribute('open', '');
+  }, true);
+
+  return {
+    open: (camera: string, tab: Tab = 'recordings') => navigate('admin/cameras/' + (tab === 'live' ? 'live' : 'edit'), {camera}),
+    create: () => navigate('admin/cameras/edit', {camera: ''}),
+    showLive: () => show('live'),
+    toList,
+    /** A new camera got its id: title, actions and the history entry follow. */
+    saved() {
+      history.replaceState({...history.state, camera: id()}, '');
+      void live.load(id());
+      layout();
+    },
+    keepsDraft: () => kept,
+    dropDraft: close,
+  };
+}
+
+/** Tabs with arrow keys; only the selected tab is in the tab order. */
+function keyedTabs<K extends string>(buttons: Record<K, HTMLElement>, show: (key: K) => void) {
+  const keys = Object.keys(buttons) as K[];
+  for (const key of keys) {
+    buttons[key].onclick = () => show(key);
+    buttons[key].addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowLeft: -1}[event.key];
+      const next = event.key === 'Home' ? keys[0] : event.key === 'End' ? keys.at(-1)! : step ? keys[(keys.indexOf(key) + step + keys.length) % keys.length] : undefined;
+      if (!next) return;
+      event.preventDefault();
+      show(next);
+      buttons[next].focus();
+    });
+  }
+  return {select(selected: K) {
+    for (const key of keys) {
+      buttons[key].setAttribute('aria-selected', String(key === selected));
+      buttons[key].tabIndex = key === selected ? 0 : -1;
+    }
+  }};
 }

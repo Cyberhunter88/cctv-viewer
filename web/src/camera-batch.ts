@@ -1,8 +1,11 @@
+import {createFolderBrowser,folderName} from './folder-browser';
 import {navigate,registerPage} from './navigation';
 import type {Camera,ViewDetection} from './types';
 interface Context {
- api:<T>(url:string,options?:RequestInit)=>Promise<T>;notify:(message:string)=>void;cameras:()=>Camera[];date:()=>string;dialog:HTMLElement;
- cameraInput:()=>object;discardCamera:()=>boolean;resetCamera:()=>void;
+ api:<T>(url:string,options?:RequestInit)=>Promise<T>;notify:(message:string)=>void;cameras:()=>Camera[];date:()=>string;
+ cameraInput:()=>{viewMode?:string;indexingMode?:string;timezone:string};
+ /** The page was opened from a new camera whose values apply to every folder. */
+ fromForm:()=>boolean;discardCamera:()=>boolean;closeForm:()=>void;
  refreshCameras:()=>Promise<void>;loadDay:()=>Promise<void>;
 }
 // Adds several camera folders at once; they share the settings of the open camera form.
@@ -27,69 +30,52 @@ export function initCameraBatch(c:Context){
    remove.onclick=()=>{
     batchSelection.delete(folder);
     renderBatchSelection();
-    void browseBatch(batchFolder)
+    void browser.reload()
    };
    row.append(input,remove);
    root.append(row)
   }
   $<HTMLButtonElement>('batch-save').disabled=batchSelection.size===0
  }
- let batchFolder='';
- async function browseBatch(folder=''){
-  batchFolder=folder;
-  const data=await c.api<{path:string;folders:string[];limited:boolean}>('/api/cameras/folders?path='+encodeURIComponent(folder));
-  const root=$('batch-browser');
-  root.replaceChildren();
-  root.append(element('strong','',data.path==='.'?'Aufnahmeverzeichnis':data.path));
-  if(data.path!=='.'){
-   const back=element('button','text-button','↑ Übergeordneter Ordner');
-   back.type='button';
-   back.onclick=()=>void browseBatch(data.path.split('/').slice(0,-1).join('/')).catch(e=>c.notify(e.message));
-   root.append(back)
-  }
-  for(const path of data.folders){
-   const row=element('div','batch-row'),check=element('input');
-   check.type='checkbox';
-   check.checked=batchSelection.has(path);
-   check.disabled=c.cameras().some(c=>c.folder===path);
-   check.setAttribute('aria-label','Kameraordner '+path+' auswählen');
-   check.onchange=()=>{
-    if(check.checked)batchSelection.set(path,path.split('/').pop()||path);else batchSelection.delete(path);
-    renderBatchSelection()
-   };
-   const open=element('button','text-button',path.split('/').pop());
-   open.type='button';
-   open.onclick=()=>void browseBatch(path).catch(e=>c.notify(e.message));
-   row.append(check,open);
-   if(check.disabled)row.append(element('small','','Bereits eingerichtet'));
-   root.append(row)
-  }
-  if(data.limited)root.append(element('small','','Suche begrenzt; bitte einen Unterordner öffnen.'))
+ const browser=createFolderBrowser({root:$('batch-browser'),api:c.api,control:path=>{
+  const check=element('input');
+  check.type='checkbox';
+  check.checked=batchSelection.has(path);
+  check.disabled=c.cameras().some(camera=>camera.folder===path);
+  check.setAttribute('aria-label','Kameraordner '+path+' auswählen');
+  check.onchange=()=>{
+   if(check.checked)batchSelection.set(path,folderName(path));else batchSelection.delete(path);
+   renderBatchSelection()
+  };
+  return {before:check,note:check.disabled?'Bereits eingerichtet':''}
+ }});
+ function describeSettings(){
+  const value=c.cameraInput();
+  $('batch-settings').textContent=`Für alle gilt: ${value.viewMode==='dual'?'Weitwinkel + Zoom':'eine Ansicht'} · ${value.indexingMode==='full'?'gesamter Ordner':'Ordner nach Datum'} · ${value.timezone}. `+(c.fromForm()?'Die Angaben stammen aus der neuen Kamera.':'Für andere Angaben zuerst „Kamera hinzufügen“ öffnen und dort „Für mehrere Ordner verwenden“ wählen.')
  }
  let batchSaving=false;
  registerPage('admin/cameras/batch',{element:$('batch-dialog'),title:'Mehrere Kameras hinzufügen',admin:true,enter:async()=>{
   batchSelection.clear();
   $('batch-error').textContent='';
   renderBatchSelection();
-  try{
-   await browseBatch()
-  }catch(e){
-   $('batch-error').textContent=(e as Error).message
-  }
- },leave:next=>{
+  describeSettings();
+  await browser.open()
+ },back:()=>leaveBatch(),leave:next=>{
   if(batchSaving)return false;
   if(batchSelection.size&&!confirm('Ausgewählte Kameraordner verwerfen?'))return false;
-  if(next!=='admin/cameras'&&!c.discardCamera())return false;
+  if(next!=='admin/cameras/edit'){
+   if(!c.discardCamera())return false;
+   c.closeForm()
+  }
+  browser.cancel();
   batchSelection.clear();
   $('batch-dialog').dataset.dirty='false';
-  if(next!=='admin/cameras'){
-   c.resetCamera();
-   c.dialog.classList.remove('camera-editing')
-  }
   return true
  }});
+ const leaveBatch=()=>navigate(c.fromForm()?'admin/cameras/edit':'admin/cameras');
  on('batch-open',()=>navigate('admin/cameras/batch'));
- on('batch-close',()=>navigate('admin/cameras'));
+ on('batch-from-form',()=>navigate('admin/cameras/batch'));
+ on('batch-close',leaveBatch);
  on('batch-save',async()=>{
   if(batchSaving)return;
   batchSaving=true;
@@ -101,8 +87,7 @@ export function initCameraBatch(c:Context){
    batchSelection.clear();
    $('batch-dialog').dataset.dirty='false';
    batchSaving=false;
-   c.resetCamera();
-   c.dialog.classList.remove('camera-editing');
+   c.closeForm();
    navigate('recordings');
    await c.refreshCameras();
    await c.loadDay();

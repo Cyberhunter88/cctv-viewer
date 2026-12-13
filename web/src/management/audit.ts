@@ -1,4 +1,4 @@
-import {navigate, registerPage} from '../navigation.ts';
+import {goBack, registerPage} from '../navigation.ts';
 import {$, formatDateTime, type Management} from './shared.ts';
 
 type AuditEntry = {time: number; actor: string; action: string; target: string; ip: string; ok: boolean};
@@ -7,7 +7,7 @@ export const auditPage = `
 <section id="audit-page" class="content-page settings-page" role="main" hidden aria-labelledby="audit-title">
   <div class="dialog-heading">
     <h2 id="audit-title">Protokoll</h2>
-    <button id="audit-close" class="button secondary" type="button" aria-label="Zurück zu Aufnahmen">← Aufnahmen</button>
+    <button id="audit-close" class="button secondary" type="button" aria-label="Zurück"></button>
   </div>
   <p class="muted">Anmeldungen und Änderungen durch Administratoren. Einträge werden nach 180 Tagen gelöscht.</p>
   <div class="dialog-actions">
@@ -83,7 +83,7 @@ export function initAudit(m: Management) {
     leave: () => !m.isBusy(),
     enter: () => loadAudit(false),
   });
-  $('audit-close').onclick = () => navigate('recordings');
+  $('audit-close').onclick = goBack;
   $('audit-refresh').onclick = () => void loadAudit(false);
   $('audit-more').onclick = () => void loadAudit(true);
 }

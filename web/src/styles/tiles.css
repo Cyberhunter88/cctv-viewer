@@ -8,10 +8,11 @@
  .camera-group.hotspot-primary,.camera-tile.hotspot-primary { grid-column:span 2; grid-row:span 2; }
  @media (max-width:700px) { .camera-group.hotspot-primary,.camera-tile.hotspot-primary { grid-column:auto; grid-row:auto; } }
 
- .camera-tile { position:relative; display:grid; grid-template-rows:minmax(0,1fr) auto; width:100%; min-width:0; overflow:hidden; background:var(--video); border:1px solid var(--line); border-radius:var(--radius); }
- :root[data-theme=light] .camera-tile { border-color:#c4cad3; }
+ .camera-tile { position:relative; display:grid; width:100%; min-width:0; overflow:hidden; background:var(--video); border-radius:var(--radius-l); }
  .camera-tile > video,.camera-tile > .tile-footer { grid-column:1; }
- .camera-tile video { grid-row:1; width:100%; height:100%; min-height:0; object-fit:contain; background:var(--video); touch-action:pan-y; transform-origin:center; }
+ .camera-tile video { grid-row:1; width:100%; height:auto; min-height:0; aspect-ratio:var(--picture-aspect,16/9);
+  /* A picture never grows taller than the room above the bars. */
+  max-height:calc(100dvh - var(--bottom-nav) - var(--bottom-transport) - var(--space-5)); object-fit:contain; background:var(--video); touch-action:pan-y; transform-origin:center; }
  .camera-tile.frame-pending video { visibility:hidden; }
  .tile-header { position:absolute; inset:0 0 auto; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-2) var(--space-3); background:linear-gradient(#000000b8,#0000); color:var(--video-text); font-size:13px; pointer-events:none; }
  .tile-title { display:block; min-width:44px; min-height:44px; margin-block:-8px; padding:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; background:transparent; color:inherit; font:inherit; font-weight:600; text-align:left; text-shadow:0 1px 2px #000c; pointer-events:auto; }
@@ -26,22 +27,30 @@
  @keyframes tile-spin { to { transform:rotate(360deg); } }
  .tile-retry { flex-shrink:0; padding:8px 14px; border:1px solid #ffffff59; border-radius:var(--radius-s); background:#ffffff1f; color:var(--video-text); font-weight:600; pointer-events:auto; }
  .tile-retry:hover { background:#ffffff33; }
- .camera-tile .tile-progress { grid-row:1; grid-column:1; align-self:end; z-index:2; height:3px; background:var(--video-focus); transform:scaleX(0); transform-origin:left; pointer-events:none; }
- .camera-tile .tile-footer { grid-row:2; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); padding:6px var(--space-2) 6px var(--space-3); background:var(--panel); color:var(--text); border-top:1px solid var(--line); font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; }
- .tile-footer > span:nth-child(2) { margin-right:auto; color:var(--muted); font-family:var(--font); }
- .tile-actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-1); max-width:100%; min-width:0; margin-left:auto; font-family:var(--font); }
- .camera-tile .tile-actions button { display:inline-flex; align-items:center; justify-content:center; flex:none; height:44px; padding:0 12px; border:1px solid transparent; border-radius:var(--radius-s); background:var(--surface); color:var(--text); font-size:13px; font-weight:600; white-space:nowrap; }
- .camera-tile .tile-actions button:hover { background:var(--surface-strong); }
+ .camera-tile .tile-progress { grid-row:1; grid-column:1; align-self:end; z-index:3; height:3px; background:var(--video-focus); transform:scaleX(0); transform-origin:left; pointer-events:none; }
+ /* Time and buttons lie on the picture instead of a bar below it. */
+ .camera-tile .tile-footer { grid-row:1; align-self:end; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-4) var(--space-1) var(--space-1) var(--space-3); background:linear-gradient(#0000,#000000a8); color:var(--video-text); text-shadow:0 1px 2px #000c; pointer-events:none; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; }
+ .tile-footer > span:nth-child(2) { margin-right:auto; color:var(--video-muted); font-family:var(--font); }
+ .tile-actions { display:flex; align-items:center; max-width:100%; min-width:0; margin-left:auto; font-family:var(--font); }
+ .camera-tile .tile-actions button { display:inline-flex; align-items:center; justify-content:center; flex:none; height:44px; padding:0 12px; border:1px solid transparent; border-radius:22px; background:transparent; color:var(--video-text); font-size:13px; font-weight:600; white-space:nowrap; pointer-events:auto; }
+ .camera-tile .tile-actions button:hover { background:#ffffff2e; }
+ .camera-tile .tile-actions .zoom-toggle { background:#0000008c; }
  .camera-tile .tile-actions :is(.tile-audio,.tile-expand,.tile-pip) { width:44px; padding:0; }
  .camera-tile .tile-actions button[hidden] { display:none; }
  .camera-tile .tile-actions button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); }
- .tile-actions svg { width:20px; height:20px; }
- .camera-tile.no-recording .tile-status { visibility:hidden; }
- .camera-tile.no-recording .tile-footer > span:first-child { color:var(--muted); }
+ .tile-actions svg { width:20px; height:20px; filter:drop-shadow(0 1px 2px #000c); }
+ /* Without a picture there is nothing to hear or enlarge, and an error needs the room. */
+ .camera-tile.no-recording:not(.expanded,:fullscreen) :is(.tile-footer > span,.tile-audio,.tile-pip,.tile-expand),
+ .camera-tile:not(.live-tile,.expanded,:fullscreen):has(.tile-message.error:not([hidden])) :is(.tile-audio,.tile-pip,.tile-expand) { visibility:hidden; }
  .hide-showTimestamps .camera-tile:not(.live-tile) .tile-footer > span:first-child { display:none; }
- .camera-tile.expanded,.camera-tile:fullscreen { position:fixed; inset:var(--space-3); z-index:50; height:auto!important; max-height:none!important; aspect-ratio:auto!important; box-shadow:var(--shadow-2); }
- .camera-tile:fullscreen { inset:0; width:100%; height:100%!important; grid-template-rows:minmax(0,1fr); border:0; border-radius:0; }
- .camera-tile:fullscreen video { height:100%; object-fit:contain!important; }
+ .camera-tile.expanded,.camera-tile:fullscreen { position:fixed; inset:var(--space-3); z-index:50; grid-template-rows:minmax(0,1fr) auto; border:1px solid var(--line); box-shadow:var(--shadow-2); }
+ .camera-tile:is(.expanded,:fullscreen) video { height:100%; max-height:none; aspect-ratio:auto; }
+ /* The enlarged tile keeps a bar of its own below the picture. */
+ .camera-tile.expanded .tile-footer { grid-row:2; align-self:auto; background:var(--panel); color:var(--text); border-top:1px solid var(--line); text-shadow:none; pointer-events:auto; }
+ .camera-tile.expanded .tile-actions button:not([aria-pressed=true]) { background:var(--surface); color:var(--text); }
+ .camera-tile.expanded .tile-actions svg { filter:none; }
+ .camera-tile:fullscreen { inset:0; width:100%; height:100%; grid-template-rows:minmax(0,1fr); border:0; border-radius:0; }
+ .camera-tile:fullscreen video { object-fit:contain!important; }
  .camera-tile:is(.expanded,:fullscreen) .tile-header { font-size:16px; }
  /* Playback controls inside an enlarged tile: the page transport is not part of the fullscreen element. */
  .tile-transport { display:none; align-items:center; gap:var(--space-1); font-family:var(--font); }
@@ -63,7 +72,7 @@
  @keyframes tile-flash { 0% { opacity:1; transform:scale(.8); } 100% { opacity:0; transform:scale(1.15); } }
  @media (prefers-reduced-motion:reduce) { .tile-flash.visible { animation:none; } }
  /* Fullscreen: the bars lie over the picture and fade out while it plays untouched. */
- .camera-tile:fullscreen .tile-footer { position:absolute; inset:auto 0 0; z-index:3; padding:var(--space-4) var(--space-4) var(--space-3); border:0; background:linear-gradient(#0000,#000000c8); color:var(--video-text); }
+ .camera-tile:fullscreen .tile-footer { pointer-events:auto; position:absolute; inset:auto 0 0; z-index:3; padding:var(--space-4) var(--space-4) var(--space-3); border:0; background:linear-gradient(#0000,#000000c8); color:var(--video-text); }
  .camera-tile:fullscreen .tile-footer :is(.tile-transport button:not(.tile-play),.tile-actions button) { background:#ffffff1f; color:var(--video-text); }
  .camera-tile:fullscreen .tile-footer :is(.tile-transport button:not(.tile-play),.tile-actions button):hover { background:#ffffff38; }
  .camera-tile:is(:fullscreen,.expanded) :is(.tile-header,.tile-footer) { transition:opacity .25s ease; }
@@ -86,18 +95,11 @@
   /* Small pictures keep room for the retry button. */
   .tile-message { inset-block:36px 0; }
   .tile-message.error .symbol { display:none; }
-  .tile-footer > span:nth-child(2) { display:none; }
+  .tile-footer > span:nth-child(2),.camera-tile:not(.expanded,:fullscreen) .tile-footer:has(.zoom-toggle) > span:first-child { display:none; }
   .camera-tile.expanded { inset:0; border-radius:0; }
-  .camera-tile:not(.live-tile,.expanded,:fullscreen) { aspect-ratio:auto!important; grid-template-rows:auto auto; }
-  .camera-tile:not(.live-tile,.expanded,:fullscreen) video { aspect-ratio:var(--picture-aspect,16/9); height:auto; max-height:70dvh; }
   /* Upright and enlarged: the time moves above the buttons instead of being squeezed. */
   .camera-tile:is(.expanded,:fullscreen) .tile-footer { flex-wrap:wrap; }
   .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:first-child { flex-basis:100%; }
- }
- /* Phone held sideways: a tile never grows taller than the screen. */
- @media (min-width:701px) and (max-width:1000px) and (max-height:500px) {
-  .camera-tile:not(.expanded,:fullscreen) { max-height:calc(100dvh - var(--space-5)); }
-  .live-tile:not(.expanded,:fullscreen) video { max-height:calc(100dvh - 88px); }
  }
  /* Enlarged tiles reach into the display cutout and behind the system bars. */
  .camera-tile:is(.expanded,:fullscreen) .tile-header { padding:calc(var(--space-2) + env(safe-area-inset-top)) calc(var(--space-3) + env(safe-area-inset-right)) var(--space-2) calc(var(--space-3) + env(safe-area-inset-left)); }
