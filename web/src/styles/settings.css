@@ -32,6 +32,13 @@
  /* User list: search and "Neuer Benutzer" share one row above the list. */
  .user-toolbar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--space-3); }
  .user-toolbar > label { flex:1 1 260px; margin-bottom:0; }
+ /* Camera rights: the list only matters for viewers with a restriction. */
+ .camera-rights { display:grid; gap:var(--space-2); }
+ .settings-page .camera-rights > label { margin-bottom:0; }
+ #user-form:has([name=role] option[value=admin]:checked) .camera-rights,.camera-rights:not(:has([name=restricted]:checked)) :is(.camera-picks,small) { display:none; }
+ .camera-pick-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); gap:0 var(--space-4); }
+ .settings-page .camera-pick-list label:has(> input[type=checkbox]) { flex-wrap:nowrap; min-height:44px; margin:0; }
+ .camera-pick-list label span { min-width:0; overflow-wrap:anywhere; }
  .content-page .button,.content-page button { min-height:44px; }
  @media (max-width:700px) {
   .form-row,.settings-page .form-row { grid-template-columns:minmax(0,1fr); }

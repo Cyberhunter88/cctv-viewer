@@ -21,6 +21,9 @@ type localUser struct {
 	Role     string `json:"role"`
 	Disabled bool   `json:"disabled"`
 	TOTP     bool   `json:"totp"`
+	// Restricted accounts see only the listed cameras.
+	Restricted bool     `json:"restricted"`
+	Cameras    []string `json:"cameras"`
 }
 
 func (a *App) registerManagement(m *http.ServeMux) {
@@ -29,6 +32,8 @@ func (a *App) registerManagement(m *http.ServeMux) {
 	m.HandleFunc("GET /api/admin/users", a.protect(true, a.users))
 	m.HandleFunc("POST /api/admin/users", a.protect(true, a.audit("user.save", a.saveUser)))
 	m.HandleFunc("DELETE /api/admin/users/{name}", a.protect(true, a.audit("user.delete", a.deleteUser)))
+	m.HandleFunc("GET /api/admin/camera-groups", a.protect(true, a.cameraGroups))
+	m.HandleFunc("PUT /api/admin/camera-groups", a.protect(true, a.audit("camera-groups.save", a.saveCameraGroups)))
 	m.HandleFunc("GET /api/admin/audit", a.protect(true, a.auditList))
 	m.HandleFunc("GET /api/admin/backup", a.protect(true, a.audit("backup.export", a.backupExport)))
 	m.HandleFunc("POST /api/admin/backup", a.protect(true, a.audit("backup.import", a.backupImport)))
@@ -54,7 +59,23 @@ func (a *App) users(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, "Benutzer nicht lesbar")
 			return
 		}
+		u.Cameras = []string{}
 		out = append(out, u)
+	}
+	if rows.Err() != nil {
+		fail(w, 500, "Benutzer nicht lesbar")
+		return
+	}
+	rows.Close()
+	rules, e := a.db.cameraRules(r.Context(), "local")
+	if e != nil {
+		fail(w, 500, "Benutzer nicht lesbar")
+		return
+	}
+	for i := range out {
+		if cameras, ok := rules[out[i].Username]; ok {
+			out[i].Restricted, out[i].Cameras = true, cameras
+		}
 	}
 	jsonOut(w, 200, out)
 }
@@ -65,8 +86,11 @@ func (a *App) saveUser(w http.ResponseWriter, r *http.Request) {
 		Disabled bool   `json:"disabled"`
 		Password string `json:"password"`
 		Create   bool   `json:"create"`
+		// A missing value leaves the camera rights of the account unchanged.
+		Restricted *bool    `json:"restricted"`
+		Cameras    []string `json:"cameras"`
 	}
-	if !decode(w, r, &in) {
+	if !decodeLimit(w, r, &in, 64*1024) {
 		return
 	}
 	setAuditTarget(r, in.Username)
@@ -127,6 +151,13 @@ func (a *App) saveUser(w http.ResponseWriter, r *http.Request) {
 			_, e = tx.Exec(`DELETE FROM sessions WHERE kind='local' AND subject=?`, in.Username)
 		}
 	}
+	if e == nil && in.Restricted != nil {
+		e = setCameraRule(tx, "local", in.Username, *in.Restricted, in.Cameras)
+		if errors.Is(e, errUnknownCamera) {
+			fail(w, 400, e.Error())
+			return
+		}
+	}
 	if e != nil || tx.Commit() != nil {
 		fail(w, 500, "Benutzer konnte nicht gespeichert werden")
 		return
@@ -157,6 +188,10 @@ func (a *App) deleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, e = tx.Exec(`DELETE FROM sessions WHERE kind='local' AND subject=?`, name); e == nil {
 		_, e = tx.Exec(`DELETE FROM admins WHERE username=?`, name)
+	}
+	if e == nil {
+		// A later account with the same name must not inherit the rights.
+		e = setCameraRule(tx, "local", name, false, nil)
 	}
 	if e == nil {
 		_, e = tx.Exec(`DELETE FROM user_preferences WHERE owner=?`, preferenceOwner(Session{Kind: "local", Subject: name}))

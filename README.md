@@ -144,20 +144,27 @@ E-Mail-Adressen werden nicht als Identität verwendet. Adminfreigaben impliziere
 Lesezugriff. Ohne passende Freigabe bleibt der Zugang gesperrt.
 
 Betrachter können alle eingerichteten Kameras ansehen, durchsuchen und synchronisiert abspielen; Administratoren zusätzlich Kameras, lokale Benutzer und Einstellungen
-verwalten und manuelle Scans starten. Es gibt keine Rechte pro Kamera.
+verwalten und manuelle Scans starten. Betrachter lassen sich auf einzelne Kameras
+beschränken, siehe [Rechte pro Kamera](#rechte-pro-kamera-ab-0221).
 Nach erfolgreichem Test kann `CTV_LOCAL_ADMIN=false` die lokale Anmeldung
 vollständig abschalten, sofern kein Webwert diese Vorgabe überschreibt. Im Browser
 ist das Abschalten erst nach erfolgreicher OIDC-Administrator-Testanmeldung möglich.
 Bei nicht erreichbarem OIDC-Discovery-Endpunkt schlägt
 der Start fehl; der Container startet nach Wiederverfügbarkeit erneut.
 
-Sitzungen laufen standardmäßig nach acht Stunden ab. Die Webeinstellung
-„Sitzungsdauer“ beziehungsweise `CTV_SESSION_MINUTES` gilt für neue Sitzungen
-(15–1440 Minuten). Logout widerruft die lokale Sitzung, beendet
-aber nicht die globale Sitzung beim Identity Provider. OIDC-Sitzungen werden beim
-Neustart verworfen, damit geänderte Freigaben sicher wirksam werden. Im Browser aktivierte OIDC-Änderungen widerrufen bestehende OIDC-Sitzungen sofort.
-Bei Gruppenänderungen ausschließlich beim Identity Provider den Viewer neu
-starten oder bestehende Sitzungen ablaufen lassen.
+Eine Anmeldung bleibt standardmäßig 30 Tage ohne Nutzung gültig. Jede Nutzung
+verlängert sie, nach 90 Tagen ist immer eine neue Anmeldung nötig. Die Webeinstellung
+„Angemeldet bleiben“ beziehungsweise `CTV_SESSION_MINUTES` (15–129600 Minuten) ändert
+die Dauer. Für gemeinsam genutzte Geräte eine kürzere Dauer wählen oder abmelden.
+Logout widerruft die lokale Sitzung, beendet aber nicht die globale Sitzung beim
+Identity Provider.
+
+OIDC-Sitzungen überstehen einen Neustart (ab 0.22.1). Geänderte OIDC-Einstellungen
+beenden sie weiterhin, im Browser sofort und in der `.env` beim nächsten Start.
+**Änderungen, die nur beim Identity Provider erfolgen, erfährt der Viewer erst bei der
+nächsten Anmeldung.** Nach dem Entzug einer Gruppe oder dem Sperren eines SSO-Kontos
+deshalb dessen Sitzungen unter **Verwaltung → Alle Sitzungen** beenden; ein Neustart
+genügt dafür nicht mehr.
 
 ## Benutzer und Webeinstellungen
 
@@ -174,6 +181,17 @@ SSO-Passwörter beim Provider. Unter **Meine Sitzungen** lassen sich eigene akti
 Anmeldungen einzeln oder gemeinsam beenden; Administratoren können unter
 **Verwaltung → Alle Sitzungen** zusätzlich fremde Sitzungen beenden. Löschen,
 Zurücksetzen und Beenden fragen in einem eigenen Dialog nach, der die Aktion benennt.
+
+### Rechte pro Kamera (ab 0.22.1)
+
+Unter **Einstellungen → Benutzer** beschränkt „Nur ausgewählte Kameras anzeigen“ einen
+lokalen Betrachter auf die angekreuzten Kameras. Für SSO-Konten gelten die dort
+eingetragenen Gruppen: Ein Betrachter sieht die Kameras aller seiner eingetragenen
+Gruppen; ohne eingetragene Gruppe sieht er alle. Administratoren sehen immer alles.
+Die Beschränkung gilt für Aufnahmen, Suche, Livebild, Vorschaubilder und Kalender.
+Regeländerungen wirken sofort, eine neue Gruppenzugehörigkeit ab der nächsten Anmeldung.
+Neu angelegte Kameras sind für eingeschränkte Konten erst nach der Auswahl sichtbar.
+Die RTSP-Freigabe im Heimnetz hat eigene Zugangsdaten und kennt diese Rechte nicht.
 
 Suche und Einstellungen sind feste Seiten mit Direktlinks und Browser-Zurück/
 Vorwärts. Beim Verlassen der Aufnahmen pausieren Bild und Ton; Datum, Kameras
@@ -324,6 +342,16 @@ den sichtbaren Bereich. Der Trenner darüber verändert die Timeline-Höhe, auch
 Pfeiltasten. Die Wiedergabesteuerung über den Kamerabildern bleibt beim Scrollen erreichbar.
 Die Untermenüs unter „Einstellungen“ öffnen die persönlichen Einstellungen. Die Kameraauswahl bietet
 „Alle auswählen“ und „Auswahl aufheben“; Seitenangaben zeigen die sichtbaren Kameras.
+
+Der Kalender neben dem Datum markiert Tage mit Aufnahmen, Tage ohne Aufnahmen und noch
+nicht eingelesene Tage (ab 0.22.1). Ist ein Tag zu Ende, läuft die Wiedergabe am folgenden
+Tag weiter. Hat dieser keine Aufnahmen, hält sie mit einem Hinweis an; wird er noch
+eingelesen, geht es danach weiter. Ein Sprung ans Tagesende bleibt dort stehen.
+
+Über den Aufnahmen erscheint eine Warnung, wenn ein Aufnahmeordner nicht erreichbar ist
+oder eine Kamera länger als eingestellt nichts Neues aufgenommen hat (Vorgabe 24 Stunden,
+„Warnen nach Stunden ohne Aufnahme“ in der Kamera, 0 = aus). Die zweite Prüfung setzt die
+automatische Indexierung voraus. Ausgeblendet bleibt die Warnung, bis sich etwas ändert.
 
 Unter „Einstellungen“ können alle Benutzer Farbschema, Oberflächendichte, Raster,
 Seitenverhältnis, Vorladen und Hotspot wählen. Zeitstempel, Tagesübersicht und die

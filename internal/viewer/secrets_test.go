@@ -33,7 +33,8 @@ func TestSecretsLegacyMigrationAndReopen(t *testing.T) {
 		`INSERT INTO camera_live VALUES('camera','{"enabled":true,"username":"synthetic","secret":"synthetic-legacy-camera-secret","sources":{"fast":"rtsp://camera.example.org/sub"}}')`,
 		`INSERT INTO live_share VALUES(1,'{"enabled":true,"username":"synthetic","secret":"synthetic-legacy-share-secret"}')`,
 		`INSERT INTO settings VALUES(1,7,'{"oidcSecret":"synthetic-legacy-oidc-secret","cacheMB":64}')`,
-		`INSERT INTO sessions VALUES('session','user','user','admin','local','synthetic-legacy-csrf',9999999999)`,
+		`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires) VALUES('session','user','user','admin','local','synthetic-legacy-csrf',9999999999)`,
+		`INSERT INTO app_state VALUES('state','synthetic-legacy-state')`,
 		`INSERT INTO oidc_flows VALUES('flow','synthetic-legacy-nonce','synthetic-legacy-verifier',9999999999)`,
 	} {
 		if _, err = legacy.Exec(query); err != nil {
@@ -67,6 +68,9 @@ func TestSecretsLegacyMigrationAndReopen(t *testing.T) {
 		}
 		if column.table == "sessions" {
 			id = "session"
+		}
+		if column.table == "app_state" {
+			id = "state"
 		}
 		if column.table == "oidc_flows" {
 			id = "flow"

@@ -21,6 +21,7 @@ type secretColumn struct{ table, id, column string }
 var secretColumns = []secretColumn{
 	{"camera_live", "camera_id", "payload"}, {"live_share", "id", "payload"}, {"settings", "id", "payload"},
 	{"sessions", "hash", "csrf"}, {"oidc_flows", "hash", "nonce"}, {"oidc_flows", "hash", "verifier"},
+	{"app_state", "key", "value"},
 }
 
 func secretScope(table, id, column string) string { return table + "/" + id + "/" + column }

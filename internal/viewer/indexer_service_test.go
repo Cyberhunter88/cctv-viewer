@@ -113,12 +113,12 @@ func TestDayRefreshDoesNotStartAnotherScan(t *testing.T) {
 		t.Fatal(err)
 	}
 	refresh := httptest.NewRecorder()
-	a.day(refresh, httptest.NewRequest("GET", "/api/day?date=2026-10-14&refresh=1", nil))
+	a.day(refresh, adminRequest("/api/day?date=2026-10-14&refresh=1"))
 	if refresh.Code != 200 || a.scanStatus().Running || a.scanStatus().Completion != 0 {
 		t.Fatal(refresh.Code, a.scanStatus())
 	}
 	open := httptest.NewRecorder()
-	a.day(open, httptest.NewRequest("GET", "/api/day?date=2026-10-14", nil))
+	a.day(open, adminRequest("/api/day?date=2026-10-14"))
 	if open.Code != 200 {
 		t.Fatal(open.Code, open.Body.String())
 	}
@@ -126,7 +126,7 @@ func TestDayRefreshDoesNotStartAnotherScan(t *testing.T) {
 		t.Fatal(status)
 	}
 	reopen := httptest.NewRecorder()
-	a.day(reopen, httptest.NewRequest("GET", "/api/day?date=2026-10-14", nil))
+	a.day(reopen, adminRequest("/api/day?date=2026-10-14"))
 	if reopen.Code != 200 {
 		t.Fatal(reopen.Code, reopen.Body.String())
 	}
@@ -134,14 +134,14 @@ func TestDayRefreshDoesNotStartAnotherScan(t *testing.T) {
 		t.Fatal("reopening the day started a duplicate scan", status)
 	}
 	nextDay := httptest.NewRecorder()
-	a.day(nextDay, httptest.NewRequest("GET", "/api/day?date=2026-10-15", nil))
+	a.day(nextDay, adminRequest("/api/day?date=2026-10-15"))
 	if nextDay.Code != 200 || a.scanStatus().Running || a.scanStatus().Completion != 1 {
 		t.Fatal("changing the day repeated a recursive scan", nextDay.Code, a.scanStatus())
 	}
 	a.index.mu.Lock()
 	a.index.last[scanScopeKey(camera, "2026-10-14")] = time.Now().Add(-time.Minute)
 	a.index.mu.Unlock()
-	a.day(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/day?date=2026-10-15", nil))
+	a.day(httptest.NewRecorder(), adminRequest("/api/day?date=2026-10-15"))
 	if status := waitIndex(t, a); status.Completion != 2 {
 		t.Fatal("expired recursive source was not checked", status)
 	}

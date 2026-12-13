@@ -24,6 +24,22 @@
       </div>
       <dl class="shortcut-list"></dl>
     </dialog>
+    <dialog id="calendar-dialog" class="calendar-dialog" aria-labelledby="calendar-title">
+      <div class="calendar-heading">
+        <button id="calendar-previous" class="icon-button" type="button" aria-label="Vorheriger Monat" title="Vorheriger Monat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <h2 id="calendar-title" aria-live="polite"></h2>
+        <button id="calendar-next" class="icon-button" type="button" aria-label="Nächster Monat" title="Nächster Monat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+      <table class="calendar-month" aria-labelledby="calendar-title">
+        <thead><tr><th scope="col" abbr="Montag">Mo</th><th scope="col" abbr="Dienstag">Di</th><th scope="col" abbr="Mittwoch">Mi</th><th scope="col" abbr="Donnerstag">Do</th><th scope="col" abbr="Freitag">Fr</th><th scope="col" abbr="Samstag">Sa</th><th scope="col" abbr="Sonntag">So</th></tr></thead>
+        <tbody id="calendar-days"></tbody>
+      </table>
+      <p class="calendar-legend" aria-hidden="true"><span data-state="recorded">Aufnahmen</span><span data-state="empty">keine</span><span data-state="unknown">nicht eingelesen</span></p>
+      <p id="calendar-status" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="calendar-today" class="button secondary" type="button">Heute</button><button id="calendar-close" class="button secondary" type="button">Schließen</button>
+      </div>
+    </dialog>
     <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
       <h2 id="confirm-title"></h2>
       <p id="confirm-message"></p>
@@ -118,10 +134,17 @@
               <span id="index-dot" class="secure-dot" aria-hidden="true"></span><span id="scan-status">Index bereit</span><span id="scan-status-short">Index bereit</span><button id="rescan" class="icon-button" title="Tag neu einlesen" aria-label="Tag neu einlesen" hidden>↻</button>
             </div>
           </div>
+          <div id="camera-alerts" class="camera-alerts" role="status" hidden>
+            <details id="camera-alerts-details">
+              <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4L12 4ZM12 10v4.5M12 17.2v.1"/></svg><span id="camera-alerts-summary"></span></summary>
+              <ul id="camera-alerts-list"></ul>
+            </details>
+            <button id="camera-alerts-close" class="icon-button" type="button" aria-label="Warnung ausblenden" title="Ausblenden">×</button>
+          </div>
           <section class="archive-controls" aria-label="Aufnahmen auswählen">
             <div class="view-toolbar">
               <div class="date-control">
-                <button id="prev-day" class="icon-button" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><input id="date" type="date" aria-label="Aufnahmedatum"><button id="next-day" class="icon-button" aria-label="Nächster Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button id="today" class="text-button">Heute</button>
+                <button id="prev-day" class="icon-button" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button id="calendar-open" class="icon-button" type="button" aria-label="Kalender mit Aufnahmetagen öffnen" title="Kalender" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></svg></button><input id="date" type="date" aria-label="Aufnahmedatum"><button id="next-day" class="icon-button" aria-label="Nächster Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button id="today" class="text-button">Heute</button>
               </div>
               <div id="view-options" class="view-options">
                 <label class="compact-label">
@@ -252,7 +275,7 @@
               </section>
             </div>
             <div class="preferences-footer">
-              <span class="muted">CCTV Viewer · Version 0.22.0</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
+              <span class="muted">CCTV Viewer · Version 0.22.1</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
             </div>
           </form>
         </section>
@@ -365,6 +388,9 @@
                 </label>
                 <label class="checkbox"><input name="supportsZoom" type="checkbox" checked><span>Diese Kamera hat ein Zoom-Objektiv</span></label>
               </fieldset>
+              <label>
+                Warnen nach Stunden ohne Aufnahme<input name="alertHours" type="number" value="24" min="0" max="720" step="1" required><small>Bei Aufnahme nur nach Bewegung größer wählen. 0 schaltet alle Warnungen für diese Kamera aus. Die Prüfung setzt die automatische Indexierung voraus.</small>
+              </label>
               <details id="camera-advanced" class="camera-advanced">
                 <summary>Erweiterte Einstellungen</summary>
                 <label>

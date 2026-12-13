@@ -18,7 +18,12 @@ func (a *App) liveWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	if _, e := a.db.Camera(id); e != nil {
+	access, e := a.sessionCameras(r)
+	if e != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
+	if _, e := a.db.Camera(id); e != nil || !access.allows(id) {
 		fail(w, 404, "Kamera nicht gefunden")
 		return
 	}
@@ -80,7 +85,12 @@ func (a *App) liveWebSocket(w http.ResponseWriter, r *http.Request) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if _, err := a.session(r); err != nil {
+				// A withdrawn camera right ends the stream like an ended session.
+				s, err := a.session(r)
+				if err == nil {
+					access, err = a.cameraAccess(ctx, s)
+				}
+				if err != nil || !access.allows(id) {
 					cancel()
 					return
 				}

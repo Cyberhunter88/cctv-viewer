@@ -26,7 +26,7 @@ type configBackup struct {
 
 // runtimeFree strips fields that describe indexing state rather than configuration.
 func runtimeFree(c Camera) Camera {
-	c.SourceStatus, c.LastScan, c.LastRecording, c.IndexedVideos, c.Detection = "", 0, 0, 0, nil
+	c.SourceStatus, c.LastScan, c.LastRecording, c.IndexedVideos, c.Detection, c.Alert = "", 0, 0, 0, nil, ""
 	return c
 }
 

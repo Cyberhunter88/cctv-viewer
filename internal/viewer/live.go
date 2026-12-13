@@ -161,8 +161,13 @@ func (a *App) liveInfo(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Kameras nicht lesbar")
 		return
 	}
+	access, err := a.sessionCameras(r)
+	if err != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
 	capabilities := map[string]liveCapability{}
-	for _, cam := range cams {
+	for _, cam := range access.filter(cams) {
 		c, e := a.db.liveCamera(cam.ID)
 		if e != nil {
 			fail(w, 500, "Livekonfiguration nicht lesbar")

@@ -1,6 +1,7 @@
 export interface StorageDay {date:string;videos:number;bytes:number}
 export interface StorageCamera {id:string;name:string;videos:number;bytes:number;oldest:number;newest:number;days:StorageDay[]}
-export interface StorageOverview {cameras:StorageCamera[];videos:number;bytes:number;days:number}
+export interface StorageDisk {cameras:string[];free:number;total:number;dailyBytes:number}
+export interface StorageOverview {disks?:StorageDisk[];cameras:StorageCamera[];videos:number;bytes:number;days:number}
 
 const units=['B','KiB','MiB','GiB','TiB'];
 const number=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
@@ -17,4 +18,15 @@ export function formatBytes(bytes:number):string{
 export function dailyAverage(days:StorageDay[]):number{
  const active=days.filter(day=>day.videos>0);
  return active.length?active.reduce((sum,day)=>sum+day.bytes,0)/active.length:0;
+}
+
+/** Days until the disk is full at the present rate, undefined without enough history. */
+export function remainingDays(disk:StorageDisk):number|undefined{
+ return disk.dailyBytes>0?Math.floor(disk.free/disk.dailyBytes):undefined;
+}
+export function diskText(disk:StorageDisk):string{
+ const days=remainingDays(disk),space=formatBytes(disk.free)+' von '+formatBytes(disk.total)+' frei';
+ if(days===undefined)return space;
+ const left=days>3650?'mehr als 10 Jahre':days<1?'weniger als einen Tag':days===1?'etwa 1 Tag':'etwa '+days.toLocaleString('de-DE')+' Tage';
+ return space+' · reicht noch '+left+', wenn keine alten Aufnahmen gelöscht werden';
 }

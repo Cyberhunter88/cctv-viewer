@@ -20,9 +20,14 @@ func (a *App) streamFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	access, e := a.sessionCameras(r)
+	if e != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
 	a.mediaMu.Lock()
 	s := a.streams[id]
-	if s == nil || s.owner != a.streamOwner(r) {
+	if s == nil || s.owner != a.streamOwner(r) || !access.allows(s.camera) {
 		a.mediaMu.Unlock()
 		fail(w, 404, "Streaming-Sitzung nicht verfügbar")
 		return

@@ -48,6 +48,7 @@
  .storage-table .numeric { text-align:right; font-variant-numeric:tabular-nums; }
  .storage-table thead th { background:var(--surface); color:var(--muted); font-weight:600; }
  .storage-table tbody th { font-weight:600; white-space:normal; }
+ .storage-disk { margin:0; padding:10px 12px; border-top:1px solid var(--line); color:var(--muted); overflow-wrap:anywhere; }
  .storage-table tfoot :is(th,td) { border-bottom:0; font-weight:700; }
 
  /* Disclosure blocks */

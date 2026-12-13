@@ -1,7 +1,7 @@
 export interface CameraEditorCamera {
  id:string;name:string;folder:string;pattern:string;timezone:string;offset:number;
  format?:string;indexingMode?:string;directoryPattern?:string;viewMode?:string;
- wideMarker?:string;zoomMarker?:string;zoomOffset?:number;supportsZoom?:boolean;
+ wideMarker?:string;zoomMarker?:string;zoomOffset?:number;supportsZoom?:boolean;alertHours?:number;
 }
 
 /** Form state of the camera page: filling, comparing and resetting the fields. */
@@ -17,7 +17,7 @@ export function initCameraEditor(form:HTMLFormElement){
  }
  function cameraInput():CameraEditorCamera{
   const value=(name:string)=>(form.elements.namedItem(name) as HTMLInputElement|HTMLSelectElement)?.value;
-  return {id:String(value('id')||''),name:String(value('name')),folder:String(value('folder')),pattern:String(value('pattern')),timezone:String(value('timezone')),offset:Number(value('offset')),format:String(value('format')),indexingMode:String(value('indexingMode')),directoryPattern:String(value('directoryPattern')),viewMode:String(value('viewMode')),wideMarker:String(value('wideMarker')),zoomMarker:String(value('zoomMarker')),zoomOffset:Number(value('zoomOffset')),supportsZoom:(form.elements.namedItem('supportsZoom') as HTMLInputElement)?.checked ?? true};
+  return {id:String(value('id')||''),name:String(value('name')),folder:String(value('folder')),pattern:String(value('pattern')),timezone:String(value('timezone')),offset:Number(value('offset')),format:String(value('format')),indexingMode:String(value('indexingMode')),directoryPattern:String(value('directoryPattern')),viewMode:String(value('viewMode')),wideMarker:String(value('wideMarker')),zoomMarker:String(value('zoomMarker')),zoomOffset:Number(value('zoomOffset')),supportsZoom:(form.elements.namedItem('supportsZoom') as HTMLInputElement)?.checked ?? true,alertHours:Number(value('alertHours'))};
  }
  const snapshot=()=>JSON.stringify(cameraInput());
  const cameraDirty=()=>snapshot()!==baseline;

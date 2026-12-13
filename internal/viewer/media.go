@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"math"
@@ -31,6 +32,7 @@ func sourceFailure(w http.ResponseWriter, e error, missing string) {
 
 type stream struct {
 	id, owner, dir string
+	camera         string
 	cancel         context.CancelFunc
 	done           chan struct{}
 	last           time.Time
@@ -47,10 +49,19 @@ type stream struct {
 	sizes map[string]int64
 }
 
-func (a *App) source(id string) (Recording, *os.File, error) {
-	r, e := a.db.Recording(id)
+// source opens a recording the session may see. A recording of another camera is
+// reported like a missing one.
+func (a *App) source(req *http.Request, id string) (Recording, *os.File, error) {
+	access, e := a.sessionCameras(req)
 	if e != nil {
-		return r, nil, e
+		return Recording{}, nil, e
+	}
+	r, e := a.db.Recording(id)
+	if e == nil && !access.allows(r.CameraID) {
+		e = sql.ErrNoRows
+	}
+	if e != nil {
+		return Recording{}, nil, e
 	}
 	f, e := openSource(a.root, r.Path)
 	if e != nil {
@@ -99,7 +110,7 @@ func (a *App) sourceChangedSince(r Recording) bool {
 	return e != nil || st.Size() != r.Size || st.ModTime().UnixNano() != r.Mod
 }
 func (a *App) file(w http.ResponseWriter, r *http.Request) {
-	record, f, e := a.source(r.PathValue("id"))
+	record, f, e := a.source(r, r.PathValue("id"))
 	if e != nil {
 		sourceFailure(w, e, "Aufnahme nicht verfügbar; Index gegebenenfalls aktualisieren")
 		return
@@ -119,7 +130,7 @@ func (a *App) file(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "recording.mp4", time.Unix(0, record.Mod), f)
 }
 func (a *App) thumbnail(w http.ResponseWriter, r *http.Request) {
-	record, f, e := a.source(r.PathValue("id"))
+	record, f, e := a.source(r, r.PathValue("id"))
 	if e != nil {
 		sourceFailure(w, e, "Vorschau nicht verfügbar")
 		return

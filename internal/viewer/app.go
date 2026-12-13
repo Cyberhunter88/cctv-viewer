@@ -99,7 +99,10 @@ func New(ctx context.Context, cfg Config, assets fs.FS) (*App, error) {
 		a.Close()
 		return nil, e
 	}
-	a.db.Exec(`DELETE FROM sessions WHERE kind='oidc'`)
+	if e = a.reconcileOIDCSessions(); e != nil {
+		a.Close()
+		return nil, e
+	}
 	if e = a.restoreScans(); e != nil {
 		a.Close()
 		return nil, e
@@ -203,7 +206,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/cameras/folders", a.protect(true, a.cameraFolders))
 	a.registerViewerRoutes(mux)
 	mux.HandleFunc("GET /api/day", a.protect(false, a.day))
-	mux.HandleFunc("GET /api/scan", a.protect(false, func(w http.ResponseWriter, r *http.Request) { jsonOut(w, 200, a.scanStatus()) }))
+	mux.HandleFunc("GET /api/scan", a.protect(false, a.visibleScanStatus))
 
 	mux.HandleFunc("GET /api/recordings/{id}/file", a.protect(false, a.file))
 	mux.HandleFunc("GET /api/recordings/{id}/thumbnail", a.protect(false, a.thumbnail))
@@ -250,6 +253,12 @@ func (a *App) day(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Index nicht lesbar")
 		return
 	}
+	access, e := a.sessionCameras(r)
+	if e != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
+	cams = access.filter(cams)
 	out, e := a.db.DayRecordings(r.Context(), cams, float64(from.Unix()), float64(to.Unix()))
 	if e != nil {
 		fail(w, 500, "Index nicht lesbar")
@@ -258,5 +267,5 @@ func (a *App) day(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("refresh") != "1" {
 		a.startDayScan(date, cams)
 	}
-	jsonOut(w, 200, map[string]any{"recordings": out, "from": from.Unix(), "to": to.Unix(), "scan": a.scanStatus()})
+	jsonOut(w, 200, map[string]any{"recordings": out, "from": from.Unix(), "to": to.Unix(), "scan": access.scan(a.scanStatus())})
 }

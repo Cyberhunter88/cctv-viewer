@@ -45,7 +45,7 @@ func (a *App) createStream(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Streamingprofil, Geschwindigkeit oder Transport ungültig")
 		return
 	}
-	record, f, e := a.source(input.Recording)
+	record, f, e := a.source(r, input.Recording)
 	if e != nil {
 		sourceFailure(w, e, "Aufnahme nicht verfügbar")
 		return
@@ -86,7 +86,7 @@ func (a *App) createStream(w http.ResponseWriter, r *http.Request) {
 			return false
 		}
 		ctx, cancel := context.WithTimeout(a.ctx, 30*time.Minute)
-		s := &stream{id: id, owner: a.streamOwner(r), dir: dir, cancel: cancel, done: make(chan struct{}), last: time.Now(), created: time.Now()}
+		s := &stream{id: id, owner: a.streamOwner(r), camera: record.CameraID, dir: dir, cancel: cancel, done: make(chan struct{}), last: time.Now(), created: time.Now()}
 		args, output := streamArgs(encoder, a.config().VAAPIDevice, profile, input.Offset, duration, input.Speed, input.Transport, dir)
 		cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 

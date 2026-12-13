@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -39,12 +40,13 @@ func OpenStore(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	if version > 7 {
+	if version > 8 {
 		db.Close()
 		return nil, errors.New("Datenbankschema neuer als diese Anwendung")
 	}
-	// Keep one standalone copy before each schema step that rewrites data.
-	for _, step := range []int{4, 5} {
+	// Keep one standalone copy before each schema step that rewrites data or that
+	// older releases refuse.
+	for _, step := range []int{4, 5, 8} {
 		if !fresh && version < step {
 			if err = backupBeforeVersion(db, dir, step); err != nil {
 				db.Close()
@@ -86,6 +88,9 @@ func OpenStore(dir string) (*Store, error) {
 		{"admins", "disabled", "ALTER TABLE admins ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0"},
 		{"admins", "totp_secret", "ALTER TABLE admins ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''"},
 		{"admins", "totp_enabled", "ALTER TABLE admins ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0"},
+		{"sessions", "created", "ALTER TABLE sessions ADD COLUMN created INTEGER NOT NULL DEFAULT 0"},
+		{"sessions", "group_list", "ALTER TABLE sessions ADD COLUMN group_list TEXT NOT NULL DEFAULT '[]'"},
+		{"cameras", "alert_hours", "ALTER TABLE cameras ADD COLUMN alert_hours INTEGER NOT NULL DEFAULT 24"},
 		{"admins", "totp_step", "ALTER TABLE admins ADD COLUMN totp_step INTEGER NOT NULL DEFAULT 0"},
 	} {
 		rows, e := db.Query("PRAGMA table_info(" + migration.table + ")")
@@ -182,12 +187,27 @@ CREATE TABLE IF NOT EXISTS scan_schedule(camera_id TEXT PRIMARY KEY REFERENCES c
 	 CREATE TABLE IF NOT EXISTS live_share(id INTEGER PRIMARY KEY CHECK(id=1),payload TEXT NOT NULL);
 	 CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,ts INTEGER NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,ip TEXT NOT NULL,ok INTEGER NOT NULL);
 	 CREATE INDEX IF NOT EXISTS audit_log_ts ON audit_log(ts);
-	 PRAGMA user_version=7; COMMIT;`); err != nil {
+	 CREATE TABLE IF NOT EXISTS app_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+	 CREATE TABLE IF NOT EXISTS camera_restrictions(kind TEXT NOT NULL,principal TEXT NOT NULL,PRIMARY KEY(kind,principal));
+	 CREATE TABLE IF NOT EXISTS camera_access(kind TEXT NOT NULL,principal TEXT NOT NULL,camera_id TEXT NOT NULL REFERENCES cameras(id) ON DELETE CASCADE,PRIMARY KEY(kind,principal,camera_id));
+	 UPDATE sessions SET created=unixepoch() WHERE created=0;
+	 COMMIT;`); err != nil {
 		db.Close()
 		return nil, err
 	}
 	s := &Store{DB: db}
 	if err = s.initializeSecrets(dir); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if !fresh && version < 8 {
+		if err = s.dropFormerSessionDefault(); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
+	// The version is written last, so an interrupted upgrade starts over.
+	if _, err = db.Exec(`PRAGMA user_version=8`); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -214,4 +234,39 @@ func backupBeforeVersion(db *sql.DB, dir string, step int) error {
 		return err
 	}
 	return os.Chmod(backup, 0600)
+}
+
+// dropFormerSessionDefault removes a stored session duration of 480 minutes. The
+// settings form used to save every field, so this value is almost always the former
+// default and would keep the eight-hour sign-in alive. Other durations stay.
+func (s *Store) dropFormerSessionDefault() error {
+	var payload string
+	err := s.QueryRow(`SELECT payload FROM settings WHERE id=1`).Scan(&payload)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if payload, err = s.settingsPayload(payload); err != nil {
+		return err
+	}
+	values := map[string]json.RawMessage{}
+	if err = json.Unmarshal([]byte(payload), &values); err != nil {
+		return err
+	}
+	if string(values["sessionMinutes"]) != "480" {
+		return nil
+	}
+	delete(values, "sessionMinutes")
+	plain, err := json.Marshal(values)
+	if err != nil {
+		return err
+	}
+	sealed, err := s.sealSettings(string(plain))
+	if err != nil {
+		return err
+	}
+	_, err = s.Exec(`UPDATE settings SET payload=? WHERE id=1`, sealed)
+	return err
 }

@@ -156,6 +156,9 @@ func validateCamera(c Camera, root *os.Root) error {
 	if math.IsNaN(c.ZoomOffset) || math.IsInf(c.ZoomOffset, 0) || math.Abs(c.ZoomOffset) > 86400 || math.Abs(c.ZoomOffset*10-math.Round(c.ZoomOffset*10)) > 0.000001 {
 		return errors.New("Zoom-Zeitversatz ungültig")
 	}
+	if c.AlertHours != nil && (*c.AlertHours < 0 || *c.AlertHours > 720) {
+		return errors.New("Warnung ohne Aufnahme: 0–720 Stunden")
+	}
 	if c.ViewMode == "dual" && (strings.TrimSpace(c.WideMarker) == "" || strings.TrimSpace(c.ZoomMarker) == "" || strings.EqualFold(c.WideMarker, c.ZoomMarker) || len(c.WideMarker) > 100 || len(c.ZoomMarker) > 100) {
 		return errors.New("Zwei unterschiedliche Kennungen für Weitwinkel und Zoom angeben")
 	}
