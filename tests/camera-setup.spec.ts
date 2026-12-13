@@ -16,7 +16,9 @@ test('a new camera goes from its folder to the live setup by keyboard and is rem
  try{
   await page.locator('#new-camera').press('Enter');await expect(page).toHaveURL(/#admin\/cameras\/edit$/);await expect(page.locator('#camera-actions')).toBeHidden();
   await folder(page,'Reolink').press('Enter');await expect(page.locator('#folder-browser [aria-current]')).toBeFocused();
-  await folder(page,'Testkamera-A').press('Enter');await page.getByRole('button',{name:'Diesen Ordner verwenden'}).press('Enter');
+  await folder(page,'Testkamera-A').press('Enter');
+  // A key press does not wait for the button like a click does.
+  await expect(page.locator('#folder-browser [aria-current]')).toHaveText('Testkamera-A');await page.getByRole('button',{name:'Diesen Ordner verwenden'}).press('Enter');
   await expect(field(page,'folder')).toHaveValue('Reolink/Testkamera-A');await expect(field(page,'name')).toHaveValue('Testkamera-A');await expect(page.locator('#browse-folder')).toBeFocused();
   await expect(page.locator('#preview-result')).toContainText('Aufnahmen erkannt: 2 Beispieldateien geprüft.');
   await page.locator('#preview-result summary').press('Enter');await expect(page.locator('#preview-result')).toContainText('14.10.2026, 06:12:17');
@@ -61,6 +63,15 @@ test('recognition reports unreadable files and errors, and drops outdated answer
  await page.keyboard.press('Escape');await answerConfirm(page,true);await expect(page).toHaveURL(/#admin\/cameras$/);
 });
 
+test('a folder cannot be chosen while the next one is still loading',async({page})=>{
+ await login(page);await openPage(page,'admin/cameras');await page.locator('#new-camera').click();await folder(page,'Reolink').click();
+ const choose=page.getByRole('button',{name:'Diesen Ordner verwenden'});await expect(choose).toBeEnabled();
+ let release=()=>{};const held=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/api/cameras/folders?path=Reolink%2F*',async route=>{await held;await route.continue()});
+ await folder(page,'Testkamera-A').click();await expect(choose).toBeDisabled();
+ release();await choose.click();await expect(field(page,'folder')).toHaveValue('Reolink/Testkamera-A');
+});
+
 test('an open camera menu survives rendering the list again',async({page})=>{
  await login(page);await openPage(page,'admin/cameras');
  const entry=page.locator('.camera-entry').first(),menu=entry.locator('details');
@@ -71,10 +82,15 @@ test('an open camera menu survives rendering the list again',async({page})=>{
  await expect(menu).toHaveAttribute('open','');await expect(entry.getByRole('button',{name:/Jetzt einlesen/})).toBeFocused();
 });
 
-test('stream tests answer in plain words and extra streams stay folded away',async({page})=>{
+test('stream tests answer in plain words and only configured streams are unfolded',async({page})=>{
+ // The server may come with live sources of its own, so the configuration is fixed here.
+ const sources={fast:'rtsp://camera.example.org/sub',high:'',zoomFast:'',zoomHigh:''};
+ await page.route('**/api/cameras/*/live',route=>route.fulfill({json:{enabled:true,username:'',hasPassword:false,shared:false,sources}}));
  await page.route('**/live/test',route=>route.fulfill({json:{fast:{ok:true,codecs:{streams:[{codec_type:'video',codec_name:'h264',width:640,height:360}]}},high:{ok:false,message:'Kamera nicht erreichbar'}}}));
  await login(page);await openPage(page,'admin/cameras');await cameraAction(page,'Testkamera-A','Livebild einrichten');
  await expect(page.locator('#live-fast')).toBeVisible();await expect(page.locator('#live-high')).toBeHidden();await expect(page.locator('#live-preload-fast')).toBeHidden();
  await page.locator('#live-test').click();
  await expect(page.locator('#live-test-result li')).toHaveText(['Weitwinkel · Schnell Verbunden · Bild H264 640×360','Weitwinkel · Hohe Qualität Kamera nicht erreichbar']);
+ sources.high='rtsp://camera.example.org/main';await page.reload();
+ await expect(page.locator('#live-high')).toBeVisible();await expect(page.locator('#live-high')).toHaveValue(sources.high);
 });

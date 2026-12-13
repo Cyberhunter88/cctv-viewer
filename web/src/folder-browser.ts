@@ -32,6 +32,9 @@ export function createFolderBrowser({root, api, choose, control}: FolderBrowserO
   async function open(path = '', focus = false) {
     const request = latest.begin();
     root.setAttribute('aria-busy', 'true');
+    // Until the next folder is shown, the button would still choose the previous one.
+    const chooseButton = root.querySelector<HTMLButtonElement>('.folder-choose button');
+    if (chooseButton) chooseButton.disabled = true;
     try {
       const data = await api<{path: string; folders: string[]; limited: boolean}>('/api/cameras/folders?path=' + encodeURIComponent(path), {signal: request.signal});
       if (!request.current()) return;
