@@ -416,6 +416,12 @@ Im Vollbild liegen Name und Wiedergabeleiste über dem Bild und blenden sich nac
 Bild-in-Bild, sofern der Browser es unterstützt. Im Hotspot-Raster markiert ein Symbol
 vor dem Kameranamen, dass ein Klick darauf die große Kachel wählt. Die Oberfläche
 bringt ein Web-App-Manifest mit und lässt sich so als App installieren.
+Das Manifest enthält PNG-Symbole in 192 und 512 Pixeln, darunter ein Symbol für
+maskierte Startbildschirm-Symbole, sowie Verknüpfungen zu Liveansicht, Aufnahmen und
+Suche. Eine Verknüpfung führt auch nach der Anmeldung, bei SSO ebenso, auf ihre Seite.
+Ist der Server beim Start nicht erreichbar, versucht die Fehlerseite es selbst nach
+3, 5 und 10 Sekunden und danach alle 30 Sekunden erneut, sofort bei wiederhergestellter
+Verbindung oder bei Rückkehr in den Vordergrund, im Hintergrund nicht.
 
 ### Barrierefreiheit (ab 0.17.0, erweitert in 0.18.0)
 

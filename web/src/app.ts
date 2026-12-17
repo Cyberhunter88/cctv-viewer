@@ -32,6 +32,7 @@ import {initLogin} from './login';
 import {initCalendar,shiftDate,type MonthDays} from './calendar';
 import {initCameraAlerts} from './camera-alerts';
 import {popoverMenu} from './popover-menu';
+import {createBootRetry} from './boot-retry';
 import type {Camera,Scan,Day} from './types';
 interface Session {preferenceKey:string;name:string;role:'admin'|'viewer';csrf:string;kind:'local'|'oidc'}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -549,6 +550,9 @@ async function boot(){
  const response=await fetch('/api/session');
  if(response.status===401){
   const methods=await api<{local:boolean;oidc:boolean}>('/auth/methods');
+  // The server answers again: no further automatic attempt is needed.
+  bootRetry.stop();bootRetry.succeeded();
+  rememberReturnPage();
   loginForm.hidden=!methods.local;$('oidc-login').hidden=!methods.oidc;$('login-divider').hidden=!(methods.local&&methods.oidc);$('boot-error').hidden=true;$('login').hidden=false;
   // Focus synchronously after revealing the form. Native autofocus on a hidden
   // input can run later in WebKit and steal focus from password entry.
@@ -627,12 +631,27 @@ async function boot(){
   refreshRange()
  }});
  $('boot-error').hidden=true;
+ bootRetry.stop();bootRetry.succeeded();
+ restoreReturnPage();
  $('app').hidden=false;
  startNavigation(()=>session.role==='admin',pause);
  pollingReady=true;
  if(!document.hidden)startPolling();
 }
-function showBootError(error:unknown){$('boot-error-message').textContent=(error as Error).message||'Unbekannter Fehler';$('boot-error').hidden=false}
+function showBootError(error:unknown){$('boot-error-message').textContent=(error as Error).message||'Unbekannter Fehler';$('boot-error').hidden=false;bootRetry.start()}
+// A shortcut such as /#live must survive the sign-in. Local sign-in reloads the same address;
+// single sign-on returns to "/", so the page remembers its target for this tab.
+const returnPageKey='cctv-return-page';
+function rememberReturnPage(){
+ const target=location.hash.slice(1);
+ try{if(target)sessionStorage.setItem(returnPageKey,target)}catch{}
+}
+function restoreReturnPage(){
+ let target:string|null=null;
+ try{target=sessionStorage.getItem(returnPageKey);sessionStorage.removeItem(returnPageKey)}catch{}
+ // Navigation accepts only registered pages; the pattern keeps anything else out of the address.
+ if(target&&!location.hash.slice(1)&&/^[a-z0-9/-]{1,64}$/.test(target))history.replaceState(history.state,'','#'+target);
+}
 async function runBoot(){
  const button=$<HTMLButtonElement>('boot-retry');
  button.disabled=true;
@@ -645,6 +664,19 @@ async function runBoot(){
   button.disabled=false
  }
 }
+const bootAttemptsKey='cctv-boot-attempts';
+const bootRetry=createBootRetry({
+ check:async()=>(await fetch('/auth/methods',{cache:'no-store',credentials:'same-origin'})).ok,
+ reload:()=>location.reload(),
+ status:text=>{const status=$('boot-retry-status');if(status.textContent!==text)status.textContent=text},
+ hidden:()=>document.hidden,
+ attempts:{
+  read:()=>{try{return Number(sessionStorage.getItem(bootAttemptsKey))||0}catch{return 0}},
+  write:value=>{try{if(value)sessionStorage.setItem(bootAttemptsKey,String(value));else sessionStorage.removeItem(bootAttemptsKey)}catch{}}
+ }
+});
+addEventListener('online',()=>bootRetry.now());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bootRetry.now()});
 $('boot-retry').addEventListener('click',()=>void runBoot());
 void runBoot();
 
