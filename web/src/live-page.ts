@@ -1,6 +1,6 @@
 import {registerPage,navigate} from './navigation';
 import {LivePlayer} from './live-player';
-import {liveSelection,type LivePreferences} from './live-state';
+import {liveSelection,liveEmptyText,liveServiceText,type LivePreferences} from './live-state';
 import {gridSize,moveCamera} from './view-state';
 import {attachIdleFade,collapseTile,toggleEnlarged} from './expanded-tile';
 import {wrapChipWithMoveButtons,createReorderToggle} from './chip-order';
@@ -28,8 +28,8 @@ export function initLivePage(c:Context){
  root.hidden=true;
  // Same structure as the recordings page: heading with status, one toolbar, camera chips with a "⋯" menu, grid.
  root.innerHTML=`<div class="page-heading"><div><h1>Liveansicht</h1></div><div class="index-state"><span class="live-dot" aria-hidden="true"></span><span id="live-service-status" role="status"></span></div></div>
- <section class="archive-controls" aria-label="Livekameras auswählen"><div class="view-toolbar"><div id="live-view-options" class="view-options"><label class="compact-label"><span class="sr-only">Kameraraster</span><select id="live-layout" aria-label="Kameraraster"><option value="auto">Automatisch</option><option value="1x1">1 × 1</option><option value="2x2">2 × 2</option><option value="3x3">3 × 3</option><option value="4x4">4 × 4</option></select></label></div></div><section class="camera-selection" aria-label="Livekameraauswahl"><div class="selection-heading"><button id="live-view-options-toggle" class="icon-button view-options-toggle" type="button" aria-label="Ansicht" title="Ansicht" aria-expanded="false" aria-controls="live-view-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button><details id="live-selection-menu" class="popover-menu"><summary class="icon-button" aria-label="Kameraaktionen" title="Kameraaktionen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="popover-panel"><button id="live-select-all" class="text-button" type="button">Alle auswählen</button><button id="live-select-none" class="text-button" type="button">Auswahl aufheben</button></div></details></div><p id="live-reorder-hint" class="setting-help" hidden>Mit ‹ und › verschieben. Alternativ eine Kamera ziehen oder Alt + Pfeil links/rechts drücken.</p><div id="live-camera-filters" class="camera-filters"></div><div id="live-page-controls" class="camera-page-controls"><span id="live-range" role="status"></span><button id="live-prev" class="icon-button" type="button" aria-label="Vorherige Kameraseite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button id="live-next" class="icon-button" type="button" aria-label="Nächste Kameraseite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></section></section>
- <p id="live-empty" class="empty-filter-hint"></p><div id="live-grid" class="video-grid live-grid"></div><p class="live-setup-row"><button id="live-setup" class="text-button" type="button">Livequellen einrichten</button></p>`;
+ <section class="archive-controls" aria-label="Livekameras auswählen"><div class="view-toolbar"><div id="live-view-options" class="view-options"><label class="compact-label"><span class="compact-caption">Raster</span><select id="live-layout" aria-label="Kameraraster"><option value="auto">Automatisch</option><option value="1x1">1 × 1</option><option value="2x2">2 × 2</option><option value="3x3">3 × 3</option><option value="4x4">4 × 4</option></select></label></div></div><section class="camera-selection" aria-label="Livekameraauswahl"><div class="selection-heading"><button id="live-view-options-toggle" class="icon-button view-options-toggle" type="button" aria-label="Ansicht" title="Ansicht" aria-expanded="false" aria-controls="live-view-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button><details id="live-selection-menu" class="popover-menu"><summary class="icon-button" aria-label="Kameraaktionen" title="Kameraaktionen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="popover-panel"><button id="live-select-all" class="text-button" type="button">Alle auswählen</button><button id="live-select-none" class="text-button" type="button">Auswahl aufheben</button></div></details></div><p id="live-reorder-hint" class="setting-help" hidden>Mit ‹ und › verschieben. Alternativ eine Kamera ziehen oder Alt + Pfeil links/rechts drücken.</p><div id="live-camera-filters" class="camera-filters"></div><div id="live-page-controls" class="camera-page-controls"><span id="live-range" role="status"></span><button id="live-prev" class="icon-button" type="button" aria-label="Vorherige Kameraseite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button id="live-next" class="icon-button" type="button" aria-label="Nächste Kameraseite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></section></section>
+ <div id="live-empty" class="empty-filter-hint live-empty"><p id="live-empty-text"></p><button id="live-empty-setup" class="button primary" type="button" hidden>Livequellen einrichten</button></div><div id="live-grid" class="video-grid live-grid"></div><p class="live-setup-row"><button id="live-setup" class="text-button" type="button">Livequellen einrichten</button></p>`;
  document.querySelector('.workspace')!.append(root);
  const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.querySelector<T>('#'+id)!;
  let info:LiveInfo={ready:false,message:'',cameras:{}},reorderMode=false,active=false,page=0,generation=0,audio:HTMLVideoElement|undefined,poll:ReturnType<typeof setTimeout>|undefined;
@@ -43,8 +43,11 @@ export function initLivePage(c:Context){
   const prefs=c.preferences(),cameras=c.cameras(),ids=cameras.map(camera=>camera.id),{order,selected}=liveSelection(prefs,ids);
   if(prefs.liveCameras===undefined){selected.clear();for(const id of ids)if(info.cameras[id]?.enabled)selected.add(id)}
   const focused=document.activeElement instanceof HTMLElement?document.activeElement.id:'';
-  $('live-service-status').textContent=info.message;
-  $('live-setup').hidden=!c.admin();
+  $('live-service-status').textContent=liveServiceText(info,c.admin());
+  const configured=ids.filter(id=>info.cameras[id]?.enabled).length,needsSetup=!!cameras.length&&!configured;
+  // Without any source the setup is the one useful step, so it moves into the empty state.
+  $('live-setup').hidden=!c.admin()||needsSetup;
+  $('live-empty-setup').hidden=!c.admin()||!needsSetup;
   const filters=$('live-camera-filters');
   filters.replaceChildren();
   for(const id of order){
@@ -100,8 +103,8 @@ export function initLivePage(c:Context){
   const keys=new Set(visible.flatMap(id=>openZoom.has(id)&&zoomAvailable(id)?[id+':wide',id+':zoom']:[id+':wide']));
   for(const [key,node] of nodes)if(!keys.has(key)){players.get(key)?.dispose();players.delete(key);node.remove();nodes.delete(key)}
   for(const [id,group] of groups)if(!visible.includes(id)){group.remove();groups.delete(id)}
-  $('live-empty').textContent=!cameras.length?'Noch keine Kameras eingerichtet.':!selected.size?'Keine Kameras ausgewählt. Wähle oben mindestens eine Kamera aus.':'';
-  $('live-empty').hidden=!$('live-empty').textContent;
+  $('live-empty-text').textContent=liveEmptyText(cameras.length,configured,selected.size,c.admin());
+  $('live-empty').hidden=!$('live-empty-text').textContent;
   for(const [index,id] of visible.entries()){
    const camera=cameras.find(camera=>camera.id===id)!,capability=info.cameras[id],group=groups.get(id)||document.createElement('div');
    groups.set(id,group);
@@ -269,7 +272,7 @@ export function initLivePage(c:Context){
    if(current!==generation)return;
    const previous=info;
    info=next;
-   $('live-service-status').textContent=next.message;
+   $('live-service-status').textContent=liveServiceText(next,c.admin());
   if(previous.ready!==next.ready){stop();render()}
   else{
     let changed=false;
@@ -305,7 +308,7 @@ export function initLivePage(c:Context){
  $('live-layout').onchange=()=>{c.preferences().liveLayout=$<HTMLSelectElement>('live-layout').value;page=0;persist();render()};
  $('live-prev').onclick=()=>{page--;render()};
  $('live-next').onclick=()=>{page++;render()};
- $('live-setup').onclick=()=>navigate('admin/cameras/live');
+ $('live-setup').onclick=$('live-empty-setup').onclick=()=>navigate('admin/cameras/live');
  window.addEventListener('pagehide',()=>{stop();clearTimeout(poll)});
  window.addEventListener('pageshow',event=>{if(event.persisted&&active&&!document.hidden){render();void refresh()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();clearTimeout(poll)}else if(active){render();void refresh()}});

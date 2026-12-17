@@ -91,3 +91,45 @@ export function attachIdleFade(tile: HTMLElement, playing: () => boolean) {
   document.addEventListener('fullscreenchange', wake, { signal: listeners.signal });
   document.addEventListener('tileexpandchange', wake, { signal: listeners.signal });
 }
+
+/** Horizontal swipe direction of a touch gesture, or 0 for taps, short or mostly vertical moves. */
+export function swipeDirection(dx: number, dy: number, min = 60): -1 | 0 | 1 {
+  if (Math.abs(dx) < min || Math.abs(dx) < Math.abs(dy) * 2) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+/**
+ * On touch screens an enlarged picture moves on to the neighbouring camera with a horizontal
+ * swipe: left for the next, right for the previous one. The gesture ends in touchend, which
+ * still counts as a user action, so native fullscreen can move along with it.
+ */
+export function enableTileSwipe(tilesInOrder: () => HTMLElement[]) {
+  let start: { x: number; y: number } | undefined;
+  document.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : undefined;
+  }, { passive: true });
+  document.addEventListener('touchend', event => {
+    const from = start; start = undefined;
+    const current = (document.fullscreenElement as HTMLElement | null) ?? expandedTile();
+    if (!from || !current || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0], direction = swipeDirection(touch.clientX - from.x, touch.clientY - from.y);
+    const tiles = tilesInOrder(), index = tiles.indexOf(current);
+    if (!direction || index < 0) return;
+    const target = tiles[index + direction];
+    if (!target) return;
+    void moveEnlarged(current, target);
+  }, { passive: true });
+}
+
+async function moveEnlarged(current: HTMLElement, target: HTMLElement) {
+  if (document.fullscreenElement === current) {
+    try {
+      await document.exitFullscreen();
+      await target.requestFullscreen();
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      return;
+    } catch { /* the overlay below takes over when fullscreen is refused */ }
+  }
+  expandTile(target);
+}

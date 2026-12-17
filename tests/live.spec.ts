@@ -6,8 +6,8 @@ test('live navigation and empty selection persist independently from recordings'
  await openPage(page,'live');await expect(page.locator('#live-page h1')).toHaveText('Liveansicht');
  const saved=page.waitForResponse(r=>r.url().endsWith('/api/preferences')&&r.request().method()==='PATCH'&&Array.isArray(r.request().postDataJSON().liveCameras)&&r.request().postDataJSON().liveCameras.length===0&&r.ok());
  await page.locator('#live-selection-menu summary').click();await page.locator('#live-select-none').click();await saved;
- await expect(page.locator('#live-empty')).toContainText('Keine Kameras ausgewählt');await expect(page.locator('#live-grid video')).toHaveCount(0);
- await page.reload();await expect(page.locator('#live-empty')).toContainText('Keine Kameras ausgewählt');
+ await expect(page.locator('#live-range')).toHaveText('Keine Kamera ausgewählt');await expect(page.locator('#live-grid video')).toHaveCount(0);
+ await page.reload();await expect(page.locator('#live-range')).toHaveText('Keine Kamera ausgewählt');
  await openPage(page,'recordings');expect(await page.locator('#camera-filters .selected').allTextContents()).toEqual(recorded);
  await openPage(page,'live');await page.locator('#live-selection-menu summary').click();await page.locator('#live-select-all').click();await expect(page.locator('#live-camera-filters .selected')).toHaveCount(2);
  const first=await page.locator('#live-camera-filters .filter').first().textContent();

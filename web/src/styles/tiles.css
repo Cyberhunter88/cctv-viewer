@@ -18,15 +18,16 @@
  .tile-title { display:block; min-width:44px; min-height:44px; margin-block:-8px; padding:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; background:transparent; color:inherit; font:inherit; font-weight:600; text-align:left; text-shadow:0 1px 2px #000c; pointer-events:auto; }
  .tile-header small { flex-shrink:0; padding:2px 6px; border:1px solid #ffffff38; border-radius:4px; background:#000000a0; color:var(--video-muted); font-size:12px; letter-spacing:.02em; }
  .tile-header small:empty { display:none; }
- .camera-tile :is(.tile-title,.tile-retry):focus-visible { outline-color:var(--video-focus); outline-offset:-2px; }
+ .camera-tile :is(.tile-title,.tile-retry,.tile-jump):focus-visible { outline-color:var(--video-focus); outline-offset:-2px; }
  .tile-message { position:absolute; inset:44px var(--space-2) var(--space-2); grid-row:1/2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-1); overflow:auto; color:var(--video-muted); font-size:13px; text-align:center; pointer-events:none; }
  .tile-message .symbol { font-size:22px; color:var(--video-muted); }
  .tile-message.error { color:#ffc9a8; }
  .tile-message .tile-message-text { max-width:32ch; line-height:1.45; }
  .tile-message .symbol.spinner { width:22px; height:22px; border:2px solid #ffffff33; border-top-color:var(--video-focus); border-radius:50%; animation:tile-spin .9s linear infinite; }
  @keyframes tile-spin { to { transform:rotate(360deg); } }
- .tile-retry { flex-shrink:0; padding:8px 14px; border:1px solid #ffffff59; border-radius:var(--radius-s); background:#ffffff1f; color:var(--video-text); font-weight:600; pointer-events:auto; }
- .tile-retry:hover { background:#ffffff33; }
+ :is(.tile-retry,.tile-jump) { flex-shrink:0; padding:8px 14px; border:1px solid #ffffff59; border-radius:var(--radius-s); background:#ffffff1f; color:var(--video-text); font-weight:600; pointer-events:auto; }
+ :is(.tile-retry,.tile-jump):hover { background:#ffffff33; }
+ .tile-jump { min-height:44px; font-variant-numeric:tabular-nums; }
  .camera-tile .tile-progress { grid-row:1; grid-column:1; align-self:end; z-index:3; height:3px; background:var(--video-focus); transform:scaleX(0); transform-origin:left; pointer-events:none; }
  /* Time and buttons lie on the picture instead of a bar below it. */
  .camera-tile .tile-footer { grid-row:1; align-self:end; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-4) var(--space-1) var(--space-1) var(--space-3); background:linear-gradient(#0000,#000000a8); color:var(--video-text); text-shadow:0 1px 2px #000c; pointer-events:none; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; }
@@ -59,6 +60,8 @@
  .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:first-child { flex:1 1 0; min-width:0; }
  .camera-tile:is(.expanded,:fullscreen) .tile-footer > .tile-actions { flex:1 1 0; justify-content:flex-end; }
  .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:nth-child(2) { display:none; }
+ /* Enlarged pictures cover the date field, so their time also names the day. */
+ .camera-tile:is(.expanded,:fullscreen) .tile-footer > span[data-date]:first-child::before { content:attr(data-date) ' · '; }
  .tile-transport button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid transparent; border-radius:50%; background:transparent; color:var(--text); }
  .tile-transport button:hover { background:var(--surface); }
  .tile-transport .tile-play { width:48px; height:48px; background:var(--accent); color:var(--accent-ink); }
@@ -85,16 +88,21 @@
  .hotspot-layout .tile-hotspot-marker svg { width:16px; height:16px; }
  .hotspot-layout .hotspot-primary .tile-hotspot-marker { color:var(--video-focus); opacity:1; }
  .hotspot-layout .tile-title:hover .tile-hotspot-marker { opacity:1; }
+ /* The camera name can leave the corner where cameras draw their own overlay. */
+ [data-tile-labels=top-right] .camera-tile:not(.live-tile) .tile-header { flex-direction:row-reverse; }
  /* Quiet tiles: secondary details appear on hover or focus; touch devices always show them. */
  @media (hover:hover) {
   .camera-tile :is(.tile-header small:not(.live-badge),.tile-status,.tile-actions) { opacity:0; transition:opacity .15s ease; }
   .camera-tile:is(:hover,:focus-within,.expanded,:fullscreen) :is(.tile-header small,.tile-status,.tile-actions) { opacity:1; }
+  /* "Nur beim Zeigen": name and time also wait for the pointer, so the picture stays free. */
+  [data-tile-labels=hover] .camera-tile:not(.live-tile) :is(.tile-header,.tile-footer) { opacity:0; transition:opacity .15s ease; }
+  [data-tile-labels=hover] .camera-tile:not(.live-tile):is(:hover,:focus-within,.expanded,:fullscreen,.no-recording) :is(.tile-header,.tile-footer) { opacity:1; }
  }
  @media (max-width:700px) {
   .tile-header { padding:var(--space-2); }
   /* Small pictures keep room for the retry button. */
   .tile-message { inset-block:36px 0; }
-  .tile-message.error .symbol { display:none; }
+  .tile-message:is(.error,:has(.tile-jump)) .symbol { display:none; }
   .tile-footer > span:nth-child(2),.camera-tile:not(.expanded,:fullscreen) .tile-footer:has(.zoom-toggle) > span:first-child { display:none; }
   .camera-tile.expanded { inset:0; border-radius:0; }
   /* Upright and enlarged: the time moves above the buttons instead of being squeezed. */

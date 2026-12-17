@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultView,validView,gridSize,pageCapacity,hotspotCandidate,recordingBoundary,moveCamera} from './view-state.ts';
+import {defaultView,validView,gridSize,fittedColumns,pageCapacity,hotspotCandidate,recordingBoundary,moveCamera} from './view-state.ts';
 const records=[{id:'a',cameraId:'a',start:100,duration:50,codec:'h264'},{id:'b',cameraId:'b',start:120,duration:20,codec:'h264'}];
 test('migrates old view preferences and sanitizes unknown cameras',()=>{assert.deepEqual(validView({cameras:['gone','a','a'],layout:'9',quality:'compatible',speed:'4'},['a']),{cameras:['a'],layout:'3x3',quality:'balanced',speed:'4'});assert.deepEqual(validView({cameras:[],layout:'100',quality:'bad',speed:'0',rows:99},['a']),{cameras:[]});assert.deepEqual(validView(null,[]),{})});
 test('fixed, custom and narrow automatic grids preserve capacity',()=>{assert.deepEqual(gridSize('3x2',2,2,20,1200),[3,2]);assert.deepEqual(gridSize('custom',8,8,100,1200),[4,8]);assert.deepEqual(gridSize('auto',2,2,8,390),[1,2]);assert.deepEqual(gridSize('hotspot',2,2,6,1200),[3,2])});
@@ -33,4 +33,19 @@ test('rail preference and original migration version stay separate from legacy c
 });
 test('removed saved views and display toggles are ignored when loading old preferences',()=>{
  assert.deepEqual(validView({views:[{name:'Außen',cameras:['a'],layout:'2x2',columns:2,rows:2}],showNames:false,showCodec:false},['a']),{});
+});
+test('camera name position is validated and defaults to the upper left',()=>{
+ assert.equal(defaultView().tileLabels,'top-left');
+ assert.equal(validView({tileLabels:'top-right'},[]).tileLabels,'top-right');
+ assert.equal(validView({tileLabels:'hover'},[]).tileLabels,'hover');
+ assert.equal(validView({tileLabels:'bottom'},[]).tileLabels,undefined);
+});
+test('the automatic grid stacks pictures on tall screens only when they grow clearly',()=>{
+ // Tablet held upright: two pictures stacked are larger than side by side.
+ const tablet=fittedColumns(2,868,556,2);assert.equal(tablet.columns,1);assert.ok(tablet.maxWidth!>428&&tablet.maxWidth!<868);
+ // Desktop: side by side stays, stacking would shrink the pictures.
+ assert.deepEqual(fittedColumns(2,1392,463,2),{columns:2});
+ assert.deepEqual(fittedColumns(4,1392,463,2),{columns:2});
+ // Without a measured height nothing changes.
+ assert.deepEqual(fittedColumns(2,868,0,2),{columns:2});
 });

@@ -29,6 +29,14 @@ export function initSearchPage(options:SearchOptions){
  markPreset();
  form.addEventListener('reset',()=>markPreset());
  for(const name of ['from','to'])(form.elements.namedItem(name) as HTMLInputElement).addEventListener('input',()=>markPreset());
+ // Before the first search the result area explains where to start instead of staying empty.
+ function introduction(){
+  const box=document.createElement('div');box.className='search-intro';
+  const text=document.createElement('p');text.textContent='Wähle oben einen Zeitraum oder suche nach Kamera oder Dateiname, zum Beispiel „08-30“ für Aufnahmen um 8:30 Uhr. Ein Treffer öffnet die Aufnahme in der Wiedergabe.';
+  box.append(text);return box;
+ }
+ $('search-results').replaceChildren(introduction());
+ form.addEventListener('reset',()=>{if(!params)$('search-results').replaceChildren(introduction())});
  const searchStatus=document.createElement('p');searchStatus.id='search-status';searchStatus.className='muted';searchStatus.setAttribute('role','status');form.after(searchStatus);
  const retry=document.createElement('button');retry.type='button';retry.className='button secondary';retry.textContent='Suche erneut versuchen';retry.hidden=true;$('search-error').after(retry);
  let retryAppend=false;
