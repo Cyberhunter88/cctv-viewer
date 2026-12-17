@@ -121,5 +121,80 @@ class CIToolsTest(unittest.TestCase):
         self.assertEqual(len(calls), 3, 'dpkg must not run after an incomplete download')
 
 
+
+BROWSER_SUDO = '''import json,os,pathlib,sys
+args=sys.argv[1:]
+assert args[0]=='env' and args[1].startswith('APT_CONFIG=') and args[2]=='timeout', args
+config=pathlib.Path(args[1].split('=',1)[1]).read_text()
+sources=pathlib.Path(config.split('Dir::Etc::sourcelist "',1)[1].split('"',1)[0]).read_text()
+assert 'mirror+file:' not in sources and 'https://archive.ubuntu.com/ubuntu/' in sources and sources.count('Signed-By:')==2, sources
+download='APT::Get::Download-Only "true";' in config
+command=[pathlib.Path(arg).name if i==0 else arg for i,arg in enumerate(args[4:])]
+with open(os.environ['MOCK_LOG'],'a') as log:
+    log.write(json.dumps({'limit':args[3],'download':download,'command':command,'config':config})+'\\n')
+if download:
+    marker=pathlib.Path(os.environ['MOCK_LOG']+'.timeouts')
+    done=int(marker.read_text()) if marker.exists() else 0
+    if done<int(os.environ['MOCK_TIMEOUTS']):
+        marker.write_text(str(done+1));sys.exit(124)
+elif command[0]=='apt-get':
+    for tool in ('ffmpeg','ffprobe'):
+        file=pathlib.Path(os.environ['MOCK_BIN'])/tool
+        file.write_text('#!/bin/sh\\nexit 0\\n');file.chmod(0o755)
+'''
+
+
+class BrowserToolsTest(unittest.TestCase):
+    def run_installer(self, available=(), timeouts=0):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binaries = root/'bin'
+            binaries.mkdir()
+            for name in ['sed', 'mktemp', 'rm', 'cat']:
+                (binaries/name).symlink_to(shutil.which(name))
+            for name in ['npx', *available]:
+                executable = binaries/name
+                executable.write_text('#!/bin/sh\nexit 0\n')
+                executable.chmod(0o755)
+            sudo = binaries/'sudo'
+            sudo.write_text('#!'+sys.executable+'\n'+BROWSER_SUDO)
+            sudo.chmod(0o755)
+            source = root/'runner.sources'
+            source.write_text(SOURCES)
+            log = root/'calls.jsonl'
+            result = subprocess.run([shutil.which('bash'), str(ROOT/'scripts/install_browser_ci_tools.sh'), 'webkit', str(source)],
+                                    env=dict(os.environ, PATH=str(binaries), RUNNER_TEMP=str(root), MOCK_BIN=str(binaries),
+                                             MOCK_LOG=str(log), MOCK_TIMEOUTS=str(timeouts)),
+                                    text=True, capture_output=True, timeout=10)
+            calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+            self.assertEqual(list(root.glob('cctv-browser-apt.*')), [], 'temporary sources were not cleaned')
+            return result, calls
+
+    def test_browser_packages_and_ffmpeg_are_downloaded_before_installation(self):
+        result, calls = self.run_installer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([(call['download'], call['command'][0]) for call in calls],
+                         [(True, 'npx'), (False, 'npx'), (True, 'apt-get'), (False, 'apt-get')])
+        self.assertEqual(calls[0]['command'], ['npx', 'playwright', 'install-deps', 'webkit'])
+        self.assertEqual([call['limit'] for call in calls], ['240s', '240s', '240s', '180s'])
+        for call in calls:
+            self.assertRegex(call['config'], r'Dir::Etc::sourcelist ".*/cctv-browser-apt\.[^/]+/ubuntu\.sources";')
+            self.assertIn('Dir::Etc::sourceparts "-";', call['config'])
+
+    def test_available_ffmpeg_skips_its_download(self):
+        result, calls = self.run_installer(['ffmpeg', 'ffprobe'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call['command'][0] for call in calls], ['npx', 'npx'])
+
+    def test_slow_browser_download_continues_once_but_never_installs_incomplete(self):
+        result, calls = self.run_installer(timeouts=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call['download'] for call in calls[:3]], [True, True, False])
+        self.assertIn('zweiter Versuch', result.stderr)
+        result, calls = self.run_installer(timeouts=2)
+        self.assertEqual(result.returncode, 124)
+        self.assertEqual([call['download'] for call in calls], [True, True])
+
+
 if __name__ == '__main__':
     unittest.main()
