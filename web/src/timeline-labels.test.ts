@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fitLabel,overviewParts} from './timeline-labels.ts';
+const measure=(text:string)=>text.length*7;
+test('camera labels keep their distinguishing end',()=>{
+ assert.equal(fitLabel('Hof',70,measure),'Hof');
+ const left=fitLabel('Einfahrt links',70,measure),right=fitLabel('Einfahrt rechts',70,measure);
+ assert.ok(measure(left)<=70&&measure(right)<=70);
+ assert.notEqual(left,right);
+ assert.equal(fitLabel('Testkamera-A',70,measure).at(-1),'A');
+ assert.equal(fitLabel('Kamera',7,measure),'K…');
+});
+test('the day overview uses the two-hour steps of the timeline where it has room',()=>{
+ assert.equal(overviewParts(870),12);assert.equal(overviewParts(400),6);assert.equal(overviewParts(300),4);
+});

@@ -1,4 +1,4 @@
-import {placeSpeed,viewOptionsToggle,watchKeyboard} from './phone-layout';
+import {placeSpeed,timelineJump,viewOptionsToggle,watchKeyboard} from './phone-layout';
 import {initCameraSettings} from './camera-settings';
 import {initLivePage} from './live-page';
 import {initLiveAdmin} from './live-admin';
@@ -11,16 +11,16 @@ import {Tile,type TileContext} from './playback-tile';
 import {setControlIcon} from './control-icon';
 import {createPlaybackClock} from './playback-clock';
 import {createPoller} from './poller';
-import {validView,gridSize,pageCapacity,hotspotCandidate,recordingBoundary,defaultView,type ViewState} from './view-state';
+import {validView,gridSize,fittedColumns,pageCapacity,hotspotCandidate,recordingBoundary,defaultView,type ViewState} from './view-state';
 import {attachTimelineControls} from './timeline-controls';
-import {recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,timelineRowAt,type Recording} from './timeline';
+import {recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,dayLabel,sinceVisit,timelineRowAt,type Recording} from './timeline';
 import {initSearchPage,type SearchPage,type SearchResult} from './search-page';
 import {initCameraEditor} from './camera-editor';
 import {createTimelineView} from './timeline-view';
 import {initCameraList} from './camera-list';
 import {initCameraBatch} from './camera-batch';
 import {initPreferencesDialog} from './preferences-dialog';
-import {expandedTile,toggleEnlarged} from './expanded-tile';
+import {enableTileSwipe,expandedTile,toggleEnlarged} from './expanded-tile';
 import {createReorderToggle} from './chip-order';
 import {initShortcutHelp} from './shortcuts';
 import {initPlaybackShortcuts} from './playback-shortcuts';
@@ -32,6 +32,7 @@ import {initLogin} from './login';
 import {initCalendar,shiftDate,type MonthDays} from './calendar';
 import {initCameraAlerts} from './camera-alerts';
 import {popoverMenu} from './popover-menu';
+import {createBootRetry} from './boot-retry';
 import type {Camera,Scan,Day} from './types';
 interface Session {preferenceKey:string;name:string;role:'admin'|'viewer';csrf:string;kind:'local'|'oidc'}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -78,6 +79,8 @@ document.addEventListener('fullscreenchange',()=>{
 watchKeyboard();
 viewOptionsToggle($('view-options-toggle'));
 placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
+timelineJump($<HTMLButtonElement>('timeline-jump'),$('timeline-section'));
+enableTileSwipe(()=>[...document.querySelectorAll<HTMLElement>('#video-grid .camera-tile')]);
 const accountMenu=$<HTMLDetailsElement>('account-menu');
 accountMenu.querySelector('summary')!.addEventListener('click',e=>{if($('password-button').hidden)e.preventDefault()});
 popoverMenu(accountMenu);
@@ -126,8 +129,27 @@ function api<T>(url:string,options:RequestInit={}):Promise<T>{
 function on(id:string,fn:()=>void|Promise<void>){$(id).addEventListener('click',()=>{Promise.resolve(fn()).catch(e=>notifyError(e.message))})}
 function element<K extends keyof HTMLElementTagNameMap>(tag:K,className='',text=''):HTMLElementTagNameMap[K]{const e=document.createElement(tag);e.className=className;e.textContent=text;return e}
 function ordered(){return order.map(id=>cameras.find(c=>c.id===id)).filter((c):c is Camera=>!!c&&selected.has(c.id))}
-function grid(){
+function baseGrid(){
  return gridSize($<HTMLSelectElement>('layout').value,state.columns,state.rows,selected.size,$('video-grid').clientWidth||innerWidth,ordered().some(c=>c.viewMode==='dual'&&openZoom.has(c.id)))
+}
+// Measured when the grid is built; playback asks for the grid every frame and must not force a layout.
+let gridFit:{columns:number;maxWidth?:number;base:number;count:number}|undefined;
+function grid():[number,number]{
+ const [columns,rows]=baseGrid();
+ if(!gridFit||gridFit.base!==columns||gridFit.count!==selected.size||$<HTMLSelectElement>('layout').value!=='auto')return [columns,rows];
+ return [gridFit.columns,Math.min(4,Math.ceil(selected.size/gridFit.columns))];
+}
+/** Free height for the pictures between the controls above them and the timeline and bars below. */
+function pictureHeight(){
+ const gridElement=$('video-grid'),transport=document.querySelector<HTMLElement>('.transport');
+ if(!transport||gridElement.offsetParent===null)return 0;
+ return transport.getBoundingClientRect().top-(gridElement.getBoundingClientRect().top+scrollY)-$('timeline-section').offsetHeight-16;
+}
+// Only the automatic grid of tablets and wider adapts; chosen grids, paired cameras and phones keep their columns.
+function autoFit(columns:number){
+ if($<HTMLSelectElement>('layout').value!=='auto'||innerWidth<701||ordered().some(c=>c.viewMode==='dual'))return undefined;
+ const fit=fittedColumns(selected.size,$('video-grid').clientWidth||innerWidth,pictureHeight(),columns,parseFloat(getComputedStyle($('video-grid')).columnGap)||12);
+ return fit.maxWidth?fit:undefined;
 }
 function visiblePageCapacity(){const [cols,rows]=grid();return pageCapacity($<HTMLSelectElement>('layout').value,cols,rows)}
 function visible():Camera[]{const all=ordered(),capacity=visiblePageCapacity();page=clamp(page,0,Math.max(0,Math.ceil(all.length/capacity)-1));return all.slice(page*capacity,(page+1)*capacity)}
@@ -189,7 +211,7 @@ const tileContext:TileContext={
  recordings:()=>records,playableRecordings:()=>playableRecords,audioTile:()=>audioTile,setAudioTile:tile=>{audioTile=tile},
  selectHotspot:id=>{hotspot=id;state.autoHotspot=false;$<HTMLInputElement>('auto-hotspot').checked=false;renderGrid();saveView()},
  toggleFullscreen,notify,request:api,
- togglePlay:()=>{if(playing)pause();else play()},seekBy:seconds=>seek(cursor+seconds)
+ togglePlay:()=>{if(playing)pause();else play()},seekBy:seconds=>seek(cursor+seconds),seekTo:time=>seek(time)
 };
 function synchronizeTiles(){
  if(!from)return;
@@ -214,7 +236,8 @@ function updateSliders(force=false){
   slider.setAttribute('aria-valuetext',text)
  }
 }
-function renderPosition(){if(!from)return;const timestamp=clock(cursor);if($('clock').textContent!==timestamp)$('clock').textContent=timestamp;draw();refreshRange();updateSliders()}
+let clockDaySecond:number|undefined;
+function renderPosition(){if(!from)return;const timestamp=clock(cursor),second=Math.floor(cursor);if($('clock').textContent!==timestamp)$('clock').textContent=timestamp;if(second!==clockDaySecond){clockDaySecond=second;const day=dayLabel(second);if($('clock-date').textContent!==day)$('clock-date').textContent=day}draw();refreshRange();updateSliders()}
 function update(){synchronizeTiles();renderPosition()}
 const playbackClock=createPlaybackClock({
  advance:seconds=>{
@@ -236,6 +259,8 @@ const scanPoller=createPoller({
   const wasRunning=scanRunning;setScan(scan);
   if((wasRunning&&!scan.running)||scanCompletion>loadedScanCompletion){
    await loadDay(false,signal);if(signal.aborted)return;
+   // Video counts and latest recordings changed with the index; show them without the slow alert interval.
+   await refreshCameraStatus(signal);if(signal.aborted)return;
    if(currentPage()==='admin/cameras'){await loadScanHistory();void loadStorage()}
   }
  },onError:error=>notifyError((error as Error).message)
@@ -243,18 +268,21 @@ const scanPoller=createPoller({
 // Camera warnings change slowly; only the status fields are taken over, so the grid stays untouched.
 const showCameraAlerts=initCameraAlerts();
 let camerasRefreshed=0;
+async function refreshCameraStatus(signal:AbortSignal){
+ const current=await api<Camera[]>('/api/cameras',{signal});if(signal.aborted)return;
+ camerasRefreshed=Date.now();
+ for(const camera of cameras){
+  const update=current.find(c=>c.id===camera.id);
+  if(update)Object.assign(camera,{alert:update.alert,sourceStatus:update.sourceStatus,lastRecording:update.lastRecording,indexedVideos:update.indexedVideos})
+ }
+ showCameraAlerts(cameras);
+ if(currentPage()==='admin/cameras')renderCameraList()
+}
 const alertPoller=createPoller({
  interval:5*60*1000,
  request:async signal=>{
   if(Date.now()-camerasRefreshed<60*1000)return;
-  const current=await api<Camera[]>('/api/cameras',{signal});if(signal.aborted)return;
-  camerasRefreshed=Date.now();
-  for(const camera of cameras){
-   const update=current.find(c=>c.id===camera.id);
-   if(update)Object.assign(camera,{alert:update.alert,sourceStatus:update.sourceStatus,lastRecording:update.lastRecording,indexedVideos:update.indexedVideos})
-  }
-  showCameraAlerts(cameras);
-  if(currentPage()==='admin/cameras')renderCameraList()
+  await refreshCameraStatus(signal)
  },onError:()=>{/* The scan poller already reports a lost connection. */}
 });
 function startPolling(){scanPoller.start();alertPoller.start()}
@@ -272,9 +300,12 @@ function renderGrid(){
   t.destroy();
   tiles.delete(id)
  }
- const gridElement=$('video-grid'),[cols]=grid();
+ const base=baseGrid()[0],fit=autoFit(base);
+ gridFit=fit&&{...fit,base,count:selected.size};
+ const gridElement=$('video-grid'),[cols]=grid(),cap=fit?.maxWidth;
  gridElement.className='video-grid';
- gridElement.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+ gridElement.style.gridTemplateColumns=cap?`repeat(${cols},minmax(0,${cap}px))`:`repeat(${cols},minmax(0,1fr))`;
+ gridElement.style.justifyContent=cap?'center':'';
  gridElement.replaceChildren();
  const isHotspot=$<HTMLSelectElement>('layout').value==='hotspot';
  $('video-grid').classList.toggle('hotspot-layout',isHotspot);
@@ -362,9 +393,13 @@ async function loadDay(reset=true,signal?:AbortSignal,fromStart=false){
  try{
   const data=await api<Day>('/api/day?date='+encodeURIComponent(date)+(reset?'':'&refresh=1'),{signal});
   if(signal?.aborted||generation!==loadGeneration||date!==dateInput.value)return;
+  // A day opened while it was still being read starts at midnight; once its first recordings
+  // arrive, an untouched position moves to them like a fresh load of the day would.
+  const ids=new Set(visible().map(c=>c.id)),untouchedEmptyDay=!reset&&!playing&&cursor===from&&!displayedRecords.some(r=>ids.has(r.cameraId));
   loadedScanCompletion=completionAtStart;records=data.recordings;playableRecords=playbackRecordings(records,cameras);from=data.from;to=data.to;setScan(data.scan);refreshDisplayedRecords();
-  if(reset){const ids=new Set(visible().map(c=>c.id));cursor=fromStart?from:firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);viewStart=from;viewEnd=to}
-  $('recording-count').textContent=`${records.length} Aufnahmen · ${cameras.length} Kameras`;$('latest-recording').hidden=records.length>0||!cameras.length;update();refreshRange();
+  if(reset){cursor=fromStart?from:firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);viewStart=from;viewEnd=to}
+  else if(untouchedEmptyDay&&!awaitingIndex)cursor=firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);
+  $('recording-count').textContent=`${records.length} Aufnahmen · ${cameras.length} Kameras`;$('latest-recording').hidden=records.length>0||!cameras.length;renderSinceVisit();update();refreshRange();
   if(!reset&&awaitingIndex&&!dayBeingRead()){awaitingIndex=false;if(currentPage()==='recordings'&&!document.hidden)resumePlayback()}
  }finally{if(reset&&generation===loadGeneration)dayLoadPending=false}
 }
@@ -388,7 +423,15 @@ function timelinePreview(time:number,y:number){
  const offset=Math.floor(clamp(time-record.start,0,Math.max(0,record.duration-.001))/10)*10;
  return '/api/recordings/'+encodeURIComponent(record.id)+'/thumbnail'+(offset?'?t='+offset:'');
 }
-function draw(){timelineView.draw({from,to,cursor,viewStart,viewEnd,cameras:visible(),records:displayedRecords,height:state.timelineHeight})}
+function draw(){timelineView.draw({from,to,cursor,viewStart,viewEnd,cameras:visible(),records:displayedRecords,height:state.timelineHeight,since:newSinceVisit?lastVisit:undefined})}
+// Recordings that arrived since the last visit: a hint below the timeline and a mark in it.
+let lastVisit=0,newSinceVisit:{count:number;first:number}|undefined;
+function renderSinceVisit(){
+ newSinceVisit=sinceVisit(playableRecords,lastVisit,from,to);
+ const button=$<HTMLButtonElement>('since-visit');button.hidden=!newSinceVisit;
+ if(newSinceVisit)button.textContent=`${newSinceVisit.count} neu seit ${clock(lastVisit).slice(0,5)} Uhr`;
+}
+$('since-visit').addEventListener('click',()=>{if(newSinceVisit)seek(newSinceVisit.first)});
 function zoom(factor:number,anchor=cursor){const span=clamp((viewEnd-viewStart)*factor,300,to-from);viewStart=clamp(anchor-span/2,from,to-span);viewEnd=viewStart+span;draw();refreshRange()}
 // Resize callbacks only schedule work: changing an observed layout inside the
 // callback causes undelivered notifications in WebKit, especially for paired tiles.
@@ -507,6 +550,9 @@ async function boot(){
  const response=await fetch('/api/session');
  if(response.status===401){
   const methods=await api<{local:boolean;oidc:boolean}>('/auth/methods');
+  // The server answers again: no further automatic attempt is needed.
+  bootRetry.stop();bootRetry.succeeded();
+  rememberReturnPage();
   loginForm.hidden=!methods.local;$('oidc-login').hidden=!methods.oidc;$('login-divider').hidden=!(methods.local&&methods.oidc);$('boot-error').hidden=true;$('login').hidden=false;
   // Focus synchronously after revealing the form. Native autofocus on a hidden
   // input can run later in WebKit and steal focus from password entry.
@@ -536,6 +582,11 @@ async function boot(){
  await refreshCameras(Promise.resolve(cameraRequest));
  let stored:unknown;
  try{stored=JSON.parse(localStorage.getItem('cctv-view:'+session.preferenceKey)||'null')}catch{}
+ // The previous visit stays the reference for this whole visit; leaving the page records the new one.
+ const visitKey='cctv-last-visit:'+session.preferenceKey;
+ try{lastVisit=Number(localStorage.getItem(visitKey))||0}catch{}
+ const noteVisit=()=>{try{localStorage.setItem(visitKey,String(Math.floor(Date.now()/1000)))}catch{}};
+ addEventListener('pagehide',noteVisit);document.addEventListener('visibilitychange',()=>{if(document.hidden)noteVisit()});
  let remote=preferences;
  if(remote===null){
   const legacy=validView(stored,cameras.map(c=>c.id));
@@ -569,19 +620,38 @@ async function boot(){
  // would be mistaken for a new addition again after every reload.
  preferenceWriter=new PreferenceWriter({...initialSnapshot,cameras:saved.cameras??initialSnapshot.cameras,order:saved.order??initialSnapshot.order},changes=>api('/api/preferences',{method:'PATCH',body:JSON.stringify(changes),keepalive:true}),preferenceStatus);
  try{localStorage.setItem('cctv-view:'+session.preferenceKey,JSON.stringify(preferenceSnapshot()))}catch{}
- refreshRange=attachTimelineControls(canvas,{bounds:()=>({from,to,cursor,viewStart,viewEnd}),preview:timelinePreview,seek,zoom,seekStep:()=>state.seekStep,pan:(start,end)=>{
+ // The pointer hint below the timeline is shown until it has been used once; later visits omit it.
+ const hintKey='cctv-timeline-hint';
+ try{if(localStorage.getItem(hintKey)==='known')document.documentElement.classList.add('timeline-hint-known')}catch{}
+ const noteTimelineUse=()=>{try{localStorage.setItem(hintKey,'known')}catch{}};
+ refreshRange=attachTimelineControls(canvas,{bounds:()=>({from,to,cursor,viewStart,viewEnd}),preview:timelinePreview,seek:time=>{noteTimelineUse();seek(time)},zoom:(factor,anchor)=>{noteTimelineUse();zoom(factor,anchor)},seekStep:()=>state.seekStep,pan:(start,end)=>{
   viewStart=start;
   viewEnd=end;
   draw();
   refreshRange()
  }});
  $('boot-error').hidden=true;
+ bootRetry.stop();bootRetry.succeeded();
+ restoreReturnPage();
  $('app').hidden=false;
  startNavigation(()=>session.role==='admin',pause);
  pollingReady=true;
  if(!document.hidden)startPolling();
 }
-function showBootError(error:unknown){$('boot-error-message').textContent=(error as Error).message||'Unbekannter Fehler';$('boot-error').hidden=false}
+function showBootError(error:unknown){$('boot-error-message').textContent=(error as Error).message||'Unbekannter Fehler';$('boot-error').hidden=false;bootRetry.start()}
+// A shortcut such as /#live must survive the sign-in. Local sign-in reloads the same address;
+// single sign-on returns to "/", so the page remembers its target for this tab.
+const returnPageKey='cctv-return-page';
+function rememberReturnPage(){
+ const target=location.hash.slice(1);
+ try{if(target)sessionStorage.setItem(returnPageKey,target)}catch{}
+}
+function restoreReturnPage(){
+ let target:string|null=null;
+ try{target=sessionStorage.getItem(returnPageKey);sessionStorage.removeItem(returnPageKey)}catch{}
+ // Navigation accepts only registered pages; the pattern keeps anything else out of the address.
+ if(target&&!location.hash.slice(1)&&/^[a-z0-9/-]{1,64}$/.test(target))history.replaceState(history.state,'','#'+target);
+}
 async function runBoot(){
  const button=$<HTMLButtonElement>('boot-retry');
  button.disabled=true;
@@ -594,6 +664,19 @@ async function runBoot(){
   button.disabled=false
  }
 }
+const bootAttemptsKey='cctv-boot-attempts';
+const bootRetry=createBootRetry({
+ check:async()=>(await fetch('/auth/methods',{cache:'no-store',credentials:'same-origin'})).ok,
+ reload:()=>location.reload(),
+ status:text=>{const status=$('boot-retry-status');if(status.textContent!==text)status.textContent=text},
+ hidden:()=>document.hidden,
+ attempts:{
+  read:()=>{try{return Number(sessionStorage.getItem(bootAttemptsKey))||0}catch{return 0}},
+  write:value=>{try{if(value)sessionStorage.setItem(bootAttemptsKey,String(value));else sessionStorage.removeItem(bootAttemptsKey)}catch{}}
+ }
+});
+addEventListener('online',()=>bootRetry.now());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bootRetry.now()});
 $('boot-retry').addEventListener('click',()=>void runBoot());
 void runBoot();
 
@@ -633,6 +716,14 @@ initOverview(overview,{bounds:()=>({from,to,cursor,viewStart,viewEnd}),seek,seek
 const setTimelineHeight=initTimelineHeight({get:()=>state.timelineHeight,set:height=>{state.timelineHeight=height},draw,save:saveView});
 let observedGridWidth=-1;
 new ResizeObserver(([entry])=>{const width=entry.contentRect.width;if(width===observedGridWidth)return;observedGridWidth=width;scheduleResize(true)}).observe($('video-grid'));
+// A window that only changes its height can change the fitted grid: a different column count
+// rebuilds it, a different width cap only adjusts the columns without touching the pictures.
+addEventListener('resize',()=>{
+ if(!session||$<HTMLSelectElement>('layout').value!=='auto')return;
+ const base=baseGrid()[0],fit=autoFit(base),grid=$('video-grid');
+ if((fit?.columns??base)!==(gridFit?.columns??base)){scheduleResize(true);return}
+ if(fit?.maxWidth&&fit.maxWidth!==gridFit?.maxWidth){gridFit={...fit,base,count:selected.size};grid.style.gridTemplateColumns=`repeat(${fit.columns},minmax(0,${fit.maxWidth}px))`}
+});
 async function openRecording(r:SearchResult){
  navigate('recordings');selected.add(r.cameraId);dateInput.value=berlinDate(new Date(r.start*1000));page=0;renderCameras();await loadDay();seek(r.start);
  const cameraIndex=ordered().findIndex(c=>c.id===r.cameraId);if(cameraIndex>=0)page=Math.floor(cameraIndex/visiblePageCapacity());renderCameras();saveView();

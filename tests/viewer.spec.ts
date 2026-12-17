@@ -12,3 +12,14 @@ test('synchronized originals, thumbnails, camera paging and both compressed prof
  await seekToRecording(page);await page.locator('#quality').selectOption('fast');await page.locator('#speed').selectOption('16');await expect.poll(()=>page.locator('video').first().evaluate(v=>v.readyState),{timeout:25000}).toBeGreaterThanOrEqual(2);await page.locator('#play').click();await expect.poll(()=>page.locator('video').first().evaluate(v=>v.currentTime),{timeout:10000}).toBeGreaterThan(.05);await expect(page.locator('.tile-message.error')).toHaveCount(0);
  expect(errors).toEqual([]);
 });
+
+test('empty tiles jump to the next or last recording of their camera',async({page})=>{
+ await login(page);await expect(page.locator('#clock')).toHaveText('08:30:00');
+ // Testkamera-B starts five seconds after Testkamera-A, so its tile is empty at the day's first recording.
+ const tile=page.locator('.camera-tile').filter({has:page.locator('.tile-title',{hasText:'Testkamera-B'})});
+ await expect(tile.locator('.tile-jump')).toHaveText('Nächste Aufnahme · 08:30:05');
+ await tile.locator('.tile-jump').click();await expect(page.locator('#clock')).toHaveText('08:30:05');await expect(tile.locator('.tile-jump')).toHaveCount(0);
+ await page.locator('#timeline').focus();await page.keyboard.press('End');
+ await expect(tile.locator('.tile-jump')).toHaveText('Letzte Aufnahme · 08:30:05');
+ await tile.locator('.tile-jump').click();await expect(page.locator('#clock')).toHaveText('08:30:05');
+});

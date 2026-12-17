@@ -8,6 +8,8 @@
  /* One wrapper hides all administration groups for viewers; it adds no box of its own. */
  .settings-nav-admin { display:contents; }
  .settings-nav-label { padding:0 var(--space-3) var(--space-1); color:var(--muted); font-size:12px; font-weight:650; }
+ /* The version closes the list; beside the page it sits at the bottom edge. */
+ .settings-version { margin:auto 0 0; padding:var(--space-2) var(--space-3) 0; color:var(--muted); font-size:12px; }
  .settings-link { display:flex; align-items:center; gap:var(--space-3); color:var(--text); font-size:15px; }
  .settings-link:hover { background:var(--surface); }
  .settings-link-icon { display:inline-flex; flex:none; color:var(--accent); }

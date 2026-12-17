@@ -20,6 +20,9 @@ Der Menüpunkt **Liveansicht** besitzt eigene Kameraauswahl und Raster, unabhän
 von Aufnahmen. Alle/Keine und Kameraschaltflächen speichern automatisch für das
 angemeldete Konto. Ton beginnt stumm; ein Kamerabild kann hörbar sein. Das Zoom-Bild wird erst beim Öffnen übertragen; ob seine Kameraquelle bereits
 bereitsteht, bestimmt ihre Vorladeeinstellung. Kameras ohne Livequelle zeigen einen Hinweis.
+Ist noch für keine Kamera eine Livequelle eingerichtet, führt die leere Liveansicht
+Administratoren direkt zur Einrichtung (ab 0.23.0). Hinweise zur Installation des
+Live-Dienstes sehen nur Administratoren; andere Konten erfahren nur, ob die Liveansicht verfügbar ist.
 
 ## Kurze Verzögerung
 

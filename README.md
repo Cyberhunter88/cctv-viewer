@@ -348,6 +348,28 @@ nicht eingelesene Tage (ab 0.22.1). Ist ein Tag zu Ende, läuft die Wiedergabe a
 Tag weiter. Hat dieser keine Aufnahmen, hält sie mit einem Hinweis an; wird er noch
 eingelesen, geht es danach weiter. Ein Sprung ans Tagesende bleibt dort stehen.
 
+Hat eine Kamera zum aktuellen Zeitpunkt keine Aufnahme, bietet ihr Bild einen Sprung zur
+nächsten oder, am Tagesende, zur letzten Aufnahme dieser Kamera an (ab 0.23.0). Wird ein
+geöffneter Tag noch eingelesen, springt die Wiedergabe zur ersten Aufnahme, sobald sie
+vorliegt, solange die Position noch nicht verändert wurde.
+
+Weitere Hilfen ab 0.23.0:
+
+- Unter der Zeitleiste zeigt „… neu seit 14:05 Uhr“, wie viele Aufnahmen seit dem letzten
+  Besuch dazugekommen sind; ein Klick springt zur ersten davon, eine gestrichelte Linie
+  markiert den Zeitpunkt. Der letzte Besuch wird nur im Browser gespeichert.
+- Neben der Uhrzeit steht der angezeigte Tag, im Vollbild auch am Kamerabild.
+- Kurze Aufnahmen bleiben in der Zeitleiste sichtbar; lange Kameranamen werden in der
+  Mitte gekürzt, sodass ihr Ende lesbar bleibt.
+- Unter **Einstellungen → Wiedergabe → Kameraname im Bild** lässt sich der Name nach oben
+  rechts legen oder nur beim Zeigen einblenden, damit die Einblendung der Kamera frei bleibt.
+- Auf Touch-Geräten wechselt ein Wischen im vergrößerten Bild zur nächsten oder vorherigen Kamera.
+- Ein quer gehaltenes Handy springt mit einem Knopf in der Wiedergabeleiste zwischen
+  Kamerabildern und Zeitleiste.
+- Auf hochkant gehaltenen Tablets stapelt das automatische Raster wenige Kameras, wenn die
+  Bilder dadurch größer werden.
+- Die Suche zeigt den gewählten Zeitraum und erklärt vor der ersten Suche, wonach man suchen kann.
+
 Über den Aufnahmen erscheint eine Warnung, wenn ein Aufnahmeordner nicht erreichbar ist
 oder eine Kamera länger als eingestellt nichts Neues aufgenommen hat (Vorgabe 24 Stunden,
 „Warnen nach Stunden ohne Aufnahme“ in der Kamera, 0 = aus). Die zweite Prüfung setzt die
@@ -394,6 +416,12 @@ Im Vollbild liegen Name und Wiedergabeleiste über dem Bild und blenden sich nac
 Bild-in-Bild, sofern der Browser es unterstützt. Im Hotspot-Raster markiert ein Symbol
 vor dem Kameranamen, dass ein Klick darauf die große Kachel wählt. Die Oberfläche
 bringt ein Web-App-Manifest mit und lässt sich so als App installieren.
+Das Manifest enthält PNG-Symbole in 192 und 512 Pixeln, darunter ein Symbol für
+maskierte Startbildschirm-Symbole, sowie Verknüpfungen zu Liveansicht, Aufnahmen und
+Suche. Eine Verknüpfung führt auch nach der Anmeldung, bei SSO ebenso, auf ihre Seite.
+Ist der Server beim Start nicht erreichbar, versucht die Fehlerseite es selbst nach
+3, 5 und 10 Sekunden und danach alle 30 Sekunden erneut, sofort bei wiederhergestellter
+Verbindung oder bei Rückkehr in den Vordergrund, im Hintergrund nicht.
 
 ### Barrierefreiheit (ab 0.17.0, erweitert in 0.18.0)
 

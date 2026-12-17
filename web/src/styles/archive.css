@@ -3,7 +3,6 @@
  .page-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2) var(--space-4); min-height:52px; margin:0 0 var(--space-2); padding-right:var(--account-room); }
  .page-heading > :first-child { flex:none; max-width:100%; }
  .page-heading h1 { margin:0; font-size:24px; line-height:1.15; letter-spacing:-.02em; }
- .page-heading h1:focus-visible { outline-offset:3px; }
  .page-heading p { margin:var(--space-1) 0 0; }
  .index-state { display:inline-flex; align-items:center; gap:var(--space-2); min-width:0; color:var(--muted); font-size:12px; line-height:1.35; }
  .index-state :is(.secure-dot,.live-dot) { flex:none; width:7px; height:7px; }
@@ -43,6 +42,8 @@
  .compact-label { flex-direction:row; align-items:center; gap:var(--space-2); min-width:0; font-size:13px; }
  .compact-label select { min-height:44px; min-width:0; padding:8px 12px; border-color:var(--line); border-radius:var(--radius); background-color:var(--panel); color:var(--text); font-size:13px; font-weight:500; }
  .compact-label select:hover { border-color:var(--control-line); }
+ /* A short visible caption says what the value beside it controls. */
+ .compact-caption { color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; }
  .camera-selection { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2) var(--space-1); padding-top:var(--space-2); }
  .selection-heading { order:1; flex:none; display:flex; align-items:center; color:var(--text); }
  /* Popover menus (camera actions, account): one quiet surface with plain text actions. */
@@ -103,6 +104,8 @@
   .view-toolbar { flex-wrap:nowrap; }
   .date-control { flex:none; }
   .compact-label select { width:100%; text-overflow:ellipsis; }
+  /* One line has no room for captions; the selects keep their own names. */
+  .compact-caption { display:none; }
  }
 
  /* ---------- Calendar: a filled dot marks recordings, a ring a day that was not read yet */

@@ -9,6 +9,49 @@
   "background_color": "#0f1115",
   "theme_color": "#0f1115",
   "icons": [
-    {"src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any"}
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Liveansicht",
+      "short_name": "Live",
+      "description": "Livebilder der Kameras",
+      "url": "/#live"
+    },
+    {
+      "name": "Aufnahmen",
+      "short_name": "Aufnahmen",
+      "description": "Aufnahmen des Tages mit Zeitleiste",
+      "url": "/#recordings"
+    },
+    {
+      "name": "Aufnahmen suchen",
+      "short_name": "Suche",
+      "description": "Aufnahmen nach Kamera, Zeitraum oder Dateiname suchen",
+      "url": "/#search"
+    }
   ]
 }

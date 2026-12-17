@@ -23,6 +23,9 @@
  .filter i { width:8px; height:8px; border-radius:50%; background:var(--control-line); }
  .filter.selected { background:var(--selected); border-color:var(--accent-line); color:var(--text); }
  .filter.selected i { background:var(--accent); }
+ /* Search periods show the active choice like a selected camera. */
+ .search-presets .filter[aria-pressed=true] { background:var(--selected); border-color:var(--accent-line); }
+ .search-presets .filter[aria-pressed=true]::before { content:'✓'; color:var(--accent); }
  /* The check mark is decoration; aria-pressed already conveys the state. */
  .camera-filters .filter.selected::before { content:'✓'; content:'✓' / ''; font-weight:700; color:var(--accent); }
 
