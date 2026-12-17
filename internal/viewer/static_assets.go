@@ -35,6 +35,10 @@ var staticAssetTypes = map[string]string{
 	"favicon.svg":          "image/svg+xml",
 	"manifest.webmanifest": "application/manifest+json",
 	"favicon.ico":          "image/x-icon",
+	// Home screen symbols of the manifest; the maskable one keeps its motif in the safe zone.
+	"icons/icon-192.png":          "image/png",
+	"icons/icon-512.png":          "image/png",
+	"icons/icon-maskable-512.png": "image/png",
 }
 
 // staticAssets reads the embedded files once and prepares their compressed
@@ -48,7 +52,8 @@ func (a *App) staticAssets() map[string]staticAsset {
 				continue
 			}
 			if body, e := fs.ReadFile(a.assets, name); e == nil {
-				a.assetCache[name] = newStaticAsset(body, contentType, name != "favicon.ico")
+				// Images are already compressed; gzip would only cost time.
+				a.assetCache[name] = newStaticAsset(body, contentType, !strings.HasPrefix(contentType, "image/") || contentType == "image/svg+xml")
 			}
 		}
 		body, e := fs.ReadFile(a.assets, "index.html")

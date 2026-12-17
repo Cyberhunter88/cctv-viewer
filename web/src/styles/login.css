@@ -3,6 +3,7 @@
  .boot-error { min-height:100dvh; max-width:620px; margin:auto; padding:var(--space-7); display:grid; align-content:center; justify-items:start; gap:var(--space-3); }
  .boot-error h1 { font-size:clamp(24px,5vw,36px); }
  .boot-error p { color:var(--muted); }
+ .boot-retry-status { min-height:1.5em; margin:0; font-size:13px; }
 
  /* ---------- Login: one centred card */
  .login { min-height:100dvh; display:grid; place-items:center; padding:var(--space-5); background:var(--background); }
