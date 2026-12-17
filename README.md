@@ -348,6 +348,11 @@ nicht eingelesene Tage (ab 0.22.1). Ist ein Tag zu Ende, läuft die Wiedergabe a
 Tag weiter. Hat dieser keine Aufnahmen, hält sie mit einem Hinweis an; wird er noch
 eingelesen, geht es danach weiter. Ein Sprung ans Tagesende bleibt dort stehen.
 
+Hat eine Kamera zum aktuellen Zeitpunkt keine Aufnahme, bietet ihr Bild einen Sprung zur
+nächsten oder, am Tagesende, zur letzten Aufnahme dieser Kamera an (ab 0.22.2). Wird ein
+geöffneter Tag noch eingelesen, springt die Wiedergabe zur ersten Aufnahme, sobald sie
+vorliegt, solange die Position noch nicht verändert wurde.
+
 Über den Aufnahmen erscheint eine Warnung, wenn ein Aufnahmeordner nicht erreichbar ist
 oder eine Kamera länger als eingestellt nichts Neues aufgenommen hat (Vorgabe 24 Stunden,
 „Warnen nach Stunden ohne Aufnahme“ in der Kamera, 0 = aus). Die zweite Prüfung setzt die
