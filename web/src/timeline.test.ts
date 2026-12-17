@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineRowAt,gaps,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,type Recording} from './timeline.ts';
+import {timelineRowAt,gaps,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,type Recording} from './timeline.ts';
 const records:Recording[]=[{id:'a',cameraId:'1',start:100,duration:60,codec:'h264'},{id:'b',cameraId:'1',start:150,duration:30,codec:'h264'},{id:'c',cameraId:'2',start:200,duration:50,codec:'hevc'}];
 test('intervals are half-open and overlaps use latest clip',()=>{assert.equal(recordingAt(records,'1',99),undefined);assert.equal(recordingAt(records,'1',100)?.id,'a');assert.equal(recordingAt(records,'1',150)?.id,'b');assert.equal(recordingAt(records,'1',180),undefined)});
 test('gap skipping respects visible cameras',()=>{assert.equal(nextRecording(records,['1'],160),undefined);assert.equal(nextRecording(records,['2'],160),200);assert.equal(nextRecording(records,['1'],99),100)});
@@ -86,4 +86,14 @@ test('timeline keyboard targets cover arrows, pages and day limits',()=>{
  assert.equal(keyboardSeekTarget('End',false,500,0,1000,10),999.999);
  assert.equal(keyboardSeekTarget('ArrowRight',false,999.5,0,1000,10),999.999);
  assert.equal(keyboardSeekTarget('Enter',false,500,0,1000,10),undefined);
+});
+
+test('empty tiles jump to the next recording of their camera, otherwise to the last one',()=>{
+ assert.deepEqual(tileJumpTarget(records,'1',50),{time:100,next:true});
+ assert.deepEqual(tileJumpTarget(records,'1',190),{time:150,next:false});
+ assert.deepEqual(tileJumpTarget(records,'2',150),{time:200,next:true});
+ assert.equal(tileJumpTarget(records,'3',150),undefined);
+ const dual:Recording[]=[{id:'w',cameraId:'p',view:'wide',start:10,duration:5,codec:'h264'},{id:'z',cameraId:'p',view:'zoom',start:40,duration:5,codec:'h264'}];
+ assert.deepEqual(tileJumpTarget(dual,'p',20,'zoom'),{time:40,next:true});
+ assert.deepEqual(tileJumpTarget(dual,'p',20,'wide'),{time:10,next:false});
 });

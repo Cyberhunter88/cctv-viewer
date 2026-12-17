@@ -63,6 +63,17 @@ export function nextRecording(records:Recording[],cameras:string[],time:number):
  }
  return next===Infinity?undefined:next;
 }
+/**
+ * Where an empty tile can jump: the next recording of its camera (and view) after the
+ * cursor, otherwise the start of the last one before it. Undefined without any recording.
+ */
+export function tileJumpTarget(records:Recording[],camera:string,time:number,view?:string):{time:number;next:boolean}|undefined{
+ const sorted=index(records).get(view?camera+"\0"+view:camera)?.records;
+ if(!sorted?.length)return;
+ const position=upperBound(sorted,time);
+ if(position<sorted.length)return{time:sorted[position].start,next:true};
+ return{time:sorted[position-1].start,next:false};
+}
 export interface Gap{start:number;end:number}
 // Uncovered intervals between two recordings of one camera, clipped to the window.
 // Time before the first and after the last recording is not a gap: the camera may simply not have run.

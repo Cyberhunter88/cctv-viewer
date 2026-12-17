@@ -189,7 +189,7 @@ const tileContext:TileContext={
  recordings:()=>records,playableRecordings:()=>playableRecords,audioTile:()=>audioTile,setAudioTile:tile=>{audioTile=tile},
  selectHotspot:id=>{hotspot=id;state.autoHotspot=false;$<HTMLInputElement>('auto-hotspot').checked=false;renderGrid();saveView()},
  toggleFullscreen,notify,request:api,
- togglePlay:()=>{if(playing)pause();else play()},seekBy:seconds=>seek(cursor+seconds)
+ togglePlay:()=>{if(playing)pause();else play()},seekBy:seconds=>seek(cursor+seconds),seekTo:time=>seek(time)
 };
 function synchronizeTiles(){
  if(!from)return;
@@ -236,6 +236,8 @@ const scanPoller=createPoller({
   const wasRunning=scanRunning;setScan(scan);
   if((wasRunning&&!scan.running)||scanCompletion>loadedScanCompletion){
    await loadDay(false,signal);if(signal.aborted)return;
+   // Video counts and latest recordings changed with the index; show them without the slow alert interval.
+   await refreshCameraStatus(signal);if(signal.aborted)return;
    if(currentPage()==='admin/cameras'){await loadScanHistory();void loadStorage()}
   }
  },onError:error=>notifyError((error as Error).message)
@@ -243,18 +245,21 @@ const scanPoller=createPoller({
 // Camera warnings change slowly; only the status fields are taken over, so the grid stays untouched.
 const showCameraAlerts=initCameraAlerts();
 let camerasRefreshed=0;
+async function refreshCameraStatus(signal:AbortSignal){
+ const current=await api<Camera[]>('/api/cameras',{signal});if(signal.aborted)return;
+ camerasRefreshed=Date.now();
+ for(const camera of cameras){
+  const update=current.find(c=>c.id===camera.id);
+  if(update)Object.assign(camera,{alert:update.alert,sourceStatus:update.sourceStatus,lastRecording:update.lastRecording,indexedVideos:update.indexedVideos})
+ }
+ showCameraAlerts(cameras);
+ if(currentPage()==='admin/cameras')renderCameraList()
+}
 const alertPoller=createPoller({
  interval:5*60*1000,
  request:async signal=>{
   if(Date.now()-camerasRefreshed<60*1000)return;
-  const current=await api<Camera[]>('/api/cameras',{signal});if(signal.aborted)return;
-  camerasRefreshed=Date.now();
-  for(const camera of cameras){
-   const update=current.find(c=>c.id===camera.id);
-   if(update)Object.assign(camera,{alert:update.alert,sourceStatus:update.sourceStatus,lastRecording:update.lastRecording,indexedVideos:update.indexedVideos})
-  }
-  showCameraAlerts(cameras);
-  if(currentPage()==='admin/cameras')renderCameraList()
+  await refreshCameraStatus(signal)
  },onError:()=>{/* The scan poller already reports a lost connection. */}
 });
 function startPolling(){scanPoller.start();alertPoller.start()}
@@ -362,8 +367,12 @@ async function loadDay(reset=true,signal?:AbortSignal,fromStart=false){
  try{
   const data=await api<Day>('/api/day?date='+encodeURIComponent(date)+(reset?'':'&refresh=1'),{signal});
   if(signal?.aborted||generation!==loadGeneration||date!==dateInput.value)return;
+  // A day opened while it was still being read starts at midnight; once its first recordings
+  // arrive, an untouched position moves to them like a fresh load of the day would.
+  const ids=new Set(visible().map(c=>c.id)),untouchedEmptyDay=!reset&&!playing&&cursor===from&&!displayedRecords.some(r=>ids.has(r.cameraId));
   loadedScanCompletion=completionAtStart;records=data.recordings;playableRecords=playbackRecordings(records,cameras);from=data.from;to=data.to;setScan(data.scan);refreshDisplayedRecords();
-  if(reset){const ids=new Set(visible().map(c=>c.id));cursor=fromStart?from:firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);viewStart=from;viewEnd=to}
+  if(reset){cursor=fromStart?from:firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);viewStart=from;viewEnd=to}
+  else if(untouchedEmptyDay&&!awaitingIndex)cursor=firstRecordingStart(displayedRecords.filter(r=>ids.has(r.cameraId)),from);
   $('recording-count').textContent=`${records.length} Aufnahmen · ${cameras.length} Kameras`;$('latest-recording').hidden=records.length>0||!cameras.length;update();refreshRange();
   if(!reset&&awaitingIndex&&!dayBeingRead()){awaitingIndex=false;if(currentPage()==='recordings'&&!document.hidden)resumePlayback()}
  }finally{if(reset&&generation===loadGeneration)dayLoadPending=false}

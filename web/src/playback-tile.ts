@@ -1,5 +1,5 @@
 import type Hls from 'hls.js/light';
-import { recordingAt, clock, type Recording } from './timeline';
+import { recordingAt, clock, tileJumpTarget, type Recording } from './timeline';
 import type { ViewState } from './view-state';
 import { setControlIcon } from './control-icon';
 import { WRITING_RETRY_MS, classifyLoadIssue, conversionTooSlow, nativeErrorConverts, nextWritingStep, prefetchTarget, stallTimeoutMs, streamQuality } from './playback-state';
@@ -28,6 +28,7 @@ export interface TileContext {
   toggleFullscreen: (tile: HTMLElement) => Promise<void>;
   togglePlay: () => void;
   seekBy: (seconds: number) => void;
+  seekTo: (time: number) => void;
   notify: (message: string) => void;
   request: <T>(url: string, options?: RequestInit) => Promise<T>;
 }
@@ -50,11 +51,13 @@ function noteConversion(context: TileContext) {
 }
 const androidWebView = /; wv\)/.test(navigator.userAgent);
 export class Tile {
-  setMessage(message: string, error = false, busy = true) {
-    if (this.messageState === message && this.messageError === error) {
+  /** An optional action is offered below a non-error message, such as the jump of an empty tile. */
+  setMessage(message: string, error = false, busy = true, action?: { label: string; run: () => void }) {
+    const state = message + (action ? '\0' + action.label : '');
+    if (this.messageState === state && this.messageError === error) {
       return;
     }
-    this.messageState = message;
+    this.messageState = state;
     this.messageError = error;
     this.message.replaceChildren();
     if (message) {
@@ -72,6 +75,12 @@ export class Tile {
       retry.type = 'button';
       retry.onclick = () => this.retry();
       this.message.append(retry);
+    } else if (action) {
+      const jump = element('button', 'tile-jump', action.label);
+      jump.type = 'button';
+      jump.onclick = action.run;
+      jump.ondblclick = e => e.stopPropagation();
+      this.message.append(jump);
     }
   }
   audioButton = element('button', 'tile-audio');
@@ -639,7 +648,16 @@ export class Tile {
         this.release();
       }
       if (this.codec.textContent) this.codec.textContent = '';
-      this.setMessage(this.view && recordingAt(this.context.recordings(), this.camera.id, this.context.cursor(), 'unknown') ? 'Kennung unklar · Erkennung in Kameraeinstellungen prüfen' : 'Keine Aufnahme zu diesem Zeitpunkt', false, false);
+      if (this.view && recordingAt(this.context.recordings(), this.camera.id, this.context.cursor(), 'unknown')) {
+        this.setMessage('Kennung unklar · Erkennung in Kameraeinstellungen prüfen', false, false);
+        return;
+      }
+      // A recording elsewhere on the day is one click away instead of a search in the timeline.
+      const target = tileJumpTarget(this.context.playableRecordings(), this.camera.id, this.context.cursor(), this.view);
+      this.setMessage('Keine Aufnahme zu diesem Zeitpunkt', false, false, target && {
+        label: `${target.next ? 'Nächste' : 'Letzte'} Aufnahme · ${clock(target.time)}`,
+        run: () => this.context.seekTo(target.time),
+      });
       return;
     }
     if (this.record?.id !== record.id) {
