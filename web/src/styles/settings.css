@@ -66,7 +66,7 @@
  .advanced-view #custom-grid { display:contents; }
  .preferences-checks { display:grid; gap:var(--space-1); margin-top:var(--space-3); }
  .preferences-checks label,#hotspot-control { flex-direction:row; align-items:center; gap:var(--space-3); min-height:44px; margin:0; font-weight:500; color:var(--text); }
- #preload-help { color:var(--muted); }
+ :is(#preload-help,#tile-labels-help) { color:var(--muted); }
  .shortcut-list { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:var(--space-2) var(--space-4); margin:var(--space-4) 0 0; padding:var(--space-4); border-radius:var(--radius); background:var(--surface); font-size:13px; }
  .shortcut-list dd { margin:0; color:var(--muted); }
  #shortcut-help-open { margin-top:var(--space-3); padding-left:0; }
@@ -81,8 +81,19 @@
  .shortcut-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3); }
  .shortcut-dialog h2 { margin:0; font-size:18px; }
  .shortcut-dialog .shortcut-list { margin:0; }
- .operation-status { margin:var(--space-3) 0 var(--space-5); }
- .operation-status h4 { margin:0 0 var(--space-2); }
+ /* Betrieb: state and backup as cards, then short number fields with their units. */
+ .operation-panel { display:grid; gap:var(--space-5); max-width:900px; }
+ .operation-panel > :is(h3,pre,.storage-info) { margin:0; }
+ .operation-card { padding:var(--space-4) var(--space-5); border:1px solid var(--line); border-radius:var(--radius-l); background:var(--panel); }
+ .operation-card h3 { margin:0 0 var(--space-3); font-size:15px; }
+ .operation-backup .setting-help { margin:0 0 var(--space-3); }
+ .operation-panel fieldset { display:grid; gap:var(--space-4); margin:0; border:0; }
+ .operation-panel fieldset > label,.number-group > label { margin:0; }
+ .number-group { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-5); }
+ fieldset.number-group > legend { float:left; width:100%; margin-bottom:var(--space-1); }
+ .input-unit { display:flex; align-items:center; gap:var(--space-2); margin-top:var(--space-1); }
+ .settings-page .input-unit input { width:12ch; min-height:44px; font-variant-numeric:tabular-nums; }
+ .input-unit > span { color:var(--muted); font-size:13px; white-space:nowrap; }
  .metric-list { display:grid; grid-template-columns:minmax(0,max-content) minmax(0,1fr); gap:var(--space-1) var(--space-5); margin:0; font-size:13px; }
  .metric-list dt { color:var(--muted); }
  .metric-list dd { margin:0; font-variant-numeric:tabular-nums; }

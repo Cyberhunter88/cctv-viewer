@@ -1,6 +1,9 @@
 import {clamp,recordingAt,latestStartBetween,type Recording} from './timeline.ts';
 export const layouts=['auto','1x1','2x1','2x2','3x2','3x3','4x3','4x4','hotspot','custom'];
-export interface ViewState {liveCameras?:string[];liveOrder?:string[];liveLayout?:string;theme?:'system'|'light'|'dark';cameras:string[];order:string[];layout:string;quality:string;speed:string;preload:string;aspect:string;columns:number;rows:number;autoHotspot:boolean;collapsed:boolean;originalQualityVersion?:number;timelineHeight:number;hotspot?:string;density:'comfortable'|'compact';showTimestamps:boolean;showOverview:boolean;showThumbnails:boolean;shortcuts:boolean;seekStep:number}
+/** Where name and time sit on a camera picture: away from the camera's own overlay, or only on demand. */
+export type TileLabels='top-left'|'top-right'|'hover';
+export const tileLabelChoices:TileLabels[]=['top-left','top-right','hover'];
+export interface ViewState {liveCameras?:string[];liveOrder?:string[];liveLayout?:string;theme?:'system'|'light'|'dark';cameras:string[];order:string[];layout:string;quality:string;speed:string;preload:string;aspect:string;columns:number;rows:number;autoHotspot:boolean;collapsed:boolean;originalQualityVersion?:number;timelineHeight:number;hotspot?:string;density:'comfortable'|'compact';showTimestamps:boolean;showOverview:boolean;showThumbnails:boolean;shortcuts:boolean;seekStep:number;tileLabels:TileLabels}
 export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  if(!value||typeof value!=='object')return {};
  const v=value as Partial<ViewState>,out:Partial<ViewState>={};
@@ -20,6 +23,7 @@ export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  if(typeof v.hotspot==='string'&&ids.includes(v.hotspot))out.hotspot=v.hotspot;
  if(v.density==='comfortable'||v.density==='compact')out.density=v.density;
  if([5,10,30].includes(v.seekStep!))out.seekStep=v.seekStep;
+ if(tileLabelChoices.includes(v.tileLabels!))out.tileLabels=v.tileLabels;
  if(Number.isFinite(v.timelineHeight))out.timelineHeight=clamp(v.timelineHeight!,100,650);
  return out;
 }
@@ -32,6 +36,17 @@ export function gridSize(layout:string,columns:number,rows:number,count:number,w
  else if(layout!=='auto'&&/^\d+x\d+$/.test(layout)){[c,r]=layout.split('x').map(Number)}
  else{c=Math.min(4,Math.max(1,Math.ceil(Math.sqrt(count))),maxColumns);r=Math.min(4,Math.max(1,Math.ceil(count/c)))}
  return [Math.min(c!,maxColumns),narrow?Math.min(r!,2):r!];
+}
+/**
+ * Automatic grid on a tall screen: fewer columns when the pictures then become clearly larger
+ * and still fit the free height. The column width is capped so a stack keeps its aspect ratio.
+ */
+export function fittedColumns(count:number,width:number,height:number,columns:number,gap=12,aspect=16/9):{columns:number;maxWidth?:number}{
+ if(count<1||width<=0||height<200)return {columns};
+ const size=(c:number)=>{const rows=Math.ceil(count/c);return Math.min((width-(c-1)*gap)/c,(height-(rows-1)*gap)/rows*aspect)};
+ let best=columns,bestSize=size(columns);
+ for(let c=1;c<columns;c++){if(Math.ceil(count/c)>4)continue;const s=size(c);if(s>bestSize*1.1){best=c;bestSize=s}}
+ return best===columns?{columns}:{columns:best,maxWidth:Math.floor(bestSize)};
 }
 export function pageCapacity(layout:string,columns:number,rows:number):number{
  return Math.max(1,columns*rows-(layout==='hotspot'&&columns>1&&rows>1?3:0));
@@ -54,5 +69,5 @@ export function moveCamera(order:string[],source:string,target:string):string[]{
 }
 
 export function defaultView():ViewState{
- return {cameras:[],order:[],layout:'auto',quality:'native',speed:'1',preload:'metadata',aspect:'auto',columns:2,rows:2,autoHotspot:false,collapsed:true,originalQualityVersion:1,timelineHeight:240,density:'comfortable',showTimestamps:true,showOverview:true,showThumbnails:true,shortcuts:true,seekStep:5}
+ return {cameras:[],order:[],layout:'auto',quality:'native',speed:'1',preload:'metadata',aspect:'auto',columns:2,rows:2,autoHotspot:false,collapsed:true,originalQualityVersion:1,timelineHeight:240,density:'comfortable',showTimestamps:true,showOverview:true,showThumbnails:true,shortcuts:true,seekStep:5,tileLabels:'top-left'}
 }

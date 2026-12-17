@@ -30,14 +30,6 @@ export const oidcPanel = `
   <a id="oidc-test-link" class="button primary" hidden>Administrator-Testanmeldung starten</a>
 </section>`;
 
-const profileFields = (legend: string, prefix: string) => `
-    <fieldset>
-      <legend>${legend}</legend>
-      <label>Skalierung (%)<input name="${prefix}Scale" type="number" min="20" max="100" required></label>
-      <label>FPS<input name="${prefix}FPS" type="number" min="2" max="30" required></label>
-      <label>Bitrate (kbit/s)<input name="${prefix}Bitrate" type="number" min="100" max="8000" required></label>
-    </fieldset>`;
-
 const sessionDurations = [480, 1440, 10080, 43200, 129600];
 
 /** Whole days or hours where possible, e.g. "30 Tage". */
@@ -48,25 +40,51 @@ export function durationText(minutes: number): string {
   return minutes + ' Minuten';
 }
 
+/** A short number field with its unit beside the value instead of a full-width input. */
+const numberField = (label: string, name: string, min: number, max: number, unit = '', unitName = unit) => `
+      <label class="number-field">${label}<span class="input-unit"><input name="${name}" type="number" min="${min}" max="${max}" inputmode="numeric" required${unit ? ` aria-describedby="${name}-unit"` : ''}>${unit ? `<span id="${name}-unit"><span aria-hidden="true">${unit}</span><span class="sr-only">in ${unitName}</span></span>` : ''}</span></label>`;
+
+const profileFields = (legend: string, prefix: string) => `
+    <fieldset class="number-group">
+      <legend>Profil ${legend}</legend>
+      ${numberField('Skalierung', prefix + 'Scale', 20, 100, '%', 'Prozent')}
+      ${numberField('Bildrate', prefix + 'FPS', 2, 30, 'FPS', 'Bildern pro Sekunde')}
+      ${numberField('Bitrate', prefix + 'Bitrate', 100, 8000, 'kbit/s', 'Kilobit pro Sekunde')}
+    </fieldset>`;
+
 export const operationPanel = `
-<section id="operation-panel" hidden>
-  <h3>Betrieb</h3>
-  <section class="operation-status" aria-labelledby="operation-status-title">
-    <h4 id="operation-status-title">Aktueller Zustand</h4>
+<section id="operation-panel" class="operation-panel" hidden>
+  <section class="operation-card operation-status" aria-labelledby="operation-status-title">
+    <h3 id="operation-status-title">Aktueller Zustand</h3>
     <dl id="operation-metrics" class="metric-list"></dl>
     <p id="operation-metrics-hint" class="setting-help"></p>
   </section>
-  <p class="muted">Konfigurationssicherung: Kameras und Einstellungen ohne Passwörter und Zugangsdaten. <a id="backup-download" href="/api/admin/backup" download>Sicherung herunterladen</a></p>
+  <section class="operation-card operation-backup" aria-labelledby="operation-backup-title">
+    <h3 id="operation-backup-title">Konfigurationssicherung</h3>
+    <p class="setting-help">Kameras und Einstellungen ohne Passwörter und Zugangsdaten.</p>
+    <a id="backup-download" class="button secondary" href="/api/admin/backup" download>Sicherung herunterladen</a>
+  </section>
   <form id="operation-form" class="settings-form">
-    <label><input name="autoScan" type="checkbox"> Heute automatisch indexieren</label>
-    <label>Indexintervall in Minuten<input name="autoScanMinutes" type="number" min="1" max="10080" required></label>
-    <label>Cachebudget in MB<input name="cacheMB" type="number" min="32" max="65536" required></label>
-    <label>Gleichzeitige Umwandlungen<input name="maxTranscoders" type="number" min="0" max="64" required></label>
-    <label>Temporärer Videospeicher in MiB<input name="hlsTempMB" type="number" min="16" max="4096" required></label>
-    <label>Video-Encoder<select name="encoder"><option value="software">Software (libx264)</option><option value="vaapi">VAAPI (Intel/AMD)</option><option value="qsv">Intel Quick Sync</option></select><small>Hardware-Encoder benötigen ein durchgereichtes Gerät unter /dev/dri. Schlägt der Start fehl, übernimmt für zehn Minuten der Software-Encoder.</small></label>
+    <fieldset>
+      <legend>Indexierung</legend>
+      <label><input name="autoScan" type="checkbox"> Heute automatisch indexieren</label>
+      ${numberField('Indexintervall', 'autoScanMinutes', 1, 10080, 'Min.', 'Minuten')}
+    </fieldset>
+    <fieldset>
+      <legend>Umwandlung und Zwischenspeicher</legend>
+      <div class="number-group">
+        ${numberField('Cachebudget', 'cacheMB', 32, 65536, 'MiB', 'Mebibyte')}
+        ${numberField('Temporärer Videospeicher', 'hlsTempMB', 16, 4096, 'MiB', 'Mebibyte')}
+        ${numberField('Gleichzeitige Umwandlungen', 'maxTranscoders', 0, 64)}
+      </div>
+      <label>Video-Encoder<select name="encoder"><option value="software">Software (libx264)</option><option value="vaapi">VAAPI (Intel/AMD)</option><option value="qsv">Intel Quick Sync</option></select><small>Hardware-Encoder benötigen ein durchgereichtes Gerät unter /dev/dri. Schlägt der Start fehl, übernimmt für zehn Minuten der Software-Encoder.</small></label>
+    </fieldset>
     ${profileFields('Ausgewogen', 'balanced')}
     ${profileFields('Schnell', 'fast')}
-    <label>Angemeldet bleiben<select name="sessionMinutes" data-number>${sessionDurations.map(minutes => `<option value="${minutes}">${durationText(minutes)}</option>`).join('')}</select><small>So lange bleibt eine Anmeldung ohne Nutzung gültig. Jede Nutzung verlängert sie, nach 90 Tagen ist immer eine neue Anmeldung nötig.</small></label>
+    <fieldset>
+      <legend>Anmeldung</legend>
+      <label>Angemeldet bleiben<select name="sessionMinutes" data-number>${sessionDurations.map(minutes => `<option value="${minutes}">${durationText(minutes)}</option>`).join('')}</select><small>So lange bleibt eine Anmeldung ohne Nutzung gültig. Jede Nutzung verlängert sie, nach 90 Tagen ist immer eine neue Anmeldung nötig.</small></label>
+    </fieldset>
     <button type="submit" class="button primary">Betrieb speichern</button>
   </form>
   <section class="storage-info">

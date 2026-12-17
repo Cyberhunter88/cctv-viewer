@@ -25,12 +25,12 @@ func TestPreferencesOwnershipValidationAndMerge(t *testing.T) {
 	if w := request(a, "PATCH", "/api/preferences", map[string]any{"theme": "dark"}, cookie, ""); w.Code != 403 {
 		t.Fatal(w.Code)
 	}
-	for _, body := range []any{nil, map[string]any{"other": true}, map[string]any{"theme": "purple"}, map[string]any{"rows": 0}, map[string]any{"rows": 1.5}, map[string]any{"shortcuts": "yes"}, map[string]any{"seekStep": 11}, map[string]any{"theme": nil}, map[string]any{"cameras": []any{1}}, map[string]any{"timelineHeight": 999}} {
+	for _, body := range []any{nil, map[string]any{"other": true}, map[string]any{"theme": "purple"}, map[string]any{"rows": 0}, map[string]any{"rows": 1.5}, map[string]any{"shortcuts": "yes"}, map[string]any{"seekStep": 11}, map[string]any{"theme": nil}, map[string]any{"cameras": []any{1}}, map[string]any{"timelineHeight": 999}, map[string]any{"tileLabels": "bottom"}} {
 		if w := patch(body); w.Code != 400 {
 			t.Fatalf("accepted %#v: %d %s", body, w.Code, w.Body.String())
 		}
 	}
-	if w := patch(map[string]any{"theme": "dark", "layout": "2x2", "railCollapsed": true}); w.Code != 200 {
+	if w := patch(map[string]any{"theme": "dark", "layout": "2x2", "railCollapsed": true, "tileLabels": "top-right"}); w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}
 	var wg sync.WaitGroup
@@ -49,7 +49,7 @@ func TestPreferencesOwnershipValidationAndMerge(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got["theme"] != "dark" || got["layout"] != "2x2" || got["density"] != "compact" || got["seekStep"] != float64(30) {
+	if got["theme"] != "dark" || got["layout"] != "2x2" || got["density"] != "compact" || got["seekStep"] != float64(30) || got["tileLabels"] != "top-right" {
 		t.Fatal(got)
 	}
 	if _, ok := got["railCollapsed"]; ok {

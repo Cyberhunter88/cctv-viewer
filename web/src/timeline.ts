@@ -63,6 +63,27 @@ export function nextRecording(records:Recording[],cameras:string[],time:number):
  }
  return next===Infinity?undefined:next;
 }
+/**
+ * Where an empty tile can jump: the next recording of its camera (and view) after the
+ * cursor, otherwise the start of the last one before it. Undefined without any recording.
+ */
+export function tileJumpTarget(records:Recording[],camera:string,time:number,view?:string):{time:number;next:boolean}|undefined{
+ const sorted=index(records).get(view?camera+"\0"+view:camera)?.records;
+ if(!sorted?.length)return;
+ const position=upperBound(sorted,time);
+ if(position<sorted.length)return{time:sorted[position].start,next:true};
+ return{time:sorted[position-1].start,next:false};
+}
+/**
+ * Recordings that began after the last visit on the shown day. Only a visit within the day
+ * counts: when it lies before the day, every recording would be "new" and the hint says nothing.
+ */
+export function sinceVisit(records:Recording[],visit:number,from:number,to:number):{count:number;first:number}|undefined{
+ if(!visit||visit<from||visit>=to)return;
+ let count=0,first=Infinity;
+ for(const r of records)if(r.kind!=='image'&&r.start>=visit){count++;first=Math.min(first,r.start)}
+ return count?{count,first}:undefined;
+}
 export interface Gap{start:number;end:number}
 // Uncovered intervals between two recordings of one camera, clipped to the window.
 // Time before the first and after the last recording is not a gap: the camera may simply not have run.
@@ -86,6 +107,9 @@ const dateFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',ye
 const clockFormatter=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 export function berlinDate(date:Date):string{return dateFormatter.format(date)}
 export function clock(time:number):string{return clockFormatter.format(new Date(time*1000))}
+const dayFormatter=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit'});
+/** Short weekday and date beside a clock, e.g. "Mi., 14.10.". */
+export function dayLabel(time:number):string{return dayFormatter.format(new Date(time*1000))}
 /** Index of the camera row at a vertical timeline position, or -1 outside the recording bars. Matches the layout drawn by the timeline view. */
 export function timelineRowAt(y:number,count:number):number{const index=Math.floor((y-39)/34);return index>=0&&index<count&&y-39-index*34<23?index:-1}
 // Keyboard targets of the timeline sliders. They work regardless of the global

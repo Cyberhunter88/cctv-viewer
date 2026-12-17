@@ -20,6 +20,8 @@
  .camera-tile .tile-actions :is(.tile-reconnect) { width:44px; padding:0; }
  .live-tile.expanded { z-index:1000; }
  .live-setup-row { margin:var(--space-4) 0 0; }
+ .live-empty { display:flex; flex-direction:column; align-items:center; gap:var(--space-3); }
+ .live-empty p { margin:0; max-width:60ch; }
  #live-admin fieldset { margin:0; }
  .live-editor form { display:grid; gap:var(--space-5); }
  .live-source-list { display:grid; gap:var(--space-3); }

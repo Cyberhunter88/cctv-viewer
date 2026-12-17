@@ -1,9 +1,12 @@
 import {clamp,clock,gaps,type Recording} from './timeline';
+import {MIN_RECORD_WIDTH,fitLabel,overviewParts} from './timeline-labels';
 
 interface CameraTrack {id:string;name:string;viewMode?:string}
 interface TimelineFrame {
  from:number;to:number;cursor:number;viewStart:number;viewEnd:number;
  cameras:CameraTrack[];records:Recording[];height:number;
+ /** Start of the recordings that are new since the last visit, marked across all tracks. */
+ since?:number;
 }
 
 export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasElement){
@@ -31,6 +34,7 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
     item.textContent=`${camera.name}${view}: ${clock(start)} bis ${clock(end)}`;list.append(item);
    }
   }
+  if(frame.since!==undefined){const item=document.createElement('li');item.textContent=`Neu seit dem letzten Besuch: ab ${clock(frame.since)}`;list.append(item)}
   if(!frame.cameras.length){const item=document.createElement('li');item.textContent='Keine Kameras sichtbar.';list.append(item)}
   root.append(list);
  }
@@ -45,12 +49,12 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   if(overviewKey!==key||overviewRecords!==records){
    ctx.fillStyle=palette.track;ctx.beginPath();ctx.roundRect(0,bar.y,width,bar.height,4);ctx.fill();
    ctx.fillStyle=palette.muted;ctx.font='10px system-ui';ctx.textAlign='center';
-   const parts=width>=720?8:4;
+   const parts=overviewParts(width);
    for(let part=1;part<parts;part++)ctx.fillText(clock(from+(to-from)*part/parts).slice(0,5),width*part/parts,30);
    ctx.fillStyle=palette.record;
    for(const record of records)if(ids.includes(record.cameraId)){
     const start=clamp(record.start,from,to);
-    ctx.fillRect(x(start),bar.y,Math.max(2,x(Math.min(to,record.start+record.duration))-x(start)),bar.height);
+    ctx.fillRect(x(start),bar.y,Math.max(MIN_RECORD_WIDTH-1,x(Math.min(to,record.start+record.duration))-x(start)),bar.height);
    }
    overviewLayer.width=overview.width;overviewLayer.height=overview.height;
    overviewLayer.getContext('2d')!.drawImage(overview,0,0);overviewKey=key;overviewRecords=records;
@@ -73,7 +77,7 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   const ctx=canvas.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   const left=85,right=width-15,area=right-left,span=viewEnd-viewStart,x=(time:number)=>left+(time-viewStart)/span*area;
   const intervals=[60,300,600,1800,3600,7200,14400,21600],interval=intervals.find(seconds=>span/seconds<area/65)||21600;
-  const key=[width,height,dpr,viewStart,viewEnd,...cameras.map(camera=>camera.id+':'+camera.name+':'+camera.viewMode)].join('/');
+  const key=[width,height,dpr,viewStart,viewEnd,frame.since??0,...cameras.map(camera=>camera.id+':'+camera.name+':'+camera.viewMode)].join('/');
   if(timelineKey!==key||timelineRecords!==records){
    ctx.font='11px system-ui';ctx.textAlign='center';
    for(let time=Math.ceil(viewStart/interval)*interval;time<=viewEnd;time+=interval){
@@ -88,14 +92,17 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
    }
    cameras.forEach((camera,index)=>{
     const y=39+index*34;ctx.fillStyle=palette.muted;ctx.textAlign='left';
-    ctx.fillText(camera.name.length>11?camera.name.slice(0,10)+'…':camera.name,12,y+14);
+    ctx.fillText(fitLabel(camera.name,left-18,text=>ctx.measureText(text).width),12,y+14);
     ctx.fillStyle=palette.track;ctx.fillRect(left,y,area,23);ctx.save();ctx.beginPath();ctx.rect(left,y,area,23);ctx.clip();
     for(const record of records.filter(item=>item.cameraId===camera.id&&item.start<viewEnd&&(item.kind==='image'?item.start>=viewStart:item.start+item.duration>viewStart))){
-     ctx.fillStyle=palette.record;ctx.fillRect(x(record.start),y+3,record.kind==='image'?4:Math.max(2,record.duration/span*area),17);
+     ctx.fillStyle=palette.record;ctx.fillRect(x(record.start),y+3,record.kind==='image'?4:Math.max(MIN_RECORD_WIDTH,record.duration/span*area),17);
     }
     for(const gap of gaps(records,camera.id,viewStart,viewEnd)){ctx.fillStyle=palette.gap;ctx.fillRect(x(gap.start),y+21,Math.max(2,(gap.end-gap.start)/span*area),2)}
     ctx.restore();
    });
+   if(frame.since!==undefined&&frame.since>=viewStart&&frame.since<=viewEnd){
+    const position=x(frame.since);ctx.save();ctx.strokeStyle=palette.cursor;ctx.globalAlpha=.7;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(position,30);ctx.lineTo(position,height-10);ctx.stroke();ctx.restore();
+   }
    timelineLayer.width=canvas.width;timelineLayer.height=canvas.height;timelineLayer.getContext('2d')!.drawImage(canvas,0,0);
    timelineKey=key;timelineRecords=records;description(frame);
   }else ctx.drawImage(timelineLayer,0,0,width,height);
