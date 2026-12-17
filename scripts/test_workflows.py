@@ -127,6 +127,7 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn('https://archive.ubuntu.com/ubuntu/', installer)
         self.assertIn('https://security.ubuntu.com/ubuntu/', installer)
         self.assertIn('timeout 240s', installer)
+        self.assertIn('APT::Get::Download-Only "true";', installer)
         self.assertIn('apt-get install -y --no-install-recommends ffmpeg', installer)
         self.assertIn('run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ matrix.shards }}', browser)
         self.assertIn('browser-test-results-${{ matrix.browser }}-${{ matrix.shard }}', browser)

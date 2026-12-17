@@ -38,6 +38,18 @@ options=(
 )
 printf 'Installiere fehlende Prüfwerkzeuge über Ubuntu HTTPS: %s\n' "${missing[*]}"
 sudo timeout 120s apt-get "${options[@]}" update
+# A slow mirror can need longer than one attempt. Only the download is limited and
+# repeated: finished and partial packages stay in apt's cache, so the second attempt
+# continues, and dpkg itself is never interrupted halfway.
+for attempt in 1 2; do
+  status=0
+  sudo timeout 240s apt-get "${options[@]}" install -y --download-only --no-install-recommends "${missing[@]}" || status=$?
+  [ "$status" -eq 0 ] && break
+  if [ "$status" -ne 124 ] || [ "$attempt" -eq 2 ]; then
+    exit "$status"
+  fi
+  echo 'Paketdownload nach vier Minuten unvollständig, zweiter Versuch setzt fort.' >&2
+done
 sudo timeout 180s apt-get "${options[@]}" install -y --no-install-recommends "${missing[@]}"
 for tool in ffmpeg ffprobe shellcheck; do
   command -v "$tool" >/dev/null

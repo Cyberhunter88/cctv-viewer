@@ -23,19 +23,19 @@ docker run --rm --mount "source=$volume,target=/data" -e CTV_ADMIN_PASSWORD='syn
 docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,size=32m -p 127.0.0.1::8080 -e CTV_DEV_HTTP=true -e CTV_BASE_URL=http://localhost:8080 --mount "source=$volume,target=/data" --mount "type=bind,source=$tmp/recordings,target=/recordings,readonly" "$image"
 port=$(docker port "$name" 8080/tcp | head -1 | cut -d: -f2)
 for _ in $(seq 1 40); do if curl -fsS "http://127.0.0.1:$port/healthz" >/dev/null; then break; fi; sleep 1; done
-curl -fsS "http://127.0.0.1:$port/" | grep -q 'lang="de"'
+grep -q 'lang="de"' <<<"$(curl -fsS "http://127.0.0.1:$port/")"
 code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/cameras")
 test "$code" = 401
 curl -fsS -c "$tmp/cookies" -H 'Origin: http://localhost:8080' -H 'Content-Type: application/json' --data '{"username":"smoke","password":"synthetic smoke test password"}' "http://127.0.0.1:$port/auth/local"
-curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/session" | grep -q '"role":"admin"'
+grep -q '"role":"admin"' <<<"$(curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/session")"
 docker restart "$name" >/dev/null
 port=$(docker port "$name" 8080/tcp | head -1 | cut -d: -f2)
 for _ in $(seq 1 40); do if curl -fsS "http://127.0.0.1:$port/healthz" >/dev/null; then break; fi; sleep 1; done
-curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/session" | grep -q '"role":"admin"'
+grep -q '"role":"admin"' <<<"$(curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/session")"
 docker exec "$name" /usr/local/bin/cctv healthcheck
-docker exec "$name" /usr/local/bin/go2rtc -version | grep -q "1.9.14"
-for _ in $(seq 1 20); do if curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/live" | grep -q '"ready":true'; then break; fi; sleep 1; done
-curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/live" | grep -q '"ready":true'
+grep -q "1.9.14" <<<"$(docker exec "$name" /usr/local/bin/go2rtc -version)"
+for _ in $(seq 1 20); do if grep -q '"ready":true' <<<"$(curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/live")"; then break; fi; sleep 1; done
+grep -q '"ready":true' <<<"$(curl -fsS -b "$tmp/cookies" "http://127.0.0.1:$port/api/live")"
 # Read-only originals and non-root runtime are mandatory.
 test "$(docker inspect --format '{{.Config.User}}' "$name")" = '10001:10001'
 test "$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/recordings"}}{{.RW}}{{end}}{{end}}' "$name")" = false

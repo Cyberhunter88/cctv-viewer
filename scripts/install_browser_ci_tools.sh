@@ -34,9 +34,32 @@ Acquire::https::Timeout "20";
 APT::Update::Error-Mode "any";
 EOF
 
+# A slow mirror can need longer than one attempt, so every package is first only
+# downloaded under a time limit. After a timeout, a second attempt continues from
+# apt's cache. The installation then needs no download, and dpkg itself is never
+# interrupted halfway.
+download_config="$directory/download.conf"
+{ cat "$config"; echo 'APT::Get::Download-Only "true";'; } > "$download_config"
+download() {
+  local label=$1 attempt status
+  shift
+  for attempt in 1 2; do
+    status=0
+    sudo env APT_CONFIG="$download_config" timeout 240s "$@" || status=$?
+    [ "$status" -eq 0 ] && return 0
+    if [ "$status" -ne 124 ] || [ "$attempt" -eq 2 ]; then
+      return "$status"
+    fi
+    echo "$label nach vier Minuten unvollständig, zweiter Versuch setzt fort." >&2
+  done
+}
+
 # Run Playwright as root so its apt-get subprocesses inherit APT_CONFIG.
-sudo env APT_CONFIG="$config" timeout 240s "$(command -v npx)" playwright install-deps "$browser"
+npx=$(command -v npx)
+download 'Download der Browserpakete' "$npx" playwright install-deps "$browser"
+sudo env APT_CONFIG="$config" timeout 240s "$npx" playwright install-deps "$browser"
 if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+  download 'FFmpeg-Download' apt-get install -y --no-install-recommends ffmpeg
   sudo env APT_CONFIG="$config" timeout 180s apt-get install -y --no-install-recommends ffmpeg
 fi
 command -v ffmpeg >/dev/null
