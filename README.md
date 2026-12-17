@@ -349,9 +349,26 @@ Tag weiter. Hat dieser keine Aufnahmen, hält sie mit einem Hinweis an; wird er 
 eingelesen, geht es danach weiter. Ein Sprung ans Tagesende bleibt dort stehen.
 
 Hat eine Kamera zum aktuellen Zeitpunkt keine Aufnahme, bietet ihr Bild einen Sprung zur
-nächsten oder, am Tagesende, zur letzten Aufnahme dieser Kamera an (ab 0.22.2). Wird ein
+nächsten oder, am Tagesende, zur letzten Aufnahme dieser Kamera an (ab 0.23.0). Wird ein
 geöffneter Tag noch eingelesen, springt die Wiedergabe zur ersten Aufnahme, sobald sie
 vorliegt, solange die Position noch nicht verändert wurde.
+
+Weitere Hilfen ab 0.23.0:
+
+- Unter der Zeitleiste zeigt „… neu seit 14:05 Uhr“, wie viele Aufnahmen seit dem letzten
+  Besuch dazugekommen sind; ein Klick springt zur ersten davon, eine gestrichelte Linie
+  markiert den Zeitpunkt. Der letzte Besuch wird nur im Browser gespeichert.
+- Neben der Uhrzeit steht der angezeigte Tag, im Vollbild auch am Kamerabild.
+- Kurze Aufnahmen bleiben in der Zeitleiste sichtbar; lange Kameranamen werden in der
+  Mitte gekürzt, sodass ihr Ende lesbar bleibt.
+- Unter **Einstellungen → Wiedergabe → Kameraname im Bild** lässt sich der Name nach oben
+  rechts legen oder nur beim Zeigen einblenden, damit die Einblendung der Kamera frei bleibt.
+- Auf Touch-Geräten wechselt ein Wischen im vergrößerten Bild zur nächsten oder vorherigen Kamera.
+- Ein quer gehaltenes Handy springt mit einem Knopf in der Wiedergabeleiste zwischen
+  Kamerabildern und Zeitleiste.
+- Auf hochkant gehaltenen Tablets stapelt das automatische Raster wenige Kameras, wenn die
+  Bilder dadurch größer werden.
+- Die Suche zeigt den gewählten Zeitraum und erklärt vor der ersten Suche, wonach man suchen kann.
 
 Über den Aufnahmen erscheint eine Warnung, wenn ein Aufnahmeordner nicht erreichbar ist
 oder eine Kamera länger als eingestellt nichts Neues aufgenommen hat (Vorgabe 24 Stunden,
