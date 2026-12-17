@@ -1,5 +1,5 @@
 import type Hls from 'hls.js/light';
-import { recordingAt, clock, tileJumpTarget, type Recording } from './timeline';
+import { recordingAt, clock, dayLabel, tileJumpTarget, type Recording } from './timeline';
 import type { ViewState } from './view-state';
 import { setControlIcon } from './control-icon';
 import { WRITING_RETRY_MS, classifyLoadIssue, conversionTooSlow, nativeErrorConverts, nextWritingStep, prefetchTarget, stallTimeoutMs, streamQuality } from './playback-state';
@@ -144,6 +144,7 @@ export class Tile {
   container = element('div', 'camera-tile');
   message = element('div', 'tile-message');
   timestamp = element('span');
+  daySecond?: number;
   codec = element('small');
   stream?: string;
   record?: Recording;
@@ -637,6 +638,13 @@ export class Tile {
   }
   current() { return recordingAt(this.context.playableRecordings(), this.camera.id, this.context.cursor(), this.view); }
   update(timestamp = clock(this.context.cursor())) {
+    // The day can only change with the second; formatting it every frame would cost for nothing.
+    const second = Math.floor(this.context.cursor());
+    if (this.daySecond !== second) {
+      this.daySecond = second;
+      const day = dayLabel(second);
+      if (this.timestamp.dataset.date !== day) this.timestamp.dataset.date = day;
+    }
     if (this.timestamp.textContent !== timestamp) {
       this.timestamp.textContent = timestamp;
     }

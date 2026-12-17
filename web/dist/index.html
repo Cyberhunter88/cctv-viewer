@@ -126,6 +126,7 @@
               <a href="#admin/audit" data-page="admin/audit" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span class="settings-link-text"><span>Protokoll</span><small>Letzte Änderungen</small></span></a>
             </div>
           </div>
+          <p class="settings-version">CCTV Viewer · Version 0.23.0</p>
         </nav>
         <main id="recordings">
           <div class="page-heading">
@@ -148,10 +149,10 @@
               </div>
               <div id="view-options" class="view-options">
                 <label class="compact-label">
-                  <span class="sr-only">Wiedergabequalität</span><select id="quality" aria-label="Wiedergabequalität"><option value="native">Original</option><option value="balanced">Ausgewogen · reduziert</option><option value="fast">Schnell · reduziert</option></select>
+                  <span class="compact-caption">Qualität</span><select id="quality" aria-label="Wiedergabequalität"><option value="native">Original</option><option value="balanced">Ausgewogen · reduziert</option><option value="fast">Schnell · reduziert</option></select>
                 </label>
                 <label class="compact-label">
-                  <span class="sr-only">Kameraraster</span><select id="layout" aria-label="Kameraraster"><option value="auto">Automatisch</option><option value="1x1">1 × 1</option><option value="2x1">2 × 1</option><option value="2x2">2 × 2</option><option value="3x2">3 × 2</option><option value="3x3">3 × 3</option><option value="4x3">4 × 3</option><option value="4x4">4 × 4</option><option value="hotspot">Hotspot</option><option value="custom">Benutzerdefiniert</option></select>
+                  <span class="compact-caption">Raster</span><select id="layout" aria-label="Kameraraster"><option value="auto">Automatisch</option><option value="1x1">1 × 1</option><option value="2x1">2 × 1</option><option value="2x2">2 × 2</option><option value="3x2">3 × 2</option><option value="3x3">3 × 3</option><option value="4x3">4 × 3</option><option value="4x4">4 × 4</option><option value="hotspot">Hotspot</option><option value="custom">Benutzerdefiniert</option></select>
                 </label>
               </div>
             </div>
@@ -182,7 +183,7 @@
           <section id="timeline-section" class="timeline-section" aria-label="Aufnahme-Zeitleiste">
             <div id="playback-controls" class="playback-toolbar" role="region" aria-label="Wiedergabesteuerung">
               <div class="transport">
-                <button id="skip-back" class="icon-button" title="Vorherige Aufnahmegrenze (P)" aria-label="Vorherige Aufnahmegrenze" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 6l-9 6 9 6z"/></svg></button><button id="seek-back" class="icon-button phone-seek" type="button" title="10 Sekunden zurück" aria-label="10 Sekunden zurück"></button><button id="play" class="play-button" aria-label="Abspielen">▶</button><button id="seek-forward" class="icon-button phone-seek" type="button" title="10 Sekunden vor" aria-label="10 Sekunden vor"></button><button id="skip-forward" class="icon-button" title="Nächste Aufnahmegrenze (N)" aria-label="Nächste Aufnahmegrenze" aria-keyshortcuts="N"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 6l9 6-9 6z"/></svg></button><strong id="clock">00:00:00</strong><span class="timezone">Berlin</span><canvas id="overview" role="slider" aria-label="Tagesübersicht" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="86400" aria-valuenow="0" tabindex="0"></canvas><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select>
+                <button id="skip-back" class="icon-button" title="Vorherige Aufnahmegrenze (P)" aria-label="Vorherige Aufnahmegrenze" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 6l-9 6 9 6z"/></svg></button><button id="seek-back" class="icon-button phone-seek" type="button" title="10 Sekunden zurück" aria-label="10 Sekunden zurück"></button><button id="play" class="play-button" aria-label="Abspielen">▶</button><button id="seek-forward" class="icon-button phone-seek" type="button" title="10 Sekunden vor" aria-label="10 Sekunden vor"></button><button id="skip-forward" class="icon-button" title="Nächste Aufnahmegrenze (N)" aria-label="Nächste Aufnahmegrenze" aria-keyshortcuts="N"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 6l9 6-9 6z"/></svg></button><strong id="clock">00:00:00</strong><span id="clock-date" class="clock-date"></span><span class="timezone">Berlin</span><button id="timeline-jump" class="icon-button" type="button" aria-label="Zur Zeitleiste" title="Zur Zeitleiste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/><path d="m17 10 3 3-3 3"/></svg></button><canvas id="overview" role="slider" aria-label="Tagesübersicht" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="86400" aria-valuenow="0" tabindex="0"></canvas><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select>
               </div>
               <div class="timeline-tools">
                 <button id="zoom-out" class="icon-button" aria-label="Zeitleiste verkleinern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom-label">24 Std.</span><button id="zoom-in" class="icon-button" aria-label="Zeitleiste vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="reset-zoom" class="text-button">Ganzer Tag</button><button id="shortcut-help-button" class="icon-button" type="button" aria-label="Tastenkürzel anzeigen" title="Tastenkürzel (?)" aria-haspopup="dialog"><span aria-hidden="true">?</span></button>
@@ -196,7 +197,7 @@
             <p id="timeline-help" class="sr-only">Pfeiltasten springen, Bild auf und Bild ab springen eine Minute, Pos1 und Ende springen an den Tagesanfang oder das Tagesende, Plus und Minus zoomen.</p>
             <div id="timeline-description" class="sr-only"></div>
             <div class="timeline-bottom">
-              <span id="recording-count">0 Aufnahmen</span><button id="latest-recording" class="text-button" type="button" hidden>Zur neuesten Aufnahme</button><span class="timeline-help-pointer">Klicken zum Springen · Scrollen zum Zoomen</span><span class="timeline-help-touch">Tippen zum Springen · Zwei Finger zum Zoomen</span>
+              <span id="recording-count">0 Aufnahmen</span><button id="latest-recording" class="text-button" type="button" hidden>Zur neuesten Aufnahme</button><button id="since-visit" class="text-button" type="button" hidden></button><span class="timeline-help-pointer">Klicken zum Springen · Scrollen zum Zoomen</span><span class="timeline-help-touch">Tippen zum Springen · Zwei Finger zum Zoomen</span>
             </div>
           </section>
           <details id="scan-details" class="scan-details">
@@ -235,10 +236,9 @@
             <p class="muted">Änderungen werden sofort für dein Konto gespeichert.</p>
             <div class="preferences-sections">
               <section data-preference-page="appearance">
-                <h3>Darstellung</h3>
                 <div class="preferences-grid">
                   <label class="theme-control">
-                    Darstellung<select data-theme-select id="theme" aria-label="Darstellung"><option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+                    Farbschema<select data-theme-select id="theme"><option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
                   </label>
                   <label>Oberflächendichte<select id="pref-density"><option value="comfortable">Komfortabel</option><option value="compact">Kompakt</option></select></label>
                 </div>
@@ -251,6 +251,9 @@
                   </label>
                   <label>
                     Vorladen<select id="preload" aria-describedby="preload-help"><option value="metadata">Metadaten</option><option value="auto">Automatisch</option></select><small id="preload-help">„Automatisch“ startet schneller, überträgt aber mehr Daten.</small>
+                  </label>
+                  <label>
+                    Kameraname im Bild<select id="pref-tileLabels" aria-describedby="tile-labels-help"><option value="top-left">Oben links</option><option value="top-right">Oben rechts</option><option value="hover">Nur beim Zeigen</option></select><small id="tile-labels-help">Verdeckt der Name die Einblendung der Kamera, den Namen nach rechts legen oder nur beim Zeigen einblenden.</small>
                   </label>
                   <span id="custom-grid" hidden>
                   <label>Spalten<input id="grid-columns" type="number" min="1" max="8" value="2"></label>
@@ -275,14 +278,14 @@
               </section>
             </div>
             <div class="preferences-footer">
-              <span class="muted">CCTV Viewer · Version 0.22.2</span><span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Zurücksetzen</button>
+              <span id="preference-status" class="muted" role="status" aria-live="polite"></span><button id="preferences-retry" class="button secondary" type="button" hidden>Erneut versuchen</button><button id="preferences-reset" class="text-button" type="button">Persönliche Einstellungen zurücksetzen</button>
             </div>
           </form>
         </section>
         <section class="content-page settings-page" role="main" hidden id="search-dialog">
           <div class="dialog-heading">
             <div>
-              <h2>Aufnahmen suchen</h2>
+              <h2>Suche</h2>
             </div>
             <button id="search-close" class="button secondary" type="button" aria-label="Zurück"></button>
           </div>

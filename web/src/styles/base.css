@@ -44,6 +44,9 @@
 
  /* One focus style everywhere: 2 px solid ring with an offset. */
  :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+ /* After a page change the heading takes focus only as the reading position for screen readers;
+    it is not a control, so a frame around it would look like a selection. */
+ :is(h1,h2,h3)[tabindex="-1"]:focus-visible { outline:none; }
  input:focus-visible,select:focus-visible,textarea:focus-visible { outline-offset:1px; border-color:var(--focus); }
  button:disabled,.button:disabled { cursor:default; opacity:.5; }
 

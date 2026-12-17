@@ -42,3 +42,23 @@ export function watchKeyboard() {
 export function keepPinch(element: HTMLElement) {
   element.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 }
+
+/**
+ * A phone held sideways shows the pictures across the whole height; the timeline lies below.
+ * One button in the playback bar switches between the two and names where it leads.
+ */
+export function timelineJump(button: HTMLButtonElement, section: HTMLElement) {
+  const below = () => section.getBoundingClientRect().top > innerHeight * 0.5;
+  const label = () => {
+    const text = below() ? 'Zur Zeitleiste' : 'Zu den Kamerabildern';
+    if (button.getAttribute('aria-label') !== text) { button.setAttribute('aria-label', text); button.title = text; }
+    button.classList.toggle('at-timeline', !below());
+  };
+  button.addEventListener('click', () => {
+    if (below()) section.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    else scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  });
+  addEventListener('scroll', label, { passive: true });
+  addEventListener('resize', label);
+  label();
+}

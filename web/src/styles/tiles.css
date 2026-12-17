@@ -60,6 +60,8 @@
  .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:first-child { flex:1 1 0; min-width:0; }
  .camera-tile:is(.expanded,:fullscreen) .tile-footer > .tile-actions { flex:1 1 0; justify-content:flex-end; }
  .camera-tile:is(.expanded,:fullscreen) .tile-footer > span:nth-child(2) { display:none; }
+ /* Enlarged pictures cover the date field, so their time also names the day. */
+ .camera-tile:is(.expanded,:fullscreen) .tile-footer > span[data-date]:first-child::before { content:attr(data-date) ' · '; }
  .tile-transport button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid transparent; border-radius:50%; background:transparent; color:var(--text); }
  .tile-transport button:hover { background:var(--surface); }
  .tile-transport .tile-play { width:48px; height:48px; background:var(--accent); color:var(--accent-ink); }
@@ -86,10 +88,15 @@
  .hotspot-layout .tile-hotspot-marker svg { width:16px; height:16px; }
  .hotspot-layout .hotspot-primary .tile-hotspot-marker { color:var(--video-focus); opacity:1; }
  .hotspot-layout .tile-title:hover .tile-hotspot-marker { opacity:1; }
+ /* The camera name can leave the corner where cameras draw their own overlay. */
+ [data-tile-labels=top-right] .camera-tile:not(.live-tile) .tile-header { flex-direction:row-reverse; }
  /* Quiet tiles: secondary details appear on hover or focus; touch devices always show them. */
  @media (hover:hover) {
   .camera-tile :is(.tile-header small:not(.live-badge),.tile-status,.tile-actions) { opacity:0; transition:opacity .15s ease; }
   .camera-tile:is(:hover,:focus-within,.expanded,:fullscreen) :is(.tile-header small,.tile-status,.tile-actions) { opacity:1; }
+  /* "Nur beim Zeigen": name and time also wait for the pointer, so the picture stays free. */
+  [data-tile-labels=hover] .camera-tile:not(.live-tile) :is(.tile-header,.tile-footer) { opacity:0; transition:opacity .15s ease; }
+  [data-tile-labels=hover] .camera-tile:not(.live-tile):is(:hover,:focus-within,.expanded,:fullscreen,.no-recording) :is(.tile-header,.tile-footer) { opacity:1; }
  }
  @media (max-width:700px) {
   .tile-header { padding:var(--space-2); }

@@ -23,6 +23,7 @@ func validPreferences(values map[string]json.RawMessage) bool {
 		"preload": {"metadata", "auto"}, "aspect": {"4/3", "16/9", "auto", "fill"},
 		"density": {"comfortable", "compact"}, "theme": {"system", "light", "dark"},
 		"liveLayout": {"auto", "1x1", "2x2", "3x3", "4x4"},
+		"tileLabels": {"top-left", "top-right", "hover"},
 	}
 	for key, raw := range values {
 		if string(raw) == "null" {

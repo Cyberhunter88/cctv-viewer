@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineRowAt,gaps,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,type Recording} from './timeline.ts';
+import {timelineRowAt,gaps,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
 const records:Recording[]=[{id:'a',cameraId:'1',start:100,duration:60,codec:'h264'},{id:'b',cameraId:'1',start:150,duration:30,codec:'h264'},{id:'c',cameraId:'2',start:200,duration:50,codec:'hevc'}];
 test('intervals are half-open and overlaps use latest clip',()=>{assert.equal(recordingAt(records,'1',99),undefined);assert.equal(recordingAt(records,'1',100)?.id,'a');assert.equal(recordingAt(records,'1',150)?.id,'b');assert.equal(recordingAt(records,'1',180),undefined)});
 test('gap skipping respects visible cameras',()=>{assert.equal(nextRecording(records,['1'],160),undefined);assert.equal(nextRecording(records,['2'],160),200);assert.equal(nextRecording(records,['1'],99),100)});
@@ -96,4 +96,14 @@ test('empty tiles jump to the next recording of their camera, otherwise to the l
  const dual:Recording[]=[{id:'w',cameraId:'p',view:'wide',start:10,duration:5,codec:'h264'},{id:'z',cameraId:'p',view:'zoom',start:40,duration:5,codec:'h264'}];
  assert.deepEqual(tileJumpTarget(dual,'p',20,'zoom'),{time:40,next:true});
  assert.deepEqual(tileJumpTarget(dual,'p',20,'wide'),{time:10,next:false});
+});
+test('the day label names weekday and date in Berlin',()=>{
+ assert.equal(dayLabel(Date.parse('2026-10-14T06:30:00Z')/1000),'Mi., 14.10.');
+ assert.equal(dayLabel(Date.parse('2026-10-14T22:30:00Z')/1000),'Do., 15.10.');
+});
+test('new recordings since the last visit only count within the shown day',()=>{
+ assert.deepEqual(sinceVisit(records,140,0,1000),{count:2,first:150});
+ assert.equal(sinceVisit(records,300,0,1000),undefined);
+ assert.equal(sinceVisit(records,50,100,1000),undefined);
+ assert.equal(sinceVisit(records,0,0,1000),undefined);
 });
