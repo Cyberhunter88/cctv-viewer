@@ -37,6 +37,18 @@ EOF
 # Run Playwright as root so its apt-get subprocesses inherit APT_CONFIG.
 sudo env APT_CONFIG="$config" timeout 240s "$(command -v npx)" playwright install-deps "$browser"
 if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+  # A slow mirror can need longer than one attempt. Only the download is limited and
+  # repeated: packages stay in apt's cache, so the second attempt continues, and dpkg
+  # itself is never interrupted halfway.
+  for attempt in 1 2; do
+    status=0
+    sudo env APT_CONFIG="$config" timeout 240s apt-get install -y --download-only --no-install-recommends ffmpeg || status=$?
+    [ "$status" -eq 0 ] && break
+    if [ "$status" -ne 124 ] || [ "$attempt" -eq 2 ]; then
+      exit "$status"
+    fi
+    echo 'FFmpeg-Download nach vier Minuten unvollständig, zweiter Versuch setzt fort.' >&2
+  done
   sudo env APT_CONFIG="$config" timeout 180s apt-get install -y --no-install-recommends ffmpeg
 fi
 command -v ffmpeg >/dev/null

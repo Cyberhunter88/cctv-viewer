@@ -27,7 +27,12 @@ source=next(arg.split('=',1)[1] for arg in args if arg.startswith('Dir::Etc::sou
 with open(os.environ['MOCK_LOG'],'a') as log:
     log.write(json.dumps({'args':args,'sources':pathlib.Path(source).read_text()})+'\\n')
 if os.environ.get('MOCK_FAIL') in args: sys.exit(17)
-if 'install' in args:
+if '--download-only' in args and os.environ.get('MOCK_TIMEOUTS'):
+    marker=pathlib.Path(os.environ['MOCK_LOG']+'.timeouts')
+    done=int(marker.read_text()) if marker.exists() else 0
+    if done<int(os.environ['MOCK_TIMEOUTS']):
+        marker.write_text(str(done+1));sys.exit(124)
+if 'install' in args and '--download-only' not in args:
     for package in args[args.index('--no-install-recommends')+1:]:
         for tool in (['ffmpeg','ffprobe'] if package=='ffmpeg' else [package]):
             file=pathlib.Path(os.environ['MOCK_BIN'])/tool
@@ -36,7 +41,7 @@ if 'install' in args:
 
 
 class CIToolsTest(unittest.TestCase):
-    def run_installer(self, available=(), fail='', sources=SOURCES):
+    def run_installer(self, available=(), fail='', sources=SOURCES, timeouts=0):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             binaries = root/'bin'
@@ -55,7 +60,8 @@ class CIToolsTest(unittest.TestCase):
             log = root/'calls.jsonl'
             result = subprocess.run([shutil.which('bash'), str(ROOT/'scripts/install_ci_tools.sh'), str(source)],
                                     env=dict(os.environ, PATH=str(binaries), RUNNER_TEMP=str(root),
-                                             MOCK_BIN=str(binaries), MOCK_LOG=str(log), MOCK_FAIL=fail),
+                                             MOCK_BIN=str(binaries), MOCK_LOG=str(log), MOCK_FAIL=fail,
+                                             MOCK_TIMEOUTS=str(timeouts)),
                                     text=True, capture_output=True, timeout=10)
             calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
             self.assertEqual(source.read_text(), sources, 'system source file was modified')
@@ -70,11 +76,13 @@ class CIToolsTest(unittest.TestCase):
     def test_direct_mirrors_preserve_suites_signatures_and_install_only_missing_packages(self):
         result, calls = self.run_installer(['shellcheck'])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(calls[0]['args'][:3], ['timeout', '120s', 'apt-get'])
         self.assertEqual(calls[0]['args'][-1], 'update')
-        self.assertEqual(calls[1]['args'][:3], ['timeout', '180s', 'apt-get'])
-        self.assertEqual(calls[1]['args'][-4:], ['install', '-y', '--no-install-recommends', 'ffmpeg'])
+        self.assertEqual(calls[1]['args'][:3], ['timeout', '240s', 'apt-get'])
+        self.assertEqual(calls[1]['args'][-5:], ['install', '-y', '--download-only', '--no-install-recommends', 'ffmpeg'])
+        self.assertEqual(calls[2]['args'][:3], ['timeout', '180s', 'apt-get'])
+        self.assertEqual(calls[2]['args'][-4:], ['install', '-y', '--no-install-recommends', 'ffmpeg'])
         for call in calls:
             self.assertIn('Dir::Etc::sourceparts=-', call['args'])
             self.assertIn('https://archive.ubuntu.com/ubuntu/', call['sources'])
@@ -97,11 +105,20 @@ class CIToolsTest(unittest.TestCase):
         self.assertNotIn('--allow-unauthenticated', calls[-1]['args'])
 
     def test_update_and_install_errors_are_not_ignored(self):
-        for operation, count in [('update', 1), ('install', 2)]:
+        for operation, count in [('update', 1), ('install', 2), ('--download-only', 2)]:
             with self.subTest(operation=operation):
                 result, calls = self.run_installer(fail=operation)
                 self.assertEqual(result.returncode, 17)
                 self.assertEqual(len(calls), count)
+
+    def test_slow_download_continues_once_but_never_endlessly(self):
+        result, calls = self.run_installer(['shellcheck'], timeouts=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(['--download-only' in call['args'] for call in calls[1:]], [True, True, False])
+        self.assertIn('zweiter Versuch', result.stderr)
+        result, calls = self.run_installer(['shellcheck'], timeouts=2)
+        self.assertEqual(result.returncode, 124)
+        self.assertEqual(len(calls), 3, 'dpkg must not run after an incomplete download')
 
 
 if __name__ == '__main__':
