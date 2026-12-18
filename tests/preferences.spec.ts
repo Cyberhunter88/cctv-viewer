@@ -33,7 +33,7 @@ test('legacy settings migrate, personal preferences persist and reset',async({pa
  await expect(page.locator('#quality')).toHaveValue('native');
  await expect(page.locator('#camera-filters .filter').first()).toHaveText('Testkamera-B');
  await open(page);
- await (await preferenceControl(page,'pref-density')).selectOption('compact');
+ await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
  await (await preferenceControl(page,'pref-showTimestamps')).uncheck();
  await (await preferenceControl(page,'pref-showOverview')).uncheck();
  await (await preferenceControl(page,'pref-showThumbnails')).uncheck();
@@ -51,7 +51,7 @@ test('legacy settings migrate, personal preferences persist and reset',async({pa
  await expect(page.locator('#app')).toBeVisible();
  await page.locator('#date').fill('2026-10-14');
  await expect(page.locator('#recording-count')).toContainText('2 Aufnahmen');
- await expect(page.locator('html')).toHaveAttribute('data-density','compact');
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await expect(page.locator('#overview')).toBeHidden();
  await expect(page.locator('#timeline-viewport')).toHaveCSS('height','400px');
@@ -60,10 +60,10 @@ test('legacy settings migrate, personal preferences persist and reset',async({pa
  await open(page);
  await expect(page.locator('#pref-seekStep')).toHaveValue('30');
  await expect(page.locator('#pref-shortcuts')).not.toBeChecked();
- await page.locator('#preferences-reset').click();await answerConfirm(page,false);await expect(page.locator('#pref-density')).toHaveValue('compact');
+ await page.locator('#preferences-reset').click();await answerConfirm(page,false);await expect(page.locator('#pref-tileLabels')).toHaveValue('top-right');
  await page.locator('#preferences-reset').click();
  await answerConfirm(page,true);
- await expect(page.locator('#pref-density')).toHaveValue('comfortable');
+ await expect(page.locator('#pref-tileLabels')).toHaveValue('top-left');
  await expect(page.locator('#pref-showTimestamps')).toBeChecked();
  await expect(page.locator('#pref-shortcuts')).toBeChecked();
  await expect(page.locator('#theme')).toHaveValue('system');
@@ -157,7 +157,7 @@ for(const role of ['admin','viewer'])test(`${role} responsive shell and settings
 
 test('original migration, account placement and laptop controls',async({page},info)=>{
  await login(page);const session=await legacyAccount(page);
- await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({quality:'fast',density:'comfortable'})),session.preferenceKey);
+ await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({quality:'fast',tileLabels:'top-left'})),session.preferenceKey);
  await page.reload();await expect(page.locator('#quality')).toHaveValue('native');
  await page.locator('#quality').selectOption('balanced');await page.reload();await expect(page.locator('#quality')).toHaveValue('balanced');
  await page.locator('#quality').selectOption('native');

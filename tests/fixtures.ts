@@ -77,7 +77,7 @@ export async function openNavigation(page:Page,id:string){
  await openPage(page,routes[id]);
 }
 export async function preferenceControl(page:Page,id:string){
- const appearance=['theme','pref-density'];
+ const appearance=['theme'];
  await openPage(page,'settings/'+(appearance.includes(id)?'appearance':'playback'));
  return page.locator('#'+id);
 }

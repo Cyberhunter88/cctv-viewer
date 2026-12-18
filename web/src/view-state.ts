@@ -3,7 +3,7 @@ export const layouts=['auto','1x1','2x1','2x2','3x2','3x3','4x3','4x4','hotspot'
 /** Where name and time sit on a camera picture: away from the camera's own overlay, or only on demand. */
 export type TileLabels='top-left'|'top-right'|'hover';
 export const tileLabelChoices:TileLabels[]=['top-left','top-right','hover'];
-export interface ViewState {liveCameras?:string[];liveOrder?:string[];liveLayout?:string;theme?:'system'|'light'|'dark';cameras:string[];order:string[];layout:string;quality:string;speed:string;preload:string;aspect:string;columns:number;rows:number;autoHotspot:boolean;collapsed:boolean;originalQualityVersion?:number;timelineHeight:number;hotspot?:string;density:'comfortable'|'compact';showTimestamps:boolean;showOverview:boolean;showThumbnails:boolean;shortcuts:boolean;seekStep:number;tileLabels:TileLabels}
+export interface ViewState {liveCameras?:string[];liveOrder?:string[];liveLayout?:string;theme?:'system'|'light'|'dark';cameras:string[];order:string[];layout:string;quality:string;speed:string;preload:string;aspect:string;columns:number;rows:number;autoHotspot:boolean;collapsed:boolean;originalQualityVersion?:number;timelineHeight:number;hotspot?:string;showTimestamps:boolean;showOverview:boolean;showThumbnails:boolean;shortcuts:boolean;seekStep:number;tileLabels:TileLabels}
 export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  if(!value||typeof value!=='object')return {};
  const v=value as Partial<ViewState>,out:Partial<ViewState>={};
@@ -21,7 +21,6 @@ export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  for(const key of ['autoHotspot','collapsed','showTimestamps','showOverview','showThumbnails','shortcuts'] as const)if(typeof v[key]==='boolean')out[key]=v[key];
  if(v.originalQualityVersion===1)out.originalQualityVersion=1;
  if(typeof v.hotspot==='string'&&ids.includes(v.hotspot))out.hotspot=v.hotspot;
- if(v.density==='comfortable'||v.density==='compact')out.density=v.density;
  if([5,10,30].includes(v.seekStep!))out.seekStep=v.seekStep;
  if(tileLabelChoices.includes(v.tileLabels!))out.tileLabels=v.tileLabels;
  if(Number.isFinite(v.timelineHeight))out.timelineHeight=clamp(v.timelineHeight!,100,650);
@@ -69,5 +68,5 @@ export function moveCamera(order:string[],source:string,target:string):string[]{
 }
 
 export function defaultView():ViewState{
- return {cameras:[],order:[],layout:'auto',quality:'native',speed:'1',preload:'metadata',aspect:'auto',columns:2,rows:2,autoHotspot:false,collapsed:true,originalQualityVersion:1,timelineHeight:240,density:'comfortable',showTimestamps:true,showOverview:true,showThumbnails:true,shortcuts:true,seekStep:5,tileLabels:'top-left'}
+ return {cameras:[],order:[],layout:'auto',quality:'native',speed:'1',preload:'metadata',aspect:'auto',columns:2,rows:2,autoHotspot:false,collapsed:true,originalQualityVersion:1,timelineHeight:240,showTimestamps:true,showOverview:true,showThumbnails:true,shortcuts:true,seekStep:5,tileLabels:'top-left'}
 }

@@ -21,7 +21,9 @@ func validPreferences(values map[string]json.RawMessage) bool {
 		"layout":  {"auto", "1x1", "2x1", "2x2", "3x2", "3x3", "4x3", "4x4", "hotspot", "custom"},
 		"quality": {"native", "balanced", "fast"}, "speed": {"0.25", "0.5", "1", "2", "4", "8", "16"},
 		"preload": {"metadata", "auto"}, "aspect": {"4/3", "16/9", "auto", "fill"},
-		"density": {"comfortable", "compact"}, "theme": {"system", "light", "dark"},
+		"theme": {"system", "light", "dark"},
+		// Removed setting: still accepted from stored values and pages opened before the update.
+		"density":    {"comfortable", "compact"},
 		"liveLayout": {"auto", "1x1", "2x2", "3x3", "4x4"},
 		"tileLabels": {"top-left", "top-right", "hover"},
 	}

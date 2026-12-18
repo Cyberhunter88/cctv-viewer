@@ -6,7 +6,7 @@ Bearbeitung der `.env` für weitere Benutzer erforderlich.
 
 | Bereich | Einstellungen |
 | --- | --- |
-| Einstellungen → Darstellung | Farbschema und Oberflächendichte des eigenen Kontos |
+| Einstellungen → Darstellung | Farbschema des eigenen Kontos |
 | Einstellungen → Wiedergabe | Kamerabilder, Raster, Vorladen, Zeitleiste, Tastenkürzel |
 | Einstellungen → Mein Konto / Meine Sitzungen | Eigenes lokales Passwort ändern; eigene aktive Sitzungen einzeln oder gemeinsam beenden |
 | Verwaltung → Kameras | Eigene Seite je Kamera mit den Reitern Aufnahmen und Livebild; Aufnahmeordner, Dateizuordnung, Livequellen und Vorladen |

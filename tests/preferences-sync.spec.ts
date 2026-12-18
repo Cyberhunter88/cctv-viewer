@@ -11,27 +11,27 @@ test('account preferences cross devices, merge edits and keep server values abov
   await second.goto('/');await expect(second.locator('#app')).toBeVisible();
   await page.locator('#layout').selectOption('3x2');await page.locator('#camera-filters').getByRole('button',{name:'Testkamera-A',exact:true}).click();
   await open(page);
-  await (await preferenceControl(page,'pref-density')).selectOption('compact');
+  await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
   await (await preferenceControl(page,'theme')).selectOption('dark');
   await (await preferenceControl(page,'pref-seekStep')).selectOption('30');
   await save(page);
   await expect(page.locator('#preferences-dialog')).toBeHidden();
-  await expect(second.locator('html')).toHaveAttribute('data-density','comfortable');
+  await expect(second.locator('body')).toHaveAttribute('data-tile-labels','top-left');
   // The second device edits a different field from its older snapshot.
   await open(second);
   await (await preferenceControl(second,'pref-showTimestamps')).uncheck();
   await save(second);
   await expect(second.locator('#preferences-dialog')).toBeHidden();
   await second.reload();await expect(second.locator('#app')).toBeVisible();
-  await expect(second.locator('html')).toHaveAttribute('data-density','compact');
+  await expect(second.locator('body')).toHaveAttribute('data-tile-labels','top-right');
   await expect(second.locator('html')).toHaveAttribute('data-theme','dark');
   await expect(second.locator('body')).toHaveClass(/hide-showTimestamps/);
   await expect(second.locator('#layout')).toHaveValue('3x2');await expect(second.locator('#camera-filters .selected')).toHaveText('Testkamera-B');
   const session=await(await page.request.get('/api/session')).json();
-  await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({density:'comfortable',theme:'light'})),session.preferenceKey);
+  await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({tileLabels:'top-left',theme:'light'})),session.preferenceKey);
   await page.reload();
   await expect(page.locator('#app')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-density','compact');
+  await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
   await expect(page.locator('body')).toHaveClass(/hide-showTimestamps/);
   await open(page);
   await expect(page.locator('#pref-seekStep')).toHaveValue('30');
@@ -41,7 +41,7 @@ test('account preferences cross devices, merge edits and keep server values abov
   await expect(page.locator('#preferences-dialog')).toBeHidden();
   await second.reload();
   await expect(second.locator('#app')).toBeVisible();
-  await expect(second.locator('html')).toHaveAttribute('data-density','comfortable');
+  await expect(second.locator('body')).toHaveAttribute('data-tile-labels','top-left');
   await expect(second.locator('body')).not.toHaveClass(/hide-showTimestamps/);
  }finally{await secondContext.close()}
 });
@@ -52,7 +52,7 @@ test('save failures remain visible and retry persists the same changes',async({p
   if(route.request().method()==='PATCH')await route.fulfill({status:503,json:{error:'synthetic preference storage failure'}});
   else await route.continue()
  });
- await open(page);await (await preferenceControl(page,'pref-density')).selectOption('compact');
+ await open(page);await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
  await expect(page.locator('#preference-status')).toContainText('nicht gespeichert');
  await expect(page.locator('#preferences-dialog')).toBeVisible();
  await expect(page.locator('#preferences-retry')).toBeVisible();
@@ -60,13 +60,13 @@ test('save failures remain visible and retry persists the same changes',async({p
  await page.locator('#preferences-close').click();
  await page.reload();
  await expect(page.locator('#app')).toBeVisible();
- await expect(page.locator('html')).toHaveAttribute('data-density','compact');
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
 });
 
 test('a failed load never imports a stale browser cache over server preferences',async({page})=>{
  await login(page);
  await open(page);
- await (await preferenceControl(page,'pref-density')).selectOption('compact');
+ await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
  await save(page);
  await expect(page.locator('#preferences-dialog')).toBeHidden();
  let writes=0;
@@ -78,17 +78,17 @@ test('a failed load never imports a stale browser cache over server preferences'
  await page.unroute('**/api/preferences');
  await page.locator('#boot-retry').click();
  await expect(page.locator('#app')).toBeVisible();
- await expect(page.locator('html')).toHaveAttribute('data-density','compact');
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
 });
 
 test('a competing first import reloads the existing account values',async({page})=>{
  await login(page);
  await open(page);
- await (await preferenceControl(page,'pref-density')).selectOption('compact');
+ await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
  await save(page);
  await expect(page.locator('#preferences-dialog')).toBeHidden();
  const session=await(await page.request.get('/api/session')).json();
- await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({density:'comfortable',theme:'light'})),session.preferenceKey);
+ await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({tileLabels:'top-left',theme:'light'})),session.preferenceKey);
  let first=true,conflicts=0;
  page.on('response',r=>{if(r.url().endsWith('/api/preferences')&&r.status()===412)conflicts++});
  await page.route('**/api/preferences',async route=>{
@@ -97,7 +97,7 @@ test('a competing first import reloads the existing account values',async({page}
  });
  await page.reload();
  await expect(page.locator('#app')).toBeVisible();
- await expect(page.locator('html')).toHaveAttribute('data-density','compact');
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
  expect(conflicts).toBe(1);
  await expect(page.locator('#boot-error')).toBeHidden();
 });

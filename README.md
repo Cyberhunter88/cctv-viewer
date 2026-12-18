@@ -375,7 +375,7 @@ oder eine Kamera länger als eingestellt nichts Neues aufgenommen hat (Vorgabe 2
 „Warnen nach Stunden ohne Aufnahme“ in der Kamera, 0 = aus). Die zweite Prüfung setzt die
 automatische Indexierung voraus. Ausgeblendet bleibt die Warnung, bis sich etwas ändert.
 
-Unter „Einstellungen“ können alle Benutzer Farbschema, Oberflächendichte, Raster,
+Unter „Einstellungen“ können alle Benutzer Farbschema, Raster,
 Seitenverhältnis, Vorladen und Hotspot wählen. Zeitstempel, Tagesübersicht und die
 Vorschau beim Überfahren der Zeitleiste lassen sich einzeln ein- und ausblenden;
 eine ausgeblendete Vorschau wird nicht geladen. Die Timeline-Höhe wird am Trenner
@@ -390,8 +390,8 @@ der Einstellungsseite steht. Eingabefelder behalten ihre normale Tastaturbedienu
 
 Die Oberfläche nutzt ein ruhiges Design-System mit neutralen Grautönen und einer
 Akzentfarbe, damit das Kamerabild im Mittelpunkt steht. Farben, Abstände, Radien und
-Schriftgrößen sind als gemeinsame Variablen definiert und gelten für Hell, Dunkel und
-die kompakte Oberflächendichte. Aufnahmen, Zeitleiste, Einstellungen, Suche und
+Schriftgrößen sind als gemeinsame Variablen definiert und gelten für Hell und
+Dunkel. Aufnahmen, Zeitleiste, Einstellungen, Suche und
 Verwaltung verwenden dieselben Schaltflächen, Chips, Karten und Seitenköpfe. Unter
 Windows mit hohem Kontrast bleiben Ränder und Auswahl sichtbar.
 
@@ -426,8 +426,8 @@ Verbindung oder bei Rückkehr in den Vordergrund, im Hintergrund nicht.
 ### Barrierefreiheit (ab 0.17.0, erweitert in 0.18.0)
 
 Die Oberfläche orientiert sich an WCAG 2.2 Stufe AA und wird in Hell und Dunkel
-automatisch mit axe geprüft, seit 0.18.0 auch in Smartphone-Breite mit kompakter
-Dichte. Texte erreichen mindestens 4,5:1, Bedienelemente und Fokusrahmen mindestens
+automatisch mit axe geprüft, seit 0.18.0 auch in Smartphone-Breite.
+Texte erreichen mindestens 4,5:1, Bedienelemente und Fokusrahmen mindestens
 3:1; Schaltflächen sind mindestens 44 × 44 Pixel groß. Ein Link „Zum Inhalt springen“ führt an der Navigation
 vorbei. Fokusrahmen sind auch auf farbigen Schaltflächen sichtbar; Eingabefelder
 und Kamera-Chips haben Ränder mit mindestens 3:1 Kontrast. Zeitleiste und
