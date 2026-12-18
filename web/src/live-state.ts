@@ -14,7 +14,6 @@ export function liveCatchUp(lag:number,rate:number){
  if(lag>.15)return {rate:rate>1?rate:1,seek:false};
  return {rate:1,seek:false};
 }
-export const liveLayouts=['auto','1x1','2x2','3x3','4x4'];
 /**
  * Text of the empty live page. Without any configured source a camera cannot be chosen,
  * so the page explains the setup instead of asking for a selection.
