@@ -64,7 +64,9 @@ func TestSessionIsRenewedWhileUsed(t *testing.T) {
 		t.Fatal("absolute limit", expires-created)
 	}
 	// A shorter duration applies to open sessions as well.
+	a.cfgMu.Lock()
 	a.cfg.SessionTTL = time.Hour
+	a.cfgMu.Unlock()
 	request(a, "GET", "/api/session", nil, cookie, "")
 	if _, expires := sessionTimes(t, a, cookie); expires > time.Now().Unix()+3600 {
 		t.Fatal("shortened duration ignored")

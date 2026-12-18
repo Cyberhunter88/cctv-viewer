@@ -106,39 +106,74 @@ func newGatewayFixture(t *testing.T, packetSize int, configure func(*App)) gatew
 }
 
 // frames decodes five seconds from the share like Home Assistant's stream worker and
-// returns the number of decoded frames and ffmpeg's error output. A reader joins mid-GOP,
-// so the frames before the first keyframe may not decode; everything after it must arrive.
+// returns the number of decoded frames and ffmpeg's error output after the reader's start.
+// A reader joins mid-GOP, so the data before the first keyframe may not decode; decoder
+// messages from that join are only logged, while everything after it must arrive clean.
 func (f gatewayFixture) frames(t *testing.T, scheme string, options ...string) (int, string, error) {
 	t.Helper()
 	// Home Assistant retries a stream that could not be opened; so does this reader, once.
-	frames, stderr, err := f.read(scheme, options...)
+	frames, joining, stderr, err := f.read(scheme, options...)
 	if frames == 0 && err != nil && strings.Contains(err.Error(), "Error opening input") {
 		t.Log("first open failed, retrying like Home Assistant:", err)
-		frames, stderr, err = f.read(scheme, options...)
+		frames, joining, stderr, err = f.read(scheme, options...)
+	}
+	if joining != "" {
+		t.Logf("decoder messages while joining before the first keyframe:\n%s", joining)
 	}
 	return frames, stderr, err
 }
 
-func (f gatewayFixture) read(scheme string, options ...string) (int, string, error) {
+// joinFrames is one GOP of the simulated camera (-g 15): the reader's first keyframe
+// arrives within it, so decoder messages up to this frame belong to the join.
+const joinFrames = 15
+
+func (f gatewayFixture) read(scheme string, options ...string) (frames int, joining, stderr string, err error) {
 	u := &url.URL{Scheme: scheme, Host: f.app.cfg.LiveRTSPAddress, Path: "/live/camera/wide/fast", User: url.UserPassword("homeassistant", f.password)}
 	readCtx, readCancel := context.WithTimeout(f.ctx, 20*time.Second)
 	defer readCancel()
 	args := append([]string{"-nostdin", "-v", "error", "-rtsp_transport", "tcp"}, options...)
-	reader := exec.CommandContext(readCtx, "ffmpeg", append(args, "-i", u.String(), "-t", "5", "-f", "null", "-progress", "pipe:1", "-")...)
-	var stderr strings.Builder
-	reader.Stderr = &stderr
-	out, err := reader.Output()
-	errors := strings.ReplaceAll(stderr.String(), f.password, "[redacted]")
-	if err != nil {
-		err = fmt.Errorf("%w: %s", err, errors)
-	}
-	frames := 0
-	for _, line := range strings.Split(string(out), "\n") {
-		if value, ok := strings.CutPrefix(line, "frame="); ok {
-			frames, _ = strconv.Atoi(strings.TrimSpace(value))
+	// Progress and errors share one pipe, so each message follows the frame count it came
+	// after; a short progress period places it within a few frames.
+	reader := exec.CommandContext(readCtx, "ffmpeg", append(args, "-i", u.String(), "-t", "5", "-f", "null", "-stats_period", "0.1", "-progress", "pipe:2", "-")...)
+	var output strings.Builder
+	reader.Stderr = &output
+	err = reader.Run()
+	text := strings.ReplaceAll(output.String(), f.password, "[redacted]")
+	var early, late []string
+	for _, line := range strings.Split(text, "\n") {
+		if key, value, ok := strings.Cut(line, "="); ok && progressKey(key) {
+			if key == "frame" {
+				frames, _ = strconv.Atoi(strings.TrimSpace(value))
+			}
+			continue
+		}
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if frames <= joinFrames {
+			early = append(early, line)
+		} else {
+			late = append(late, line)
 		}
 	}
-	return frames, errors, err
+	joining, stderr = strings.Join(early, "\n"), strings.Join(late, "\n")
+	if err != nil {
+		err = fmt.Errorf("%w: %s", err, strings.TrimSpace(joining+"\n"+stderr))
+	}
+	return
+}
+
+// progressKey tells ffmpeg's -progress lines ("frame=12", "out_time=…") from messages.
+func progressKey(key string) bool {
+	if key == "" {
+		return false
+	}
+	for _, r := range key {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_') {
+			return false
+		}
+	}
+	return true
 }
 
 // TestLiveGatewayForwardsLargeCameraPackets reproduces a camera that sends RTP packets
