@@ -504,6 +504,11 @@ zur nächsten Aufnahme in den sichtbaren Kameras.
   in der Oberfläche 16–4096 MiB. Ein Watchdog prüft alle 500 ms und entfernt ganze
   Sitzungen, bevorzugt ältere abgeschlossene. Kurzzeitige Überschreitungen sind möglich.
 - `CTV_CACHE_MB=512`: Vorschaubild-Cachebudget. Vorschaubilder können neu erzeugt werden.
+  Sie entstehen aus dem nächsten Schlüsselbild und können deshalb wenige Sekunden
+  neben dem gewählten Zeitpunkt liegen. Das gilt nur für die Vorschau, nicht für die
+  Wiedergabe.
+- Größere Aufnahme- und Suchlisten überträgt der Server gzip-komprimiert, wenn der
+  Browser das unterstützt. Eine Einstellung ist nicht nötig.
 - Automatische Indexierung wird über die Weboberfläche konfiguriert;
   `CTV_SCAN_INTERVAL_SECONDS` bleibt ausschließlich zum Lesen alter Konfigurationen unterstützt.
 
