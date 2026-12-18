@@ -133,6 +133,7 @@ func (a *App) rebuildIndex(w http.ResponseWriter, r *http.Request) {
 	a.db.RecordingsChanged()
 	a.index.last = map[string]time.Time{}
 	a.cacheMu.Lock()
+	a.cacheMeasured = time.Time{}
 	entries, _ := os.ReadDir(filepath.Join(a.config().DataDir, "cache"))
 	for _, entry := range entries {
 		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".jpg") {
@@ -309,7 +310,7 @@ func (a *App) searchRecordings(w http.ResponseWriter, r *http.Request) {
 		encoded, _ := json.Marshal(map[string]any{"start": last["start"], "id": last["id"]})
 		nextCursor = base64.RawURLEncoding.EncodeToString(encoded)
 	}
-	jsonOut(w, 200, map[string]any{
+	jsonList(w, r, 200, map[string]any{
 		"results":    out,
 		"total":      total,
 		"offset":     offset,

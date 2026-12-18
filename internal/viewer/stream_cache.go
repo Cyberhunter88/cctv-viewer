@@ -152,12 +152,36 @@ func (a *App) pruneStreams() {
 func (a *App) pruneCache() {
 	a.cacheMu.Lock()
 	defer a.cacheMu.Unlock()
+	a.pruneCacheLocked()
+}
+
+// cacheRecount bounds how long the remembered cache size is trusted.
+const cacheRecount = 10 * time.Minute
+
+// maintainCache accounts for added preview bytes and walks the cache directory only
+// if its size is unknown or outdated or the budget is reached. Large caches would
+// otherwise be read completely for every new preview and during every playback.
+func (a *App) maintainCache(added int64) {
+	a.cacheMu.Lock()
+	defer a.cacheMu.Unlock()
+	a.cacheSize += added
+	if !a.cacheMeasured.IsZero() && time.Since(a.cacheMeasured) < cacheRecount && a.cacheSize+a.streamUsage() < a.config().CacheBytes*3/4 {
+		return
+	}
+	a.pruneCacheLocked()
+}
+
+// Called with cacheMu held.
+func (a *App) pruneCacheLocked() {
 	type entry struct {
 		path string
 		time time.Time
 		size int64
 	}
-	active, used := a.measureStreams()
+	active, streaming := a.measureStreams()
+	used := streaming
+	// Remember what the directory holds besides the active streams.
+	defer func() { a.cacheSize, a.cacheMeasured = used-streaming, time.Now() }()
 	skip := make(map[string]bool, len(active))
 	for s := range active {
 		skip[s.dir] = true
