@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -46,6 +47,9 @@ type App struct {
 	encoderActive   int
 	metrics         counters
 	cacheMu         sync.Mutex
+	// cacheSize and cacheMeasured remember the last cache walk. Guarded by cacheMu.
+	cacheSize     int64
+	cacheMeasured time.Time
 	// usageMu serializes stream size measurements and guards stream.sizes.
 	usageMu         sync.Mutex
 	thumbSlots      chan struct{}
@@ -150,7 +154,7 @@ func (a *App) background() {
 			}
 			a.mediaMu.Unlock()
 			if time.Since(lastCache) >= cacheInterval {
-				a.pruneCache()
+				a.maintainCache(0)
 				lastCache = time.Now()
 			}
 			if time.Since(lastSchedule) >= 10*time.Second {
@@ -164,6 +168,32 @@ func jsonOut(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(v)
+}
+
+// jsonListMinimum is the size from which a list is worth compressing.
+const jsonListMinimum = 4 << 10
+
+// jsonList answers like jsonOut but compresses large lists. Only use it for answers
+// without secrets, because the compressed size reveals repetitions in the content.
+func jsonList(w http.ResponseWriter, r *http.Request, status int, v any) {
+	body, e := json.Marshal(v)
+	if e != nil {
+		fail(w, 500, "Interner Fehler")
+		return
+	}
+	header := w.Header()
+	header.Set("Content-Type", "application/json; charset=utf-8")
+	header.Add("Vary", "Accept-Encoding")
+	if len(body) < jsonListMinimum || !acceptsGzip(r.Header.Get("Accept-Encoding")) {
+		w.WriteHeader(status)
+		w.Write(append(body, '\n'))
+		return
+	}
+	header.Set("Content-Encoding", "gzip")
+	w.WriteHeader(status)
+	packed, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
+	packed.Write(body)
+	packed.Close()
 }
 func fail(w http.ResponseWriter, status int, message string) {
 	jsonOut(w, status, map[string]string{"error": message})
@@ -267,5 +297,5 @@ func (a *App) day(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("refresh") != "1" {
 		a.startDayScan(date, cams)
 	}
-	jsonOut(w, 200, map[string]any{"recordings": out, "from": from.Unix(), "to": to.Unix(), "scan": access.scan(a.scanStatus())})
+	jsonList(w, r, 200, map[string]any{"recordings": out, "from": from.Unix(), "to": to.Unix(), "scan": access.scan(a.scanStatus())})
 }

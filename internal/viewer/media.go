@@ -208,14 +208,8 @@ func (a *App) thumbnail(w http.ResponseWriter, r *http.Request) {
 	}
 	tmp.Close()
 	defer os.Remove(tmp.Name())
-	args := []string{"-nostdin", "-v", "error", "-threads", "1"}
-	if offset > 0 {
-		args = append(args, "-ss", strconv.Itoa(offset))
-	}
-	args = append(args, "-protocol_whitelist", "file,pipe,fd", "-format_whitelist", formats, "-i", "/proc/self/fd/3", "-frames:v", "1", "-vf", "scale=320:-2", "-threads", "1", "-y", tmp.Name())
-	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
-	cmd.ExtraFiles = []*os.File{f}
-	if e = cmd.Run(); e != nil {
+	size, e := renderThumbnail(ctx, f, offset, tmp.Name())
+	if e != nil {
 		fail(w, 422, "Vorschau nicht lesbar")
 		return
 	}
@@ -223,10 +217,50 @@ func (a *App) thumbnail(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Vorschau fehlgeschlagen")
 		return
 	}
-	a.pruneCache()
+	a.maintainCache(size)
 	if !serveCached() {
 		fail(w, 503, "Vorschaucache ausgelastet")
 	}
+}
+
+// thumbnailArgs builds the ffmpeg command line of one preview image. With keyframes
+// the decoder skips all other frames, which is several times faster inside a clip.
+func thumbnailArgs(offset int, keyframes bool, output string) []string {
+	args := []string{"-nostdin", "-v", "error", "-threads", "1"}
+	if offset > 0 {
+		args = append(args, "-ss", strconv.Itoa(offset))
+	}
+	if keyframes {
+		args = append(args, "-skip_frame", "nokey")
+	}
+	return append(args, "-protocol_whitelist", "file,pipe,fd", "-format_whitelist", formats, "-i", "/proc/self/fd/3",
+		"-frames:v", "1", "-vf", "scale=320:-2", "-threads", "1", "-y", output)
+}
+
+// renderThumbnail writes the preview at the offset and returns its size. Behind the
+// last keyframe ffmpeg succeeds without writing a picture, so an empty result is
+// repeated with full decoding.
+func renderThumbnail(ctx context.Context, source *os.File, offset int, output string) (int64, error) {
+	attempts := []bool{false}
+	if offset > 0 {
+		attempts = []bool{true, false}
+	}
+	var err error
+	for _, keyframes := range attempts {
+		cmd := exec.CommandContext(ctx, "ffmpeg", thumbnailArgs(offset, keyframes, output)...)
+		cmd.ExtraFiles = []*os.File{source}
+		if err = cmd.Run(); err != nil {
+			continue
+		}
+		var st os.FileInfo
+		if st, err = os.Stat(output); err == nil && st.Size() > 0 {
+			return st.Size(), nil
+		}
+		if err == nil {
+			err = errors.New("kein Bild an dieser Position")
+		}
+	}
+	return 0, err
 }
 
 // etagMatches implements the weak comparison used by If-None-Match.

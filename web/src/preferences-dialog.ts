@@ -18,13 +18,12 @@ export function initPreferencesDialog(c:Context){
  let typingTimer:ReturnType<typeof setTimeout>|undefined,saveGeneration=0;
  function syncPreferences(value:ViewState=c.state){
   for(const key of preferenceChecks)$<HTMLInputElement>('pref-'+key).checked=value[key];
-  $<HTMLSelectElement>('pref-density').value=value.density;$<HTMLSelectElement>('pref-seekStep').value=String(value.seekStep);$<HTMLSelectElement>('pref-tileLabels').value=value.tileLabels;
+  $<HTMLSelectElement>('pref-seekStep').value=String(value.seekStep);$<HTMLSelectElement>('pref-tileLabels').value=value.tileLabels;
   for(const id of ['preload','aspect'] as const)$<HTMLSelectElement>(id).value=value[id];
   $<HTMLInputElement>('grid-columns').value=String(value.columns);$<HTMLInputElement>('grid-rows').value=String(value.rows);$<HTMLInputElement>('auto-hotspot').checked=value.autoHotspot;
   $<HTMLSelectElement>('theme').value=$<HTMLSelectElement>('login-theme').value;
  }
  function applyPreferences(){
-  document.documentElement.dataset.density=c.state.density;
   document.body.classList.toggle('hide-showTimestamps',!c.state.showTimestamps);
   document.body.dataset.tileLabels=c.state.tileLabels;
   $('overview').hidden=!c.state.showOverview;if(preferences.hidden)syncPreferences();c.scheduleResize();
@@ -39,7 +38,7 @@ export function initPreferencesDialog(c:Context){
   const invalid=preferencesForm.querySelector<HTMLInputElement>(':invalid');
   if(invalid){status.textContent='Ungültiger Wert wird nicht gespeichert: '+(invalid.closest('label')?.textContent?.trim()||invalid.name);return}
   for(const key of preferenceChecks)c.state[key]=$<HTMLInputElement>('pref-'+key).checked;
-  c.state.density=$<HTMLSelectElement>('pref-density').value as ViewState['density'];c.state.seekStep=Number($<HTMLSelectElement>('pref-seekStep').value);c.state.tileLabels=$<HTMLSelectElement>('pref-tileLabels').value as ViewState['tileLabels'];
+  c.state.seekStep=Number($<HTMLSelectElement>('pref-seekStep').value);c.state.tileLabels=$<HTMLSelectElement>('pref-tileLabels').value as ViewState['tileLabels'];
   for(const id of ['preload','aspect'] as const)c.state[id]=$<HTMLSelectElement>(id).value;
   c.state.columns=Number($<HTMLInputElement>('grid-columns').value);c.state.rows=Number($<HTMLInputElement>('grid-rows').value);c.state.autoHotspot=$<HTMLInputElement>('auto-hotspot').checked;
   const theme=$<HTMLSelectElement>('theme').value as ViewState['theme'];

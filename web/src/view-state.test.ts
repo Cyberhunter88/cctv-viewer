@@ -21,9 +21,9 @@ test('six cameras retain readable capacity on phones and dual grids',()=>{
 });
 
 test('personal preferences validate persisted input and retain old defaults',()=>{
- const state={...defaultView(),...validView({layout:'4',density:'compact',showTimestamps:false,showOverview:false,showThumbnails:false,shortcuts:false,seekStep:30,timelineHeight:900},[])};
+ const state={...defaultView(),...validView({layout:'4',showTimestamps:false,showOverview:false,showThumbnails:false,shortcuts:false,seekStep:30,timelineHeight:900},[])};
  assert.equal(state.layout,'2x2');assert.equal(state.showTimestamps,false);assert.equal(state.shortcuts,false);assert.equal(state.seekStep,30);assert.equal(state.timelineHeight,650);
- assert.deepEqual(validView({density:'tiny',showTimestamps:'false',showOverview:0,seekStep:99,timelineHeight:'200'},[]),{});
+ assert.deepEqual(validView({density:'compact',showTimestamps:'false',showOverview:0,seekStep:99,timelineHeight:'200'},[]),{});
  assert.equal(defaultView().showThumbnails,true);assert.equal(defaultView().seekStep,5);
 });
 

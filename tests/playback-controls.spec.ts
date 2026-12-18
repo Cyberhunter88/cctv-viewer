@@ -90,11 +90,11 @@ test('boundary and day keys move the cursor and the help button opens the overvi
 test('a preferences reset can be undone from its message',async({page})=>{
  await login(page);
  const saved=(check:(body:Record<string,unknown>)=>boolean)=>page.waitForResponse(r=>r.url().endsWith('/api/preferences')&&r.request().method()==='PATCH'&&check(r.request().postDataJSON())&&r.ok());
- await page.goto('/#settings/appearance');let write=saved(body=>body.density==='compact');await page.locator('#pref-density').selectOption('compact');await write;
- write=saved(body=>body.density==='comfortable');await page.locator('#preferences-reset').click();await answerConfirm(page,true);await write;
- await expect(page.locator('html')).toHaveAttribute('data-density','comfortable');
+ await page.goto('/#settings/playback');let write=saved(body=>body.tileLabels==='top-right');await page.locator('#pref-tileLabels').selectOption('top-right');await write;
+ write=saved(body=>body.tileLabels==='top-left');await page.locator('#preferences-reset').click();await answerConfirm(page,true);await write;
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-left');
  await expect(page.locator('#toast-action')).toHaveText('Rückgängig');
- write=saved(body=>body.density==='compact');await page.locator('#toast-action').click();await write;
- await expect(page.locator('html')).toHaveAttribute('data-density','compact');await expect(page.locator('#pref-density')).toHaveValue('compact');
- await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(page.locator('html')).toHaveAttribute('data-density','compact');
+ write=saved(body=>body.tileLabels==='top-right');await page.locator('#toast-action').click();await write;
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');await expect(page.locator('#pref-tileLabels')).toHaveValue('top-right');
+ await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
 });

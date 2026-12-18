@@ -31,7 +31,6 @@
 
  /* Status and messages */
  .muted { color:var(--muted); font-size:14px; line-height:1.6; }
- .eyebrow { display:block; margin-bottom:var(--space-1); color:var(--muted); font-size:12px; font-weight:600; letter-spacing:.01em; }
  .setting-help { margin:var(--space-2) 0 0; color:var(--muted); font-size:13px; line-height:1.6; }
  .error { color:var(--error); font-size:14px; line-height:1.6; }
  .error:empty,.warning:empty { display:none; }

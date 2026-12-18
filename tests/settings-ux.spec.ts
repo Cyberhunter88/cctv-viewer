@@ -19,8 +19,8 @@ test('preferences apply and save immediately, including theme, reset and validat
  const customSaved=page.waitForResponse(response=>response.url().endsWith('/api/preferences')&&response.request().method()==='PATCH'&&response.ok());await page.locator('#layout').selectOption('custom');await customSaved;
  await openPreferences(page);await expect(page.locator('#preferences-save')).toHaveCount(0);await expect(page.locator('#preferences-cancel')).toHaveCount(0);
  const saved=(check:(body:Record<string,unknown>)=>boolean)=>page.waitForResponse(response=>response.url().endsWith('/api/preferences')&&response.request().method()==='PATCH'&&check(response.request().postDataJSON())&&response.ok());
- let write=saved(body=>body.density==='compact');await (await preferenceControl(page,'pref-density')).selectOption('compact');
- await expect(page.locator('html')).toHaveAttribute('data-density','compact');await write;
+ let write=saved(body=>body.tileLabels==='top-right');await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');await write;
  write=saved(body=>body.theme==='dark');await (await preferenceControl(page,'theme')).selectOption('dark');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await write;
  write=saved(body=>body.showTimestamps===false);await (await preferenceControl(page,'aspect')).selectOption('4/3');await (await preferenceControl(page,'pref-showTimestamps')).uncheck();await write;
  await expect(page.locator('body')).toHaveClass(/hide-showTimestamps/);await expect(page.locator('#preference-status')).toHaveText('Alle Änderungen gespeichert.');
@@ -32,12 +32,12 @@ test('preferences apply and save immediately, including theme, reset and validat
  // Invalid numbers are reported and never stored; a valid value is saved after typing pauses.
  await (await preferenceControl(page,'grid-columns')).fill('20');await expect(page.locator('#preference-status')).toContainText('Ungültiger Wert',{timeout:3000});expect((await account()).columns).not.toBe(20);
  write=saved(body=>body.columns===3);await (await preferenceControl(page,'grid-columns')).fill('3');await write;
- await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(page.locator('html')).toHaveAttribute('data-density','compact');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await openPreferences(page);await expect(page.locator('#aspect')).toHaveValue('4/3');await expect(page.locator('#grid-columns')).toHaveValue('3');
  // Declining the reset keeps everything; accepting applies and saves the defaults at once.
- await page.locator('#preferences-reset').click();await answerConfirm(page,false);await expect(page.locator('html')).toHaveAttribute('data-density','compact');
- write=saved(body=>body.density==='comfortable'&&body.theme==='system');await page.locator('#preferences-reset').click();await answerConfirm(page,true);await write;
- await expect(page.locator('html')).toHaveAttribute('data-density','comfortable');await expect(page.locator('html')).toHaveAttribute('data-theme','light');await expect(page.locator('#aspect')).toHaveValue('auto');
+ await page.locator('#preferences-reset').click();await answerConfirm(page,false);await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
+ write=saved(body=>body.tileLabels==='top-left'&&body.theme==='system');await page.locator('#preferences-reset').click();await answerConfirm(page,true);await write;
+ await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-left');await expect(page.locator('html')).toHaveAttribute('data-theme','light');await expect(page.locator('#aspect')).toHaveValue('auto');
  expect(session.preferenceKey).toBeTruthy();
  const qualitySaved=page.waitForResponse(response=>response.url().endsWith('/api/preferences')&&response.request().method()==='PATCH'&&response.request().postDataJSON().quality==='balanced'&&response.ok());
  await persistPreferences(page);await page.locator('#quality').selectOption('balanced');await qualitySaved;await page.reload();await expect(page.locator('#quality')).toHaveValue('balanced');

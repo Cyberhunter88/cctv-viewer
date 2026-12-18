@@ -2,7 +2,7 @@
  :root {
   color-scheme: dark;
   /* Surfaces */
-  --background:#0f1115; --panel:#161920; --surface:#1f232b; --surface-strong:#2a2f38; --input:#12151a;
+  --background:#0f1115; --panel:#161920; --surface:#1f232b; --input:#12151a;
   --line:#2b3039; --control-line:#717a87;
   /* Text */
   --text:#e9ebee; --muted:#aab1bb; --subtle:#9ea6b1;
@@ -19,7 +19,7 @@
   /* Video tiles stay dark in both themes */
   --video:#07090c; --video-text:#f1f4f7; --video-muted:#c3cad3; --video-focus:#9cc4ff;
   /* Scales */
-  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-7:32px; --space-8:40px;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-7:32px;
   --radius-s:6px; --radius:10px; --radius-l:14px;
   --shadow-1:0 1px 2px #0006,0 1px 1px #0004;
   --shadow-2:0 12px 32px #000a,0 2px 6px #0006;
@@ -32,7 +32,7 @@
  }
  :root[data-theme=light] {
   color-scheme: light;
-  --background:#f4f5f7; --panel:#ffffff; --surface:#eef0f3; --surface-strong:#e2e5ea; --input:#ffffff;
+  --background:#f4f5f7; --panel:#ffffff; --surface:#eef0f3; --input:#ffffff;
   --line:#dadee4; --control-line:#7a8390;
   --text:#191c21; --muted:#4e5662; --subtle:#59616d;
   --accent:#1b5cc0; --accent-hover:#164ea6; --accent-ink:#ffffff; --accent-line:#7ea3df; --selected:#e8f0fc;
@@ -45,7 +45,6 @@
   --shadow-1:0 1px 2px #1a1f2914,0 1px 1px #1a1f290d;
   --shadow-2:0 12px 32px #1a1f2924,0 2px 6px #1a1f2914;
  }
- :root[data-density=compact] { --shell-space:var(--space-4); --grid-gap:var(--space-2); }
  /* The day overview moves above the playback buttons where one line is too narrow for both. */
  @media (max-width:1000px) {
   :root { --shell-space:var(--space-4); --bottom-transport:97px; }

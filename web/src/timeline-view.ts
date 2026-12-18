@@ -67,7 +67,7 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   ctx.beginPath();ctx.arc(position,bar.y+bar.height/2,5,0,2*Math.PI);ctx.fill();
  }
  function draw(frame:TimelineFrame){
-  const {from,to,cursor,viewStart,viewEnd,cameras,records,height:preferredHeight}=frame;
+  const {from,cursor,viewStart,viewEnd,cameras,records,height:preferredHeight}=frame;
   if(!from)return;
   const palette=colors(),width=canvas.parentElement!.clientWidth,height=48+Math.max(1,cameras.length)*34,dpr=devicePixelRatio||1;
   if(width<=0)return;
