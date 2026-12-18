@@ -2,18 +2,14 @@ import type Hls from 'hls.js/light';
 import { recordingAt, clock, dayLabel, tileJumpTarget, type Recording } from './timeline';
 import type { ViewState } from './view-state';
 import { setControlIcon } from './control-icon';
-import { WRITING_RETRY_MS, classifyLoadIssue, conversionTooSlow, nativeErrorConverts, nextWritingStep, prefetchTarget, stallTimeoutMs, streamQuality } from './playback-state';
-// Linux WebKit's GStreamer MediaSource can fail with multiple HLS audio streams.
-// Fragmented MP4 avoids that backend path and still supports compressed playback.
-const useProgressiveOnLinuxWebKit = navigator.platform.startsWith('Linux') && navigator.vendor === 'Apple Computer, Inc.';
+import { element } from './dom';
+import { buildTile } from './tile-controls';
+import { showTileMessage, viewSuffix, type TileAction } from './tile-message';
+import { loadRecording, noteStall } from './tile-source';
 interface PlaybackCamera {
   id: string;
   name: string;
 }
-// The light build omits subtitles, DRM, CMCD and alternate audio, none of which
-// the server's own single-rendition streams use.
-let hlsModule:Promise<typeof import('hls.js/light')>|undefined;
-function loadHls(){return hlsModule??=import('hls.js/light')}
 export interface TileContext {
   state: ViewState;
   cursor: () => number;
@@ -32,57 +28,9 @@ export interface TileContext {
   notify: (message: string) => void;
   request: <T>(url: string, options?: RequestInit) => Promise<T>;
 }
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  e.className = className;
-  e.textContent = text;
-  return e;
-}
-// Codecs the browser refused in this session; their originals are converted at full resolution.
-const unsupportedCodecs = new Set<string>();
-// Set once full-resolution conversion could not keep up; later loads use the balanced profile.
-let fullTooSlow = false;
-let slowNoted = false;
-let conversionNoted = false;
-function noteConversion(context: TileContext) {
-  if (conversionNoted) return;
-  conversionNoted = true;
-  context.notify('Der Browser kann das Originalformat nicht abspielen. Es wird in voller Auflösung umgewandelt.');
-}
-const androidWebView = /; wv\)/.test(navigator.userAgent);
 export class Tile {
   /** An optional action is offered below a non-error message, such as the jump of an empty tile. */
-  setMessage(message: string, error = false, busy = true, action?: { label: string; run: () => void }) {
-    const state = message + (action ? '\0' + action.label : '');
-    if (this.messageState === state && this.messageError === error) {
-      return;
-    }
-    this.messageState = state;
-    this.messageError = error;
-    this.message.replaceChildren();
-    if (message) {
-      const symbol = element('span', error ? 'symbol' : busy ? 'symbol spinner' : 'symbol', error ? '⚠' : busy ? '' : '▧');
-      symbol.setAttribute('aria-hidden', 'true');
-      this.message.append(symbol, element('span', 'tile-message-text', message));
-    }
-    this.message.hidden = !message;
-    // Only errors are announced: loading states of every tile would flood screen readers.
-    if (error) this.message.setAttribute('role', 'alert');
-    else this.message.removeAttribute('role');
-    this.message.classList.toggle('error', error);
-    if (error) {
-      const retry = element('button', 'tile-retry', 'Erneut versuchen');
-      retry.type = 'button';
-      retry.onclick = () => this.retry();
-      this.message.append(retry);
-    } else if (action) {
-      const jump = element('button', 'tile-jump', action.label);
-      jump.type = 'button';
-      jump.onclick = action.run;
-      jump.ondblclick = e => e.stopPropagation();
-      this.message.append(jump);
-    }
-  }
+  setMessage(message: string, error = false, busy = true, action?: TileAction) { showTileMessage(this, message, error, busy, action); }
   audioButton = element('button', 'tile-audio');
   playButton = element('button', 'tile-play');
   flash = element('div', 'tile-flash');
@@ -92,21 +40,6 @@ export class Tile {
   stalls: number[] = [];
   lastSeek = 0;
   lastCursor?: number;
-  /**
-   * Counts stalls of a full-resolution conversion. When the server cannot keep up, the tile
-   * switches to the balanced profile instead of restarting the same conversion again and again.
-   */
-  noteStall(): boolean {
-    if (this.streamProfile !== 'full' || !this.record || !conversionTooSlow(this.stalls, performance.now(), this.lastSeek)) return false;
-    fullTooSlow = true;
-    this.stalls = [];
-    if (!slowNoted) {
-      slowNoted = true;
-      this.context.notify('Die Umwandlung in voller Auflösung ist für diesen Server zu langsam. Es wird „Ausgewogen“ verwendet.');
-    }
-    void this.load(this.record, true);
-    return true;
-  }
   /** Position a paused picture was last moved to; reset whenever a new source loads. */
   pausedTarget?: number;
   flashTimer?: ReturnType<typeof setTimeout>;
@@ -118,7 +51,8 @@ export class Tile {
   wake() {
     this.container.classList.remove('idle');
     clearTimeout(this.idleTimer);
-    if (this.enlarged() && this.context.playing()) this.idleTimer = setTimeout(() => { if (this.enlarged() && this.context.playing()) this.container.classList.add('idle'); }, 2500);
+    const hides = () => this.enlarged() && this.context.playing();
+    if (hides()) this.idleTimer = setTimeout(() => { if (hides()) this.container.classList.add('idle'); }, 2500);
   }
   setPlaying(playing: boolean) {
     this.wake();
@@ -166,151 +100,15 @@ export class Tile {
   reloadTimer?: ReturnType<typeof setTimeout>;
   progress = element('div', 'tile-progress');
   pauseTimer?: ReturnType<typeof setTimeout>;
-  constructor(public camera: PlaybackCamera, public view: string | undefined, private context: TileContext) {
-    this.conceal();
-    this.video.muted = true;
-    this.video.preservesPitch = true;
-    this.video.playsInline = true;
-    this.video.preload = this.context.state.preload as 'metadata' | 'auto';
-    const header = element('div', 'tile-header'), title = element('button', 'tile-title', camera.name + (view === 'wide' ? ' · Weitwinkel' : view === 'zoom' ? ' · Zoom' : ''));
-    title.type = 'button';
-    title.setAttribute('aria-label', title.textContent + ' · Als Hotspot wählen');
-    title.title = title.textContent + ' · Als Hotspot wählen';
-    title.onclick = () => { this.context.selectHotspot(camera.id); };
-    // In the hotspot layout a visible marker shows that the name selects the large tile.
-    const marker = element('span', 'tile-hotspot-marker');
-    setControlIcon(marker, 'target');
-    title.prepend(marker);
-    header.append(title, this.codec);
-    const footer = element('div', 'tile-footer');
-    footer.append(this.timestamp, element('span', 'tile-status', 'AUFNAHME'));
-    this.progress.setAttribute('aria-hidden', 'true');
-    this.container.append(this.video, header, this.message, this.progress, footer);
-    this.container.setAttribute('role', 'group');
-    this.container.setAttribute('aria-label', title.textContent!);
-    // Controls of an enlarged tile fade out while the picture plays and nothing moves.
-    for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) this.container.addEventListener(type, () => this.wake());
-    this.container.ondblclick = () => { clearTimeout(this.clickTimer); void this.context.toggleFullscreen(this.container); };
-    // In fullscreen a single click on the picture toggles playback; the delay keeps double-click for closing.
-    this.video.addEventListener('click', () => {
-      if (!this.enlarged()) return;
-      clearTimeout(this.clickTimer);
-      this.clickTimer = setTimeout(() => { this.context.togglePlay(); this.flashPlayback(); }, 250);
-    });
-    const transport = element('div', 'tile-transport');
-    transport.setAttribute('role', 'group');
-    transport.setAttribute('aria-label', 'Wiedergabe');
-    const back = element('button', 'tile-seek'), forward = element('button', 'tile-seek');
-    for (const [button, icon, label, seconds] of [[back, 'back', '10 Sekunden zurück', -10], [forward, 'forward', '10 Sekunden vor', 10]] as const) {
-      button.type = 'button';
-      setControlIcon(button, icon);
-      button.setAttribute('aria-label', label);
-      button.title = label;
-      button.onclick = () => this.context.seekBy(seconds);
-      button.ondblclick = e => e.stopPropagation();
-    }
-    this.playButton.type = 'button';
-    this.playButton.onclick = () => this.context.togglePlay();
-    this.playButton.ondblclick = e => e.stopPropagation();
-    this.setPlaying(this.context.playing());
-    this.pipButton.type = 'button';
-    this.pipButton.hidden = !document.pictureInPictureEnabled;
-    setControlIcon(this.pipButton, 'pip');
-    this.pipButton.setAttribute('aria-label', 'Bild-in-Bild · ' + camera.name);
-    this.pipButton.title = 'Bild-in-Bild';
-    this.pipButton.ondblclick = e => e.stopPropagation();
-    this.pipButton.onclick = () => {
-      const request = document.pictureInPictureElement === this.video ? document.exitPictureInPicture() : this.video.requestPictureInPicture();
-      void request.catch(() => this.context.notify('Bild-in-Bild ist für dieses Video nicht verfügbar.'));
-    };
-    const syncPip = () => this.pipButton.setAttribute('aria-pressed', String(document.pictureInPictureElement === this.video));
-    this.video.addEventListener('enterpictureinpicture', syncPip);
-    this.video.addEventListener('leavepictureinpicture', syncPip);
-    syncPip();
-    transport.append(back, this.playButton, forward);
-    this.flash.setAttribute('aria-hidden', 'true');
-    this.container.append(this.flash);
-    footer.append(transport);
-    const expand = element('button', 'tile-expand');
-    setControlIcon(expand, 'expand');
-    expand.type = 'button';
-    expand.setAttribute('aria-label', document.fullscreenEnabled ? 'Vollbild öffnen' : 'Ansicht vergrößern');
-    expand.onclick = () => void this.context.toggleFullscreen(this.container);
-    this.audioButton.type = 'button';
-    this.setAudio(false);
-    this.audioButton.onclick = () => {
-      const enabled = this.context.audioTile() !== this;
-      this.context.audioTile()?.setAudio(false);
-      this.context.setAudioTile(enabled ? this : undefined);
-      this.setAudio(enabled);
-      if (enabled && this.context.playing()) {
-        this.startPlayback();
-      }
-    };
-    this.audioButton.ondblclick = e => e.stopPropagation();
-    expand.ondblclick = e => e.stopPropagation();
-    const actions = element('div', 'tile-actions');
-    actions.append(this.audioButton, this.pipButton, expand);
-    footer.append(actions);
-    this.video.addEventListener('error', () => {
-      if (this.record && !this.loading) {
-        if (this.context.quality() === 'native' && !this.stream && this.video.error?.code === 4 && nativeErrorConverts(this.record.codec, type => this.video.canPlayType(type))) {
-          // The browser cannot decode this codec: continue with a full-resolution conversion.
-          unsupportedCodecs.add(this.record.codec);
-          noteConversion(this.context);
-          void this.load(this.record, true);
-        }
-        else {
-          this.recover('Video konnte nicht geladen werden');
-        }
-      }
-    });
-    this.video.addEventListener('loadedmetadata', () => {
-      this.applyAspect();
-      this.align();
-      // Android's WebView covers a video with a grey play symbol until its first seek or playback.
-      if (androidWebView && !this.video.seeking && !this.context.playing()) this.video.currentTime = this.video.currentTime;
-    });
-    this.video.addEventListener('canplay', () => {
-      if (!this.failed) {
-        clearTimeout(this.stallTimer);
-        clearTimeout(this.recoveryTimer);
-        this.align();
-        this.reveal();
-      }
-    });
-    this.video.addEventListener('seeked', () => this.reveal());
-    this.video.addEventListener('seeking', () => { this.conceal(); this.reveal(); });
-    this.video.addEventListener('waiting', () => {
-      if (this.context.playing() && !this.loading && this.noteStall()) return;
-      if (this.context.playing() && !this.loading) {
-        this.setMessage('Wird gepuffert …');
-        clearTimeout(this.stallTimer);
-        this.stallTimer = setTimeout(() => this.recover('Pufferung dauert zu lange'), stallTimeoutMs(this.context.speed()));
-      }
-    });
-    this.video.addEventListener('playing', () => { clearTimeout(this.stallTimer); });
-    this.video.addEventListener('timeupdate', () => { this.updateProgress(); this.prefetchNext(); });
-    // WebKit/GStreamer may clear muted when changing playback speed.
-    this.video.addEventListener('volumechange', () => {
-      if (this.context.audioTile() !== this && !this.video.muted) {
-        this.video.muted = true;
-      }
-    });
-    this.video.addEventListener('ended', () => {
-      if (this.record && this.context.cursor() < this.record.start + this.record.duration - 1) {
-        void this.restartAfterEnd();
-      }
-    });
-  }
+  constructor(public camera: PlaybackCamera, public view: string | undefined, readonly context: TileContext) { buildTile(this); }
   setAudio(enabled: boolean) {
-  this.video.muted = !enabled;
-  setControlIcon(this.audioButton, enabled ? 'sound' : 'muted');
-  this.audioButton.setAttribute('aria-pressed', String(enabled));
-  const label = `${enabled ? 'Ton ausschalten' : 'Ton einschalten'} · ${this.camera.name}${this.view === 'wide' ? ' · Weitwinkel' : this.view === 'zoom' ? ' · Zoom' : ''}`;
-  this.audioButton.setAttribute('aria-label', label);
-  this.audioButton.title = label;
-}
+    this.video.muted = !enabled;
+    setControlIcon(this.audioButton, enabled ? 'sound' : 'muted');
+    this.audioButton.setAttribute('aria-pressed', String(enabled));
+    const label = `${enabled ? 'Ton ausschalten' : 'Ton einschalten'} · ${this.camera.name}${viewSuffix(this.view)}`;
+    this.audioButton.setAttribute('aria-label', label);
+    this.audioButton.title = label;
+  }
   startPlayback() {
     if (this.playPending) {
       return;
@@ -333,11 +131,19 @@ export class Tile {
     });
   }
   applyAspect() {
-  // The picture takes this shape, not the tile, so nothing beside it costs height.
-  this.container.style.setProperty('--picture-aspect', this.context.state.aspect === 'auto' ? `${this.video.videoWidth || 16} / ${this.video.videoHeight || 9}` : this.context.state.aspect === 'fill' ? '16 / 9' : this.context.state.aspect);
-  this.video.style.objectFit = this.context.state.aspect === 'fill' ? 'cover' : 'contain';
-}
-  fail(message: string) { const record = this.record; this.release(); this.record = record; this.failed = true; this.setMessage(message + ' · Bitte erneut versuchen.', true); }
+    // The picture takes this shape, not the tile, so nothing beside it costs height.
+    const aspect = this.context.state.aspect, video = this.video;
+    const shape = aspect === 'auto' ? `${video.videoWidth || 16} / ${video.videoHeight || 9}` : aspect === 'fill' ? '16 / 9' : aspect;
+    this.container.style.setProperty('--picture-aspect', shape);
+    video.style.objectFit = aspect === 'fill' ? 'cover' : 'contain';
+  }
+  fail(message: string) {
+    const record = this.record;
+    this.release();
+    this.record = record;
+    this.failed = true;
+    this.setMessage(message + ' · Bitte erneut versuchen.', true);
+  }
   recover(message: string) {
     if (this.failed) {
       return;
@@ -426,118 +232,11 @@ export class Tile {
     this.release();
     this.container.remove();
   }
-  async load(record: Recording, recovering = false) {
-    this.pausedTarget = undefined;
-    const different = this.record?.id !== record.id;
-    this.release();
-    if (different && !recovering) {
-      this.attempts = 0;
-      this.recoveryStart = 0;
-      this.writingRetries = 0;
-    }
-    this.record = record;
-    const epoch = this.epoch;
-    this.loading = true;
-    this.reveal();
-    this.setMessage('Aufnahme wird geladen …');
-    this.codec.textContent = record.codec === 'hevc' ? 'H.265' : record.codec.toUpperCase();
-    this.loadedSpeed = this.context.speed();
-    if (recovering && this.recoveryStart) {
-      this.recoveryTimer = setTimeout(() => this.fail('Wiederherstellung nach 30 Sekunden beendet'), Math.max(1, 30000 - (performance.now() - this.recoveryStart)));
-    }
-    const quality = streamQuality(this.context.quality(), record.codec, type => this.video.canPlayType(type), unsupportedCodecs, fullTooSlow);
-    this.streamProfile = quality;
-    if (quality === 'full') noteConversion(this.context);
-    this.codec.textContent += quality === 'full' ? ' · umgewandelt' : '';
-    try {
-      if (quality === 'native') {
-        // A HEAD request reveals a recording that is still being written before
-        // the video element turns the HTTP error into a misleading codec error.
-        // Checked on every load: the file can start growing at any time, and the
-        // video element would report that as a codec error.
-        this.abort = new AbortController();
-        await this.context.request('/api/recordings/' + record.id + '/file', { method: 'HEAD', signal: this.abort.signal });
-        if (epoch !== this.epoch) {
-          return;
-        }
-        this.writingRetries = 0;
-        this.video.src = '/api/recordings/' + record.id + '/file';
-        this.offset = 0;
-      }
-      else {
-        this.abort = new AbortController();
-        const transport = !useProgressiveOnLinuxWebKit && this.video.canPlayType('application/vnd.apple.mpegurl') ? 'hls' : 'mp4';
-        const stream = await this.context.request<{
-          id: string;
-          url: string;
-          offset: number;
-          factor: number;
-        }>('/api/streams', { method: 'POST', body: JSON.stringify({ recording: record.id, offset: Math.max(0, this.context.cursor() - record.start), profile: quality, speed: this.context.speed(), transport }), signal: this.abort.signal });
-        if (epoch !== this.epoch) {
-          void this.context.request('/api/streams/' + stream.id, { method: 'DELETE' }).catch(() => { });
-          return;
-        }
-        this.stream = stream.id;
-        this.offset = stream.offset;
-        this.factor = stream.factor;
-        if (transport === 'mp4') {
-          this.video.src = stream.url;
-        }
-        // A growing EVENT playlist starts at the recording origin, not the live edge.
-        else if (transport === 'hls') {
-          const {default:Hls}=await loadHls();
-          if(epoch!==this.epoch)return;
-          if(!Hls.isSupported()){
-            if(!this.video.canPlayType('application/vnd.apple.mpegurl'))throw new Error('HLS wird nicht unterstützt');
-            this.video.src=stream.url;
-          }
-          else {
-            this.hls = new Hls({ startPosition: 0, maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 10 });
-            this.hls.on(Hls.Events.ERROR, (_event, data) => {
-              if (data.fatal) {
-                this.recover('Streaming unterbrochen');
-              }
-            });
-            this.hls.loadSource(stream.url);
-            this.hls.attachMedia(this.video);
-          }
-        }
-        else {
-          throw new Error('HLS wird nicht unterstützt');
-        }
-      }
-      if (epoch !== this.epoch) {
-        return;
-      }
-      this.loading = false;
-      this.align();
-    }
-    catch (e) {
-      if (epoch !== this.epoch) {
-        return;
-      }
-      if ((e as Error).name === 'AbortError') {
-        this.loading = false;
-        return;
-      }
-      const issue = classifyLoadIssue((e as { status?: number }).status, (e as Error).message);
-      if (issue.kind === 'writing') {
-        // The recorder still writes this file. Wait for it instead of burning recovery attempts.
-        const step = nextWritingStep(this.writingRetries);
-        if (step.retry) {
-          this.writingRetries = step.attempt;
-          // Stays loading while waiting, so video events cannot replace this message.
-          this.setMessage(step.message);
-          this.writingTimer = setTimeout(() => { if (epoch === this.epoch && this.record) { void this.load(this.record, true); } }, WRITING_RETRY_MS);
-        }
-        else {
-          this.fail(step.message);
-        }
-        return;
-      }
-      this.loading = false;
-      this.recover(issue.message);
-    }
+  load(record: Recording, recovering = false) { return loadRecording(this, record, recovering); }
+  /** Whether the loaded media already holds the position. */
+  buffered(target: number) {
+    const ranges = this.video.buffered;
+    return Array.from({ length: ranges.length }, (_, i) => [ranges.start(i), ranges.end(i)]).some(([a, b]) => target >= a && target < b);
   }
   align() {
     if (!this.record || this.loading || this.failed) {
@@ -548,9 +247,11 @@ export class Tile {
     const cursor = this.context.cursor();
     if (this.lastCursor === undefined || Math.abs(cursor - this.lastCursor) > 2) this.lastSeek = performance.now();
     this.lastCursor = cursor;
-    const behind = this.stream !== undefined && this.context.playing() && target > this.video.currentTime + 3 && this.loadedSpeed === this.context.speed() && target >= -.1;
-    if (behind && this.reloadTimer === undefined && this.noteStall()) return;
-    if (this.stream && (target < -.1 || this.loadedSpeed !== this.context.speed() || target > this.video.currentTime + 3 && this.video.readyState >= 1 && !Array.from({ length: this.video.buffered.length }, (_, i) => [this.video.buffered.start(i), this.video.buffered.end(i)]).some(([a, b]) => target >= a && target < b))) {
+    const behind = this.stream !== undefined && this.context.playing() && target > this.video.currentTime + 3
+      && this.loadedSpeed === this.context.speed() && target >= -.1;
+    if (behind && this.reloadTimer === undefined && noteStall(this)) return;
+    const speedChanged = this.loadedSpeed !== this.context.speed();
+    if (this.stream && (target < -.1 || speedChanged || target > this.video.currentTime + 3 && this.video.readyState >= 1 && !this.buffered(target))) {
       // Scrubbing moves the cursor many times; only the last position starts an encoder.
       if (this.reloadTimer === undefined) {
         const epoch = this.epoch;
@@ -590,44 +291,6 @@ export class Tile {
     else if (!this.video.paused) {
       this.video.pause();
     }
-  }
-  // The stream ended before the recording did. If the file grew meanwhile, say
-  // so: the reload then waits for the reindexed recording instead of looping.
-  async restartAfterEnd() {
-    const id = this.stream, epoch = this.epoch;
-    let grown = false;
-    if (id) {
-      try {
-        grown = (await this.context.request<{ sourceChanged?: boolean }>('/api/playback-sessions/' + id)).sourceChanged === true;
-      }
-      catch { }
-    }
-    if (epoch !== this.epoch) {
-      return;
-    }
-    this.release();
-    this.update();
-    // load() has already shown its own loading text; replace it with the reason.
-    if (grown && this.loading) {
-      this.setMessage('Aufnahme wurde während der Wiedergabe erweitert …');
-    }
-  }
-  // Reads the first bytes of the next clip: this warms the file cache, so the
-  // switch at the clip boundary starts faster, and it surfaces a clip that is
-  // still being written (409) early, which also queues its reindexing.
-  prefetchNext() {
-    if (!this.record || this.loading || this.failed || !this.context.playing()) {
-      return;
-    }
-    const next = prefetchTarget(this.context.playableRecordings(), this.record, this.context.cursor(), this.context.speed());
-    if (!next || this.prefetched.has(next.id)) {
-      return;
-    }
-    if (this.prefetched.size > 50) {
-      this.prefetched.clear();
-    }
-    this.prefetched.add(next.id);
-    void this.context.request('/api/recordings/' + next.id + '/file', { headers: { Range: 'bytes=0-262143' }, keepalive: false }).catch(() => { });
   }
   updateProgress() {
     if (!this.record || !this.record.duration) {
