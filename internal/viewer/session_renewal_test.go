@@ -37,7 +37,9 @@ func renewedCookie(w *httptest.ResponseRecorder) *http.Cookie {
 
 func TestSessionIsRenewedWhileUsed(t *testing.T) {
 	a := testApp(t)
+	a.cfgMu.Lock()
 	a.cfg.SessionTTL = 30 * 24 * time.Hour
+	a.cfgMu.Unlock()
 	cookie, _ := login(t, a)
 	now := time.Now().Unix()
 	ttl := int64(a.cfg.SessionTTL.Seconds())
@@ -106,7 +108,9 @@ func TestOIDCSessionsSurviveRestartUntilConfigurationChanges(t *testing.T) {
 		a.db.QueryRow(`SELECT COUNT(*) FROM sessions WHERE kind='oidc'`).Scan(&n)
 		return n
 	}
+	a.cfgMu.Lock()
 	a.cfg.OIDCIssuer, a.cfg.OIDCSecret, a.cfg.AllowedGroups = "https://id.example", "secret", []string{"family"}
+	a.cfgMu.Unlock()
 	if e := a.reconcileOIDCSessions(); e != nil {
 		t.Fatal(e)
 	}
@@ -125,7 +129,9 @@ func TestOIDCSessionsSurviveRestartUntilConfigurationChanges(t *testing.T) {
 		"secret": func() { a.cfg.OIDCSecret = "other" },
 		"issuer": func() { a.cfg.OIDCIssuer = "" },
 	} {
+		a.cfgMu.Lock()
 		change()
+		a.cfgMu.Unlock()
 		if e := a.reconcileOIDCSessions(); e != nil || count() != 0 {
 			t.Fatal(name, "change kept the session", e)
 		}
