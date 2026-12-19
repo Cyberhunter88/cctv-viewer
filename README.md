@@ -9,7 +9,7 @@ Viewers und sind eigenständig in Go/TypeScript umgesetzt. Unser Layout bleibt e
 - Vollbild mit eigener Wiedergabeleiste, Bild-in-Bild und Tastenübersicht (`?`)
 - Automatische und feste Raster bis 4 × 4, eigene Raster bis 8 × 8 und Kameraseiten
 - Kameraauswahl und Reihenfolge per Ziehen; manueller oder automatischer Hotspot
-- Original, Ausgewogen und Schnell; Wiedergabe von 0,25× bis 16×
+- Automatisch, Original, Ausgewogen und Schnell; Wiedergabe von 0,25× bis 16×
 - Tonknopf pro Ansicht; jeweils eine hörbare Quelle, auch bei komprimierter Wiedergabe
 - Tastatursteuerung (Leertaste/K für Pause/Play, Pfeiltasten, J/L zum Springen, F für Vollbild) und Timeline-Hover-Uhrzeit
 - Aufnahmesuche mit Kamera-, Zeitraum- und Mindestdauerfilter
@@ -461,11 +461,19 @@ Kamera, Berliner Zeitraum und Mindestdauer begrenzen die Ergebnisse. Die Suche z
 100 Treffer pro Seite; „Weitere Treffer laden“ lädt die nächste Seite. Treffer öffnen Kamera, Tag und Aufnahmezeitpunkt. Noch nicht
 indexierte Tage zuerst öffnen oder einen vollständigen manuellen Scan starten.
 
-Original ist die Standardauswahl für Weitwinkel und Zoom. Unterstützte MP4/MOV-Dateien
-werden unverändert mit HTTP-Range geliefert. Auflösung,
-Bildrate und Bitrate entsprechen dabei der Datei auf dem NAS. Bestehende persönliche
-Qualitätseinstellungen werden einmalig auf Original umgestellt; spätere Änderungen
-bleiben gespeichert. Kann der Browser das Original nicht abspielen (typisch H.265 in
+Ab 0.24.0 ist „Automatisch“ die Standardauswahl für Weitwinkel und Zoom. Sie lädt im
+WLAN und bei unbekannter Verbindung das Original. Bei mobilen Daten, einer geschätzten
+Bandbreite unter 5 Mbit/s oder 3G nutzt sie „Ausgewogen“, bei 2G oder aktivem Datensparmodus
+„Schnell“. Die Kachel zeigt dann „· reduziert“ neben dem Codec. Wechselt das Gerät zwischen
+WLAN und Mobilfunk, laden die Bilder mit der passenden Qualität neu. Die Erkennung nutzt die
+Network Information API von Chromium und der Android-WebView. Browser ohne diese API erhalten
+das Original. Ein gespeichertes „Original“ wird einmalig auf „Automatisch“ umgestellt. Wer
+danach „Original“ wählt, behält es. Bei umgewandelter Wiedergabe startet die Umwandlung des
+folgenden Clips derselben Kamera kurz vor dem Clipende, damit der Wechsel ohne Wartezeit
+gelingt.
+
+Im Original werden unterstützte MP4/MOV-Dateien unverändert mit HTTP-Range geliefert.
+Auflösung, Bildrate und Bitrate entsprechen dabei der Datei auf dem NAS. Kann der Browser das Original nicht abspielen (typisch H.265 in
 Chrome unter Linux), wandelt der Server es ab 0.19.0 automatisch in H.264 um, ohne
 Auflösung oder Bildrate zu verringern. Die Kachel zeigt dann „· umgewandelt“ neben
 dem Codec. Diese Umwandlung braucht mehr CPU als die reduzierten Profile; bei vielen
