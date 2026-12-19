@@ -5,7 +5,7 @@ import { setControlIcon } from './control-icon';
 import { element } from './dom';
 import { buildTile } from './tile-controls';
 import { showTileMessage, viewSuffix, type TileAction } from './tile-message';
-import { loadRecording, noteStall } from './tile-source';
+import { loadRecording, noteStall, type PreparedStream } from './tile-source';
 interface PlaybackCamera {
   id: string;
   name: string;
@@ -81,6 +81,8 @@ export class Tile {
   daySecond?: number;
   codec = element('small');
   stream?: string;
+  /** Conversion of the next clip, started shortly before this one ends. */
+  nextStream?: PreparedStream;
   record?: Recording;
   loading = false;
   failed = false;
@@ -215,6 +217,11 @@ export class Tile {
     if (this.stream) {
       const id = this.stream;
       this.stream = undefined;
+      void this.context.request('/api/streams/' + id, { method: 'DELETE', keepalive: true }).catch(() => { });
+    }
+    if (this.nextStream) {
+      const id = this.nextStream.id;
+      this.nextStream = undefined;
       void this.context.request('/api/streams/' + id, { method: 'DELETE', keepalive: true }).catch(() => { });
     }
     this.loading = false;

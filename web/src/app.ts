@@ -25,6 +25,7 @@ import {popoverMenu} from './popover-menu';
 import {initPreferencesDialog} from './preferences-dialog';
 import {initSearchPage,type SearchPage,type SearchResult} from './search-page';
 import {initShortcutHelp} from './shortcuts';
+import {connection,currentNetworkQuality} from './tile-source';
 import {berlinDate,playbackRecordings} from './timeline';
 import {
  bounds,draw,overview,redrawTimeline,scheduleResize,showRange,sinceVisitStart,watchTimelineSize,zoom
@@ -165,6 +166,18 @@ $<HTMLSelectElement>('quality').addEventListener('change',()=>{
  });
  update();
  saveView()
+});
+// "Automatisch" follows the connection: switching between WLAN and mobile data reloads the pictures.
+let networkProfile=currentNetworkQuality();
+connection()?.addEventListener('change',()=>{
+ const next=currentNetworkQuality();
+ if(next===networkProfile)return;
+ networkProfile=next;
+ if($<HTMLSelectElement>('quality').value!=='adaptive')return;
+ tiles.forEach(t=>{
+  if(t.record)t.release()
+ });
+ update()
 });
 $<HTMLSelectElement>('speed').addEventListener('change',()=>{
  update();

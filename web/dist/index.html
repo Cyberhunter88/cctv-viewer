@@ -201,7 +201,7 @@
                   class="settings-link-text"><span>Protokoll</span><small>Letzte Änderungen</small></span></a>
             </div>
           </div>
-          <p class="settings-version">CCTV Viewer · Version 0.23.1</p>
+          <p class="settings-version">CCTV Viewer · Version 0.24.0</p>
         </nav>
         <main id="recordings">
           <div class="page-heading">
@@ -238,7 +238,8 @@
               <div id="view-options" class="view-options">
                 <label class="compact-label">
                   <span class="compact-caption">Qualität</span><select id="quality" aria-label="Wiedergabequalität"><option
-                      value="native">Original</option>
+                      value="adaptive" title="Original im WLAN, reduziert bei mobiler oder langsamer Verbindung">Automatisch</option>
+                  <option value="native">Original</option>
                   <option value="balanced">Ausgewogen · reduziert</option>
                   <option value="fast">Schnell · reduziert</option></select>
                 </label>

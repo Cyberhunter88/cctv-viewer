@@ -1,4 +1,4 @@
-import {test,expect,openPage,type Page} from './fixtures';
+import {test,expect,openPage,seekToRecording,type Page} from './fixtures';
 // The Android app shows this interface, so it has to work like one: picture first, controls in thumb reach.
 test.use({hasTouch:true});
 test.beforeEach(async({context},info)=>{const hash=[...info.testId].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);await context.setExtraHTTPHeaders({'X-Forwarded-For':`2001:db8:9::${(hash>>>16).toString(16)}:${(hash&65535).toString(16)}`})});
@@ -130,4 +130,26 @@ test('hiding the day overview gives its room back to the pictures',async({page})
  const before=(await page.locator('.transport').boundingBox())!.height;
  await page.locator('#overview').evaluate(node=>{(node as HTMLElement).hidden=true});
  await expect.poll(async()=>before-(await page.locator('.transport').boundingBox())!.height).toBeGreaterThan(30);
+});
+
+test.describe('on mobile data',()=>{
+test.use({connectionType:'cellular'});
+test('automatic quality loads reduced pictures on mobile data and the original on WLAN',async({page})=>{
+ await page.setViewportSize({width:412,height:915});
+ const profiles:string[]=[],originals:string[]=[];
+ page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&path==='/api/streams')profiles.push(r.postDataJSON().profile);if(/\/api\/recordings\/[^/]+\/file$/.test(path)&&r.method()==='GET')originals.push(path)});
+ await login(page);
+ await expect(page.locator('#quality')).toHaveValue('adaptive');
+ await seekToRecording(page);
+ await expect.poll(()=>profiles.length,{timeout:20000}).toBeGreaterThan(0);
+ expect(profiles.every(p=>p==='balanced')).toBe(true);
+ expect(originals).toEqual([]);
+ await expect(page.locator('.tile-header small').first()).toContainText('reduziert');
+ await expect(page.locator('#toast-text')).toContainText('reduziert geladen');
+ // Back on WLAN the same pictures switch to the original recordings.
+ await page.evaluate(()=>(window as unknown as {setConnection:(type:string)=>void}).setConnection('wifi'));
+ await expect.poll(()=>originals.length,{timeout:20000}).toBeGreaterThan(0);
+ await expect(page.locator('.tile-header small').first()).not.toContainText('reduziert');
+ await expect(page.locator('video').first()).toHaveAttribute('src',/\/api\/recordings\/[^/]+\/file$/);
+});
 });

@@ -8,7 +8,7 @@ async function setup(page:Page,dual=false){
   const r=await cameraMutation(page,()=>page.request.post('/api/cameras',{headers,data:{name:folder,folder,format:dual?'automatic':'custom',pattern:'{YYYY}/{MM}/{DD}/{hh}-{mm}-{ss}.mp4',indexingMode:'full',timezone:'Europe/Berlin',offset:0,viewMode:dual?'dual':'single',supportsZoom:dual,wideMarker:'_wide',zoomMarker:'_zoom',zoomOffset:0}}));expect(r.ok(),await r.text()).toBe(true);ids.push((await r.json()).id);
  }
  const known=await(await page.request.get('/api/cameras')).json();
- const preferences=await page.request.patch('/api/preferences',{headers,data:{cameras:ids,order:[...ids,...known.map((c:{id:string})=>c.id).filter((id:string)=>!ids.includes(id))],layout:'2x1',quality:'native'}});expect(preferences.ok(),await preferences.text()).toBe(true);
+ const preferences=await page.request.patch('/api/preferences',{headers,data:{cameras:ids,order:[...ids,...known.map((c:{id:string})=>c.id).filter((id:string)=>!ids.includes(id))],layout:'2x1',quality:'native',adaptiveQualityVersion:1}});expect(preferences.ok(),await preferences.text()).toBe(true);
  await page.reload();await page.locator('#date').fill('2026-10-14');
  await expect.poll(async()=>{const day=await(await page.request.get('/api/day?date=2026-10-14')).json();return day.recordings.filter((r:{cameraId:string})=>ids.includes(r.cameraId)).length},{timeout:20000}).toBe(dual?2:3);
  await page.reload();await page.locator('#date').fill('2026-10-14');
@@ -132,5 +132,29 @@ test('compressed playback starts at the requested position when native HLS is ad
    const seconds=await page.locator('#clock').textContent();expect(Number(seconds!.split(':')[2])).toBeLessThan(20);
    await expect.poll(()=>page.locator('video').evaluateAll(videos=>videos.every(v=>v.currentTime<20))).toBe(true);
   }
+ }finally{await cleanup()}
+});
+test('converted playback prepares the next clip, so the switch needs no new conversion request',async({page})=>{
+ test.setTimeout(120000);const cleanup=await setup(page);
+ try{
+  const day=await(await page.request.get('/api/day?date=2026-10-14')).json() as {recordings:{id:string;cameraId:string;start:number}[]};
+  const camera=await page.locator('.tile-title').first().textContent();
+  const cameras=await(await page.request.get('/api/cameras')).json() as {id:string;name:string}[];
+  const id=cameras.find(c=>camera!.includes(c.name))!.id;
+  const clips=day.recordings.filter(r=>r.cameraId===id).sort((a,b)=>a.start-b.start);
+  expect(clips.length).toBe(2);
+  const posts:{recording:string;offset:number}[]=[],prepared=new Map<string,string>(),fetched:string[]=[];
+  page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&path==='/api/streams')posts.push(r.postDataJSON());const m=path.match(/^\/api\/streams\/([^/]+)\/[^/]+$/);if(m&&r.method()==='GET')fetched.push(m[1])});
+  page.on('response',async r=>{if(r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/streams'&&r.ok()){const body=await r.json();prepared.set(r.request().postDataJSON().recording,body.id)}});
+  await page.locator('#quality').selectOption('balanced');await page.locator('#speed').selectOption('4');
+  await page.locator('#play').click();
+  // At four times speed the whole first clip lies within the warm-up window.
+  await expect.poll(()=>posts.filter(p=>p.recording===clips[1].id&&p.offset===0).length,{timeout:20000}).toBe(1);
+  await expect.poll(()=>prepared.has(clips[1].id),{timeout:20000}).toBe(true);
+  // After the boundary the prepared stream plays, without a second conversion request.
+  await expect.poll(()=>fetched.includes(prepared.get(clips[1].id)!),{timeout:30000}).toBe(true);
+  await expect.poll(()=>page.locator('video').first().evaluate(v=>!v.paused&&v.currentTime>.5),{timeout:20000}).toBe(true);
+  expect(posts.filter(p=>p.recording===clips[1].id).length).toBe(1);
+  await expect(page.locator('.tile-message.error')).toHaveCount(0);
  }finally{await cleanup()}
 });

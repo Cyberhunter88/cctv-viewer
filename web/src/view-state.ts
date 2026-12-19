@@ -3,7 +3,7 @@ export const layouts=['auto','1x1','2x1','2x2','3x2','3x3','4x3','4x4','hotspot'
 /** Where name and time sit on a camera picture: away from the camera's own overlay, or only on demand. */
 export type TileLabels='top-left'|'top-right'|'hover';
 export const tileLabelChoices:TileLabels[]=['top-left','top-right','hover'];
-export interface ViewState {liveCameras?:string[];liveOrder?:string[];liveLayout?:string;theme?:'system'|'light'|'dark';cameras:string[];order:string[];layout:string;quality:string;speed:string;preload:string;aspect:string;columns:number;rows:number;autoHotspot:boolean;collapsed:boolean;originalQualityVersion?:number;timelineHeight:number;hotspot?:string;showTimestamps:boolean;showOverview:boolean;showThumbnails:boolean;shortcuts:boolean;seekStep:number;tileLabels:TileLabels}
+export interface ViewState {liveCameras?:string[];liveOrder?:string[];liveLayout?:string;theme?:'system'|'light'|'dark';cameras:string[];order:string[];layout:string;quality:string;speed:string;preload:string;aspect:string;columns:number;rows:number;autoHotspot:boolean;collapsed:boolean;originalQualityVersion?:number;adaptiveQualityVersion?:number;timelineHeight:number;hotspot?:string;showTimestamps:boolean;showOverview:boolean;showThumbnails:boolean;shortcuts:boolean;seekStep:number;tileLabels:TileLabels}
 export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  if(!value||typeof value!=='object')return {};
  const v=value as Partial<ViewState>,out:Partial<ViewState>={};
@@ -13,13 +13,15 @@ export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  const layout=legacy[v.layout||'']||v.layout;if(layouts.includes(layout||''))out.layout=layout;
  if(['auto','1x1','2x2','3x3','4x4'].includes(v.liveLayout||''))out.liveLayout=v.liveLayout;
  const quality=v.quality==='compatible'?'balanced':v.quality==='auto'?'native':v.quality;
- if(['native','balanced','fast'].includes(quality||''))out.quality=quality;
+ // "Automatisch" replaced "Original" as the default; a later choice of "Original" is kept.
+ if(['adaptive','native','balanced','fast'].includes(quality||''))out.quality=quality==='native'&&v.adaptiveQualityVersion!==1?'adaptive':quality;
  if(['0.25','0.5','1','2','4','8','16'].includes(v.speed||''))out.speed=v.speed;
  if(['metadata','auto'].includes(v.preload||''))out.preload=v.preload;
  if(['4/3','16/9','auto','fill'].includes(v.aspect||''))out.aspect=v.aspect;
  for(const key of ['columns','rows'] as const)if(Number.isInteger(v[key])&&v[key]!>=1&&v[key]!<=8)out[key]=v[key];
  for(const key of ['autoHotspot','collapsed','showTimestamps','showOverview','showThumbnails','shortcuts'] as const)if(typeof v[key]==='boolean')out[key]=v[key];
  if(v.originalQualityVersion===1)out.originalQualityVersion=1;
+ if(v.adaptiveQualityVersion===1)out.adaptiveQualityVersion=1;
  if(typeof v.hotspot==='string'&&ids.includes(v.hotspot))out.hotspot=v.hotspot;
  if([5,10,30].includes(v.seekStep!))out.seekStep=v.seekStep;
  if(tileLabelChoices.includes(v.tileLabels!))out.tileLabels=v.tileLabels;
@@ -68,5 +70,5 @@ export function moveCamera(order:string[],source:string,target:string):string[]{
 }
 
 export function defaultView():ViewState{
- return {cameras:[],order:[],layout:'auto',quality:'native',speed:'1',preload:'metadata',aspect:'auto',columns:2,rows:2,autoHotspot:false,collapsed:true,originalQualityVersion:1,timelineHeight:240,showTimestamps:true,showOverview:true,showThumbnails:true,shortcuts:true,seekStep:5,tileLabels:'top-left'}
+ return {cameras:[],order:[],layout:'auto',quality:'adaptive',speed:'1',preload:'metadata',aspect:'auto',columns:2,rows:2,autoHotspot:false,collapsed:true,originalQualityVersion:1,adaptiveQualityVersion:1,timelineHeight:240,showTimestamps:true,showOverview:true,showThumbnails:true,shortcuts:true,seekStep:5,tileLabels:'top-left'}
 }

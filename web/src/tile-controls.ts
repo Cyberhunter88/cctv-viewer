@@ -97,7 +97,7 @@ export function buildTile(tile: Tile): void {
   footer.append(actions);
   tile.video.addEventListener('error', () => {
     if (tile.record && !tile.loading) {
-      const unsupported = context.quality() === 'native' && !tile.stream && tile.video.error?.code === 4;
+      const unsupported = tile.streamProfile === 'native' && !tile.stream && tile.video.error?.code === 4;
       if (unsupported && nativeErrorConverts(tile.record.codec, type => tile.video.canPlayType(type))) {
         // The browser cannot decode this codec: continue with a full-resolution conversion.
         continueConverted(tile, tile.record);
