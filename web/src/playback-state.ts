@@ -64,12 +64,18 @@ export const SLOW_DOWNLINK = 5;
 /**
  * What "Automatisch" plays on this connection: reduced on mobile data, slow links or with
  * data saving, otherwise the original. Browsers without the API keep the original.
+ * The reported type decides first, because the bandwidth estimate is noisy: WLAN and cable
+ * keep the original, mobile data is reduced. Only an unclear type (Android behind a VPN
+ * reports "other" or "unknown") falls back to the estimate. Desktop browsers report no type
+ * and are reduced only on a clearly slow link.
  */
 export function networkQuality(connection: ConnectionInfo | undefined): NetworkQuality {
   if (!connection) return 'native';
   const { type, effectiveType, downlink, saveData } = connection;
   if (saveData || effectiveType === 'slow-2g' || effectiveType === '2g') return 'fast';
-  if (type === 'cellular' || effectiveType === '3g' || downlink !== undefined && downlink > 0 && downlink < SLOW_DOWNLINK) return 'balanced';
+  if (type === 'wifi' || type === 'ethernet') return 'native';
+  if (type === 'cellular' || type === 'bluetooth' || type === 'wimax' || effectiveType === '3g') return 'balanced';
+  if (type !== undefined && downlink !== undefined && downlink > 0 && downlink < SLOW_DOWNLINK) return 'balanced';
   return 'native';
 }
 

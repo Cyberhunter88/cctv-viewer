@@ -82,8 +82,15 @@ test('automatic quality reduces only on mobile data, slow links or data saving',
   // Chromium reports 0 when it has no estimate yet.
   assert.equal(networkQuality({ type: 'wifi', downlink: 0 }), 'native');
   assert.equal(networkQuality({ type: 'cellular', effectiveType: '4g', downlink: 10 }), 'balanced');
-  assert.equal(networkQuality({ type: 'wifi', effectiveType: '3g' }), 'balanced');
-  assert.equal(networkQuality({ effectiveType: '4g', downlink: 2.5 }), 'balanced');
+  // WLAN and cable keep the original even with a low estimate; the estimate is noisy.
+  assert.equal(networkQuality({ type: 'wifi', effectiveType: '3g', downlink: 1 }), 'native');
+  assert.equal(networkQuality({ type: 'ethernet', downlink: 1 }), 'native');
+  // An unclear type, as behind a VPN on Android, falls back to the estimate.
+  assert.equal(networkQuality({ type: 'other', effectiveType: '4g', downlink: 2.5 }), 'balanced');
+  assert.equal(networkQuality({ type: 'unknown', effectiveType: '4g', downlink: 10 }), 'native');
+  // Desktop browsers report no type: only a clearly slow link reduces.
+  assert.equal(networkQuality({ effectiveType: '4g', downlink: 2.5 }), 'native');
+  assert.equal(networkQuality({ effectiveType: '3g', downlink: 1 }), 'balanced');
   assert.equal(networkQuality({ effectiveType: '2g' }), 'fast');
   assert.equal(networkQuality({ effectiveType: 'slow-2g' }), 'fast');
   assert.equal(networkQuality({ type: 'wifi', saveData: true }), 'fast');

@@ -132,17 +132,10 @@ test('hiding the day overview gives its room back to the pictures',async({page})
  await expect.poll(async()=>before-(await page.locator('.transport').boundingBox())!.height).toBeGreaterThan(30);
 });
 
-/** Pretends the Network Information API of Android: tests switch between WLAN and mobile data. */
-async function fakeConnection(page:Page,type:string){
- await page.addInitScript(initial=>{
-  const connection=Object.assign(new EventTarget(),{type:initial,effectiveType:'4g',downlink:10,saveData:false});
-  Object.defineProperty(Navigator.prototype,'connection',{configurable:true,get:()=>connection});
-  (window as unknown as {setConnection:(type:string)=>void}).setConnection=type=>{connection.type=type;connection.dispatchEvent(new Event('change'))};
- },type);
-}
+test.describe('on mobile data',()=>{
+test.use({connectionType:'cellular'});
 test('automatic quality loads reduced pictures on mobile data and the original on WLAN',async({page})=>{
  await page.setViewportSize({width:412,height:915});
- await fakeConnection(page,'cellular');
  const profiles:string[]=[],originals:string[]=[];
  page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&path==='/api/streams')profiles.push(r.postDataJSON().profile);if(/\/api\/recordings\/[^/]+\/file$/.test(path)&&r.method()==='GET')originals.push(path)});
  await login(page);
@@ -158,4 +151,5 @@ test('automatic quality loads reduced pictures on mobile data and the original o
  await expect.poll(()=>originals.length,{timeout:20000}).toBeGreaterThan(0);
  await expect(page.locator('.tile-header small').first()).not.toContainText('reduziert');
  await expect(page.locator('video').first()).toHaveAttribute('src',/\/api\/recordings\/[^/]+\/file$/);
+});
 });
