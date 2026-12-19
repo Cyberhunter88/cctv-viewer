@@ -22,7 +22,7 @@ async function importLegacyView():Promise<unknown>{
  let stored:unknown;
  try{stored=JSON.parse(localStorage.getItem('cctv-view:'+app.session.preferenceKey)||'null')}catch{}
  const legacy=validView(stored,app.cameras.map(c=>c.id));
- if(legacy.originalQualityVersion!==1){legacy.quality='native';legacy.originalQualityVersion=1}
+ if(legacy.originalQualityVersion!==1){legacy.quality='adaptive';legacy.originalQualityVersion=1}
  let theme='system';try{theme=localStorage.getItem('cctv-theme')||'system'}catch{}
  if(!['system','light','dark'].includes(theme))theme='system';
  const initial={...defaultView(),cameras:[...app.selected],order:[...app.order],...legacy,theme:legacy.theme||theme};

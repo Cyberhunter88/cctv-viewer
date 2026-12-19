@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {classifyLoadIssue, conversionTooSlow, nativeErrorConverts, nextWritingStep, stallTimeoutMs, streamQuality, WRITING_MAX_RETRIES} from './playback-state.ts';
+import {classifyLoadIssue, conversionTooSlow, nativeErrorConverts, networkQuality, nextWritingStep, stallTimeoutMs, streamQuality, WRITING_MAX_RETRIES} from './playback-state.ts';
 
 test('classifies HTTP statuses of failed loads', () => {
   assert.equal(classifyLoadIssue(409, 'x').kind, 'writing');
@@ -73,4 +73,30 @@ test('full conversion falls back to balanced after three separate stalls within 
   assert.equal(streamQuality('native', 'hevc', h264, new Set(), true), 'balanced');
   assert.equal(streamQuality('native', 'h264', h264, new Set(), true), 'native');
   assert.equal(streamQuality('fast', 'hevc', h264, new Set(), true), 'fast');
+});
+
+test('automatic quality reduces only on mobile data, slow links or data saving', () => {
+  assert.equal(networkQuality(undefined), 'native');
+  assert.equal(networkQuality({}), 'native');
+  assert.equal(networkQuality({ type: 'wifi', effectiveType: '4g', downlink: 10 }), 'native');
+  // Chromium reports 0 when it has no estimate yet.
+  assert.equal(networkQuality({ type: 'wifi', downlink: 0 }), 'native');
+  assert.equal(networkQuality({ type: 'cellular', effectiveType: '4g', downlink: 10 }), 'balanced');
+  assert.equal(networkQuality({ type: 'wifi', effectiveType: '3g' }), 'balanced');
+  assert.equal(networkQuality({ effectiveType: '4g', downlink: 2.5 }), 'balanced');
+  assert.equal(networkQuality({ effectiveType: '2g' }), 'fast');
+  assert.equal(networkQuality({ effectiveType: 'slow-2g' }), 'fast');
+  assert.equal(networkQuality({ type: 'wifi', saveData: true }), 'fast');
+});
+
+test('automatic quality follows the connection and then the original rules', () => {
+  const h264 = (type: string) => type.includes('avc1') ? 'probably' : '';
+  assert.equal(streamQuality('adaptive', 'h264', h264, new Set()), 'native');
+  assert.equal(streamQuality('adaptive', 'h264', h264, new Set(), false, 'native'), 'native');
+  assert.equal(streamQuality('adaptive', 'hevc', h264, new Set(), false, 'native'), 'full');
+  assert.equal(streamQuality('adaptive', 'hevc', h264, new Set(), true, 'native'), 'balanced');
+  assert.equal(streamQuality('adaptive', 'hevc', h264, new Set(), false, 'balanced'), 'balanced');
+  assert.equal(streamQuality('adaptive', 'h264', h264, new Set(), false, 'fast'), 'fast');
+  // A fixed choice ignores the connection.
+  assert.equal(streamQuality('native', 'h264', h264, new Set(), false, 'fast'), 'native');
 });

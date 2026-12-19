@@ -63,7 +63,8 @@ test('original quality falls back to a full-resolution conversion when the brows
  await login(page);
  const profiles:string[]=[],originals:string[]=[];
  page.on('request',request=>{if(request.url().endsWith('/api/streams')&&request.method()==='POST')profiles.push(request.postDataJSON().profile);if(request.url().endsWith('/file'))originals.push(request.method())});
- await expect(page.locator('#quality')).toHaveValue('native');
+ // "Automatisch" plays the original on a fast connection and converts it the same way.
+ await expect(page.locator('#quality')).toHaveValue('adaptive');
  await seekToRecording(page);await page.locator('#play').click();
  await expect.poll(()=>profiles.includes('full'),{timeout:20000}).toBe(true);
  await expect(page.locator('#toast-text')).toContainText('voller Auflösung');

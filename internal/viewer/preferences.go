@@ -19,7 +19,7 @@ func validPreferences(values map[string]json.RawMessage) bool {
 	}
 	enums := map[string][]string{
 		"layout":  {"auto", "1x1", "2x1", "2x2", "3x2", "3x3", "4x3", "4x4", "hotspot", "custom"},
-		"quality": {"native", "balanced", "fast"}, "speed": {"0.25", "0.5", "1", "2", "4", "8", "16"},
+		"quality": {"adaptive", "native", "balanced", "fast"}, "speed": {"0.25", "0.5", "1", "2", "4", "8", "16"},
 		"preload": {"metadata", "auto"}, "aspect": {"4/3", "16/9", "auto", "fill"},
 		"theme": {"system", "light", "dark"},
 		// Removed setting: still accepted from stored values and pages opened before the update.
@@ -66,7 +66,7 @@ func validPreferences(values map[string]json.RawMessage) bool {
 			if json.Unmarshal(raw, &value) != nil {
 				return false
 			}
-		case "columns", "rows", "timelineHeight", "seekStep", "originalQualityVersion":
+		case "columns", "rows", "timelineHeight", "seekStep", "originalQualityVersion", "adaptiveQualityVersion":
 			var value float64
 			if json.Unmarshal(raw, &value) != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 				return false
@@ -84,7 +84,7 @@ func validPreferences(values map[string]json.RawMessage) bool {
 				if value != 5 && value != 10 && value != 30 {
 					return false
 				}
-			case "originalQualityVersion":
+			case "originalQualityVersion", "adaptiveQualityVersion":
 				if value != 1 {
 					return false
 				}

@@ -13,7 +13,7 @@ async function six(page:Page,kind:'single'|'dual'|'mixed'){
    expect(response.ok(),await response.text()).toBe(true);ids.push((await response.json()).id);
   }
  const known=await(await page.request.get('/api/cameras')).json();
- const preferences=await page.request.patch('/api/preferences',{headers,data:{cameras:ids,order:[...ids,...known.map((c:{id:string})=>c.id).filter((id:string)=>!ids.includes(id))],layout:'auto',quality:'native'}});expect(preferences.ok(),await preferences.text()).toBe(true);
+ const preferences=await page.request.patch('/api/preferences',{headers,data:{cameras:ids,order:[...ids,...known.map((c:{id:string})=>c.id).filter((id:string)=>!ids.includes(id))],layout:'auto',quality:'native',adaptiveQualityVersion:1}});expect(preferences.ok(),await preferences.text()).toBe(true);
   await page.reload();await page.locator('#date').fill('2026-10-14');await expect(page.locator('#recording-count')).toContainText(`${kind==='dual'?14:kind==='mixed'?11:8} Aufnahmen`,{timeout:20000});await expect(page.locator('#rescan')).toBeEnabled({timeout:20000});
   return {ids,headers};
  }catch(error){for(const id of ids)await page.request.delete('/api/cameras/'+id,{headers});throw error}

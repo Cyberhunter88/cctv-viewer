@@ -56,12 +56,31 @@ export function prefetchTarget<T extends ClipRef>(records: T[], current: ClipRef
   return best;
 }
 
+/** The parts of the Network Information API (Chromium, Android WebView) that matter here. */
+export interface ConnectionInfo { type?: string; effectiveType?: string; downlink?: number; saveData?: boolean }
+export type NetworkQuality = 'native' | 'balanced' | 'fast';
+/** Below this estimate in Mbit/s an original recording rarely plays without waiting. */
+export const SLOW_DOWNLINK = 5;
 /**
+ * What "Automatisch" plays on this connection: reduced on mobile data, slow links or with
+ * data saving, otherwise the original. Browsers without the API keep the original.
+ */
+export function networkQuality(connection: ConnectionInfo | undefined): NetworkQuality {
+  if (!connection) return 'native';
+  const { type, effectiveType, downlink, saveData } = connection;
+  if (saveData || effectiveType === 'slow-2g' || effectiveType === '2g') return 'fast';
+  if (type === 'cellular' || effectiveType === '3g' || downlink !== undefined && downlink > 0 && downlink < SLOW_DOWNLINK) return 'balanced';
+  return 'native';
+}
+
+/**
+ * "Automatisch" follows the connection (see networkQuality) and then behaves like the chosen profile.
  * "Original" stays the original whenever the browser can decode it. Otherwise (typically
  * H.265 in Chrome on Linux) the server converts it with the "full" profile, which keeps
  * the resolution and frame rate. Codecs the browser already refused are not tried again.
  */
-export function streamQuality(selected: string, codec: string, canPlayType: (type: string) => string, unsupported: ReadonlySet<string>, fullTooSlow = false): string {
+export function streamQuality(selected: string, codec: string, canPlayType: (type: string) => string, unsupported: ReadonlySet<string>, fullTooSlow = false, network: NetworkQuality = 'native'): string {
+  if (selected === 'adaptive') selected = network;
   if (selected !== 'native') return selected;
   const converted = unsupported.has(codec) || codecPlayable(codec, canPlayType) === false;
   // A server that cannot convert in real time at full resolution falls back to the balanced profile.

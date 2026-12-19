@@ -30,7 +30,7 @@ test('legacy settings migrate, personal preferences persist and reset',async({pa
  })),session.preferenceKey);
  await page.reload();
  await expect(page.locator('#layout')).toHaveValue('2x2');
- await expect(page.locator('#quality')).toHaveValue('native');
+ await expect(page.locator('#quality')).toHaveValue('adaptive');
  await expect(page.locator('#camera-filters .filter').first()).toHaveText('Testkamera-B');
  await open(page);
  await (await preferenceControl(page,'pref-tileLabels')).selectOption('top-right');
@@ -71,7 +71,7 @@ test('legacy settings migrate, personal preferences persist and reset',async({pa
  await save(page);
  await expect(page.locator('#timeline-resize')).toHaveAttribute('aria-valuenow','240');
  await expect(page.locator('#layout')).toHaveValue('auto');
- await expect(page.locator('#quality')).toHaveValue('native');
+ await expect(page.locator('#quality')).toHaveValue('adaptive');
  await expect(page.locator('#camera-filters .filter.selected')).toHaveCount(2);
 });
 test('shortcuts share the configured step and never interfere with forms',async({page})=>{
@@ -158,9 +158,9 @@ for(const role of ['admin','viewer'])test(`${role} responsive shell and settings
 test('original migration, account placement and laptop controls',async({page},info)=>{
  await login(page);const session=await legacyAccount(page);
  await page.evaluate(key=>localStorage.setItem('cctv-view:'+key,JSON.stringify({quality:'fast',tileLabels:'top-left'})),session.preferenceKey);
- await page.reload();await expect(page.locator('#quality')).toHaveValue('native');
+ await page.reload();await expect(page.locator('#quality')).toHaveValue('adaptive');
  await page.locator('#quality').selectOption('balanced');await page.reload();await expect(page.locator('#quality')).toHaveValue('balanced');
- await page.locator('#quality').selectOption('native');
+ await page.locator('#quality').selectOption('native');await page.reload();await expect(page.locator('#quality')).toHaveValue('native');
  await page.setViewportSize({width:1366,height:768});
  await expect(page.locator('.page-heading #account-menu')).toHaveCount(0);
  const account=page.locator('#account-menu');await expect(page.locator('.rail-bottom #account-menu')).toHaveCount(1);

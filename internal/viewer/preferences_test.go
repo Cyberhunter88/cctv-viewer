@@ -167,3 +167,15 @@ func TestPreferencesRemovedWithLocalAccount(t *testing.T) {
 		t.Fatal(count, err)
 	}
 }
+
+func TestAutomaticQualityPreference(t *testing.T) {
+	valid := func(key, value string) bool {
+		return validPreferences(map[string]json.RawMessage{key: json.RawMessage(value)})
+	}
+	if !valid("quality", `"adaptive"`) || !valid("quality", `"native"`) || !valid("adaptiveQualityVersion", `1`) {
+		t.Fatal("automatic quality and its migration marker must be accepted")
+	}
+	if valid("quality", `"auto"`) || valid("adaptiveQualityVersion", `2`) || valid("adaptiveQualityVersion", `"1"`) {
+		t.Fatal("unknown quality values and marker versions must be refused")
+	}
+}

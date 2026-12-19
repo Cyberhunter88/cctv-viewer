@@ -49,3 +49,12 @@ test('the automatic grid stacks pictures on tall screens only when they grow cle
  // Without a measured height nothing changes.
  assert.deepEqual(fittedColumns(2,868,0,2),{columns:2});
 });
+test('automatic quality replaces the old original default once and keeps a later choice',()=>{
+ assert.equal(defaultView().quality,'adaptive');
+ assert.equal(validView({quality:'native'},[]).quality,'adaptive');
+ assert.equal(validView({quality:'auto'},[]).quality,'adaptive');
+ assert.deepEqual(validView({quality:'native',adaptiveQualityVersion:1},[]),{quality:'native',adaptiveQualityVersion:1});
+ assert.equal(validView({quality:'balanced'},[]).quality,'balanced');
+ assert.equal(validView({quality:'adaptive'},[]).quality,'adaptive');
+ assert.deepEqual(validView({adaptiveQualityVersion:2},[]),{});
+});

@@ -66,7 +66,7 @@ test('batch setup, paired views, offset sync, enlargement and cleanup',async({pa
  for(const button of await firstGroup.locator('.tile-audio,.tile-expand').all()){
   const box=await button.boundingBox(),icon=await button.locator('svg').boundingBox();expect(box!.width).toBe(44);expect(box!.height).toBe(44);expect(icon!.width).toBe(20);expect(icon!.height).toBe(20);
  }
- await expect(page.locator('#quality')).toHaveValue('native');
+ await expect(page.locator('#quality')).toHaveValue('adaptive');
  for(const video of await firstGroup.locator('video').all())await expect(video).toHaveAttribute('src',/\/api\/recordings\/[^/]+\/file$/);
  await firstGroup.evaluate(el=>{el.style.removeProperty('width');el.style.removeProperty('max-width')});
  await firstGroup.locator('.zoom-toggle').click();await expect(firstGroup.locator('video')).toHaveCount(1);
