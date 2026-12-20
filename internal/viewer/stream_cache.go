@@ -292,37 +292,49 @@ func (a *App) streamUsage() int64 {
 	return total
 }
 
+// unfetchedGrace is how long a new stream may stay unrequested before it counts as prepared.
+const unfetchedGrace = 2 * time.Second
+
 func (a *App) enforceStreamBudget() {
 	sizes, total := a.measureStreams()
 	budget := a.config().HLSTempBytes
 	if total <= budget {
 		return
 	}
-	ordered := make([]*stream, 0, len(sizes))
-	for s := range sizes {
-		ordered = append(ordered, s)
+	// Give up what hurts least: conversions prepared for a next clip that nobody requested
+	// yet, then finished ones, then running ones; within each the longest unused first.
+	// A regular stream is requested right after its creation, hence the short grace.
+	type candidate struct {
+		stream *stream
+		rank   int
+		last   time.Time
 	}
-	sort.Slice(ordered, func(i, j int) bool {
+	ordered := make([]candidate, 0, len(sizes))
+	a.mediaMu.Lock()
+	for s := range sizes {
+		c := candidate{s, 2, s.last}
 		select {
-		case <-ordered[i].done:
-			select {
-			case <-ordered[j].done:
-			default:
-				return true
-			}
+		case <-s.done:
+			c.rank = 1
 		default:
-			select {
-			case <-ordered[j].done:
-				return false
-			default:
-			}
 		}
-		return ordered[i].created.Before(ordered[j].created)
+		if !s.fetched && time.Since(s.created) > unfetchedGrace {
+			c.rank = 0
+		}
+		ordered = append(ordered, c)
+	}
+	a.mediaMu.Unlock()
+	sort.Slice(ordered, func(i, j int) bool {
+		if ordered[i].rank != ordered[j].rank {
+			return ordered[i].rank < ordered[j].rank
+		}
+		return ordered[i].last.Before(ordered[j].last)
 	})
-	for _, s := range ordered {
+	for _, c := range ordered {
 		if total <= budget {
 			break
 		}
+		s := c.stream
 		a.removeStream(s.id)
 		total -= sizes[s]
 	}
