@@ -310,6 +310,7 @@ func (s *Store) Cleanup(ctx context.Context) {
 	}{
 		{"sessions", `DELETE FROM sessions WHERE expires<?`, now.Unix()},
 		{"oidc_flows", `DELETE FROM oidc_flows WHERE expires<?`, now.Unix()},
+		{"oidc_refresh", `DELETE FROM oidc_refresh WHERE checked<=? AND hash NOT IN (SELECT hash FROM sessions)`, now.Unix()},
 		{"audit_log", `DELETE FROM audit_log WHERE ts<?`, now.Add(-auditRetention).Unix()},
 	} {
 		if _, err := s.ExecContext(ctx, step.query, step.arg); err != nil && ctx.Err() == nil {

@@ -161,10 +161,14 @@ Identity Provider.
 
 OIDC-Sitzungen überstehen einen Neustart (ab 0.22.1). Geänderte OIDC-Einstellungen
 beenden sie weiterhin, im Browser sofort und in der `.env` beim nächsten Start.
-**Änderungen, die nur beim Identity Provider erfolgen, erfährt der Viewer erst bei der
-nächsten Anmeldung.** Nach dem Entzug einer Gruppe oder dem Sperren eines SSO-Kontos
-deshalb dessen Sitzungen unter **Verwaltung → Alle Sitzungen** beenden; ein Neustart
-genügt dafür nicht mehr.
+Ab 0.24.1 fragt der Viewer alle 15 Minuten mit dem Refresh-Token beim Identity Provider
+nach. Eine entzogene Gruppe senkt die Rolle oder beendet die Sitzung, ein gesperrtes oder
+gelöschtes Konto beendet sie. Ist der Provider nicht erreichbar, bleibt die Sitzung bestehen
+und der Viewer versucht es nach einer Minute erneut. **Liefert der Provider keinen
+Refresh-Token, endet eine SSO-Sitzung nach einer Stunde**, und man meldet sich neu an.
+Sitzungen aus älteren Versionen haben keinen Refresh-Token und enden deshalb nach dem
+Update einmalig. Wer Änderungen sofort wirksam machen will, beendet die Sitzungen unter
+**Verwaltung → Alle Sitzungen**.
 
 ## Benutzer und Webeinstellungen
 

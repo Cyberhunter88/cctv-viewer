@@ -36,6 +36,7 @@ func TestSecretsLegacyMigrationAndReopen(t *testing.T) {
 		`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires) VALUES('session','user','user','admin','local','synthetic-legacy-csrf',9999999999)`,
 		`INSERT INTO app_state VALUES('state','synthetic-legacy-state')`,
 		`INSERT INTO oidc_flows VALUES('flow','synthetic-legacy-nonce','synthetic-legacy-verifier',9999999999)`,
+		`INSERT INTO oidc_refresh VALUES('session','synthetic-legacy-refresh',0)`,
 	} {
 		if _, err = legacy.Exec(query); err != nil {
 			t.Fatal(err)
@@ -66,7 +67,7 @@ func TestSecretsLegacyMigrationAndReopen(t *testing.T) {
 		if column.table == "camera_live" {
 			id = "camera"
 		}
-		if column.table == "sessions" {
+		if column.table == "sessions" || column.table == "oidc_refresh" {
 			id = "session"
 		}
 		if column.table == "app_state" {

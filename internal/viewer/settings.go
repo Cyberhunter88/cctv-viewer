@@ -277,9 +277,11 @@ func (a *App) activateSettings(c Config, v map[string]json.RawMessage, candidate
 	a.cfgMu.Unlock()
 	if candidate != nil {
 		a.verifier = candidate.verifier
+		a.provider = candidate.provider
 		a.oauth = candidate.oauth
 	} else if c.OIDCIssuer == "" {
 		a.verifier = nil
+		a.provider = nil
 	}
 	a.settingsVersion++
 	a.overrides = v

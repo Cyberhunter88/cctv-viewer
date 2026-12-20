@@ -40,6 +40,7 @@ func (a *App) initOIDC(ctx context.Context) error {
 		}
 	}
 	a.verifier = provider.Verifier(&oidc.Config{ClientID: a.config().OIDCClientID})
+	a.provider = provider
 	a.oauth = oauth2.Config{ClientID: a.config().OIDCClientID, ClientSecret: a.config().OIDCSecret, Endpoint: provider.Endpoint(), RedirectURL: a.config().BaseURL + "/auth/oidc/callback", Scopes: []string{oidc.ScopeOpenID, "profile", "groups"}}
 	return nil
 }
@@ -178,7 +179,7 @@ func (a *App) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = id.Subject
 	}
-	s := Session{Subject: a.config().OIDCIssuer + "\x00" + id.Subject, Name: name, Role: role, Kind: "oidc", Groups: a.oidcGroups(claims)}
+	s := Session{Subject: a.config().OIDCIssuer + "\x00" + id.Subject, Name: name, Role: role, Kind: "oidc", Groups: a.oidcGroups(claims), refresh: tok.RefreshToken}
 	if a.confirmOIDC != nil {
 		if e = a.confirmOIDC(s); e != nil {
 			fail(w, 403, e.Error())

@@ -41,6 +41,7 @@ type App struct {
 	limits          limiter
 	dummyHash       string
 	verifier        *oidc.IDTokenVerifier
+	provider        *oidc.Provider
 	oauth           oauth2.Config
 	mediaMu         sync.Mutex
 	streams         map[string]*stream
@@ -113,6 +114,8 @@ func New(ctx context.Context, cfg Config, assets fs.FS) (*App, error) {
 	}
 	a.work.Add(1)
 	go a.background()
+	a.work.Add(1)
+	go a.recheckOIDCSessions()
 	a.live = newLiveService(a)
 	return a, nil
 }
