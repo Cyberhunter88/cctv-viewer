@@ -21,4 +21,7 @@ test('an old hiccup does not fail a later reload of the same recording',async({p
  await expect.poll(()=>failures,{timeout:10000}).toBeGreaterThan(before);
  await expect.poll(ready,{timeout:20000}).toBe(1);
  await expect(page.locator('.tile-message.error')).toHaveCount(0);
+ // Release the conversion: the shared test server counts streams across tests.
+ const released=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().includes('/api/streams/'));
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));await released;
 });
