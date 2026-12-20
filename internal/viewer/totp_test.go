@@ -96,7 +96,7 @@ func TestTOTPSetupLoginAndRemoval(t *testing.T) {
 	if w := request(a, "GET", "/api/totp", nil, cookie, ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"available":true`) || !strings.Contains(w.Body.String(), `"enabled":false`) {
 		t.Fatal(w.Code, w.Body.String())
 	}
-	if w := post("/api/totp/enable", map[string]string{"code": "000000"}); w.Code != 409 {
+	if w := post("/api/totp/enable", map[string]string{"code": "000000", "password": "a long secure password"}); w.Code != 409 {
 		t.Fatal("enable without setup", w.Code)
 	}
 	if w := request(a, "POST", "/api/totp/setup", nil, cookie, ""); w.Code != 403 {
@@ -122,11 +122,23 @@ func TestTOTPSetupLoginAndRemoval(t *testing.T) {
 	if w := signIn(""); w.Code != 200 {
 		t.Fatal("pending setup required a code", w.Code, w.Body.String())
 	}
-	if w := post("/api/totp/enable", map[string]string{"code": "000000"}); w.Code != 400 && currentCode(t, setup.Secret, 0) != "000000" {
+	if w := post("/api/totp/enable", map[string]string{"code": "000000", "password": "a long secure password"}); w.Code != 400 && currentCode(t, setup.Secret, 0) != "000000" {
 		t.Fatal("wrong code enabled the second factor", w.Code)
 	}
 	code := currentCode(t, setup.Secret, 0)
-	if w := post("/api/totp/enable", map[string]string{"code": code}); w.Code != 200 {
+	// A session alone cannot turn the second factor on: a stolen one could lock the owner out.
+	for _, password := range []string{"", "a wrong but long password"} {
+		a.limits.mu.Lock()
+		a.limits.entries = map[string]attempt{}
+		a.limits.mu.Unlock()
+		if w := post("/api/totp/enable", map[string]string{"code": code, "password": password}); w.Code != 403 {
+			t.Fatal("enabled without the password", password, w.Code)
+		}
+	}
+	if _, enabled, _, _ := a.totpAccount(httptest.NewRequest("GET", "/", nil), "test"); enabled {
+		t.Fatal("second factor active after a refused confirmation")
+	}
+	if w := post("/api/totp/enable", map[string]string{"code": code, "password": "a long secure password"}); w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}
 	if w := post("/api/totp/setup", nil); w.Code != 409 {
@@ -212,7 +224,7 @@ func TestTOTPAdministratorResetAndPermissions(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &setup); err != nil || w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}
-	if w := request(a, "POST", "/api/totp/enable", map[string]string{"code": currentCode(t, setup.Secret, 0)}, viewerCookie, viewerSession.CSRF); w.Code != 200 {
+	if w := request(a, "POST", "/api/totp/enable", map[string]string{"code": currentCode(t, setup.Secret, 0), "password": "another long password"}, viewerCookie, viewerSession.CSRF); w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}
 	if w := request(a, "DELETE", "/api/admin/users/test/totp", nil, viewerCookie, viewerSession.CSRF); w.Code != 403 {

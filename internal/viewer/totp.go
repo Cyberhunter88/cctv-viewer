@@ -165,13 +165,14 @@ func (a *App) totpEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Code string `json:"code"`
+		Code     string `json:"code"`
+		Password string `json:"password"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
-	if !a.limits.allow(a.clientIP(r)) {
-		fail(w, 429, "Zu viele Versuche")
+	// The password keeps a stolen session from locking the owner out with a second factor.
+	if !a.confirmPassword(w, r, s.Subject, in.Password) {
 		return
 	}
 	secret, enabled, step, e := a.totpAccount(r, s.Subject)
@@ -191,6 +192,28 @@ func (a *App) totpEnable(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, 200, map[string]bool{"ok": true})
 }
 
+// confirmPassword checks the password of the own account before a change of the second factor.
+// It counts as a sign-in attempt; the caller refunds it once the change succeeded.
+func (a *App) confirmPassword(w http.ResponseWriter, r *http.Request, subject, password string) bool {
+	if len(password) > 1024 || !a.limits.allow(a.clientIP(r)) {
+		fail(w, 429, "Zu viele Versuche")
+		return false
+	}
+	select {
+	case a.limits.active <- struct{}{}:
+		defer func() { <-a.limits.active }()
+	default:
+		fail(w, 429, "Passwortprüfung ausgelastet")
+		return false
+	}
+	var hash string
+	if e := a.db.QueryRowContext(r.Context(), `SELECT hash FROM admins WHERE username=? AND disabled=0`, subject).Scan(&hash); e != nil || !checkPassword(hash, password) {
+		fail(w, 403, "Passwort ungültig")
+		return false
+	}
+	return true
+}
+
 // totpDisable requires the password, so an unattended session cannot remove
 // the second factor.
 func (a *App) totpDisable(w http.ResponseWriter, r *http.Request) {
@@ -204,20 +227,7 @@ func (a *App) totpDisable(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	if len(in.Password) > 1024 || !a.limits.allow(a.clientIP(r)) {
-		fail(w, 429, "Zu viele Versuche")
-		return
-	}
-	select {
-	case a.limits.active <- struct{}{}:
-		defer func() { <-a.limits.active }()
-	default:
-		fail(w, 429, "Passwortprüfung ausgelastet")
-		return
-	}
-	var hash string
-	if e := a.db.QueryRowContext(r.Context(), `SELECT hash FROM admins WHERE username=? AND disabled=0`, s.Subject).Scan(&hash); e != nil || !checkPassword(hash, in.Password) {
-		fail(w, 403, "Passwort ungültig")
+	if !a.confirmPassword(w, r, s.Subject, in.Password) {
 		return
 	}
 	if _, e := a.db.ExecContext(r.Context(), `UPDATE admins SET totp_secret='',totp_enabled=0,totp_step=0 WHERE username=?`, s.Subject); e != nil {

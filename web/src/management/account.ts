@@ -23,6 +23,7 @@ export const accountPage = `
       <label>Schlüssel<input id="totp-secret" readonly autocomplete="off" spellcheck="false"></label>
       <label>Einrichtungsadresse<input id="totp-uri" readonly autocomplete="off" spellcheck="false"></label>
       <label>Bestätigungscode<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]{6,7}" required></label>
+      <label>Passwort zur Bestätigung<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
       <button type="submit" class="button primary">Zweiten Faktor aktivieren</button>
     </form>
     <form id="totp-disable-form" class="settings-form" hidden>
@@ -99,7 +100,7 @@ export function initAccount(m: Management) {
   enableForm.onsubmit = event => {
     event.preventDefault();
     void run('totp-error', async () => {
-      await c.api('/api/totp/enable', {method: 'POST', body: JSON.stringify({code: field(enableForm, 'code').value})});
+      await c.api('/api/totp/enable', {method: 'POST', body: JSON.stringify({code: field(enableForm, 'code').value, password: field(enableForm, 'password').value})});
       showTOTP(true);
       c.notify('Zweiter Faktor aktiviert.');
     });
