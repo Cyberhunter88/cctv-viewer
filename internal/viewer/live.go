@@ -181,6 +181,9 @@ func (a *App) liveInfo(w http.ResponseWriter, r *http.Request) {
 		capabilities[cam.ID] = capability
 	}
 	ready, message := a.live.status()
+	if s, _ := r.Context().Value(sessionKey).(Session); message == "" && s.Role == "admin" {
+		message = a.live.shareStatus()
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	jsonOut(w, 200, map[string]any{"ready": ready, "message": message, "webrtc": webrtcAvailable(), "cameras": capabilities})
 }

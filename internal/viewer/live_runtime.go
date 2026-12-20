@@ -3,6 +3,10 @@ package viewer
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -71,6 +75,8 @@ type liveService struct {
 	probes             probeSlot
 	gateway            *liveGateway
 	configs            map[string]cachedLiveConfig
+	// shareMessage reports a failed RTSP share. It names the listen address, so only admins see it.
+	shareMessage string
 }
 type liveConnection struct {
 	camera string
@@ -93,6 +99,11 @@ func (s *liveService) status() (bool, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.ready, s.message
+}
+func (s *liveService) shareStatus() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.shareMessage
 }
 func (s *liveService) close() { s.cancel(); <-s.done; <-s.warmDone; s.invalidate("") }
 func freeLocalAddress() (string, error) {
@@ -238,8 +249,25 @@ func (s *liveService) call(ctx context.Context, method, path string, body io.Rea
 	}
 	return nil
 }
+
+// liveNameKey makes the go2rtc stream names unguessable. go2rtc serves every known name to
+// loopback clients without credentials, so a local process must not derive them from camera IDs.
+var liveNameKey = func() []byte {
+	key := make([]byte, 32)
+	if _, e := rand.Read(key); e != nil {
+		panic(e)
+	}
+	return key
+}()
+
+// liveCameraPrefix starts the names of every stream of one camera.
+func liveCameraPrefix(id string) string {
+	mac := hmac.New(sha256.New, liveNameKey)
+	mac.Write([]byte(id))
+	return "live_" + hex.EncodeToString(mac.Sum(nil))[:24] + "_"
+}
 func liveStreamName(id, view, quality string) string {
-	return "live_" + digest(id)[:24] + "_" + view + "_" + quality
+	return liveCameraPrefix(id) + view + "_" + quality
 }
 func (s *liveService) ensureSource(ctx context.Context, id, view, quality string, rtc bool) (string, error) {
 	s.sourceMu.RLock()
@@ -361,7 +389,7 @@ func (s *liveService) invalidate(id string) {
 	s.gateway = nil
 	names := []string{}
 	for name := range s.sources {
-		if id == "" || strings.HasPrefix(name, "live_"+digest(id)[:24]+"_") {
+		if id == "" || strings.HasPrefix(name, liveCameraPrefix(id)) {
 			names = append(names, name)
 			delete(s.sources, name)
 			if closeRelay := s.relays[name]; closeRelay != nil {
@@ -410,7 +438,7 @@ func (s *liveService) refreshGateway() {
 	share, e := s.app.db.liveShare()
 	if e != nil || !share.Enabled {
 		if e == nil {
-			s.message = ""
+			s.shareMessage = ""
 		}
 		return
 	}
@@ -420,9 +448,9 @@ func (s *liveService) refreshGateway() {
 	}
 	g, e := startLiveGateway(s, address)
 	if e != nil {
-		s.message = fmt.Sprintf("RTSP-Freigabe konnte nicht auf %s starten", address)
+		s.shareMessage = fmt.Sprintf("RTSP-Freigabe konnte nicht auf %s starten", address)
 		return
 	}
 	s.gateway = g
-	s.message = ""
+	s.shareMessage = ""
 }

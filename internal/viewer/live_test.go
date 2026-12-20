@@ -389,3 +389,18 @@ func TestLiveSyntheticRestream(t *testing.T) {
 	}
 
 }
+
+// go2rtc serves known stream names to loopback clients without credentials; the names must
+// not follow from the camera ID, yet stay stable within one run and group by camera.
+func TestLiveStreamNamesAreUnguessable(t *testing.T) {
+	name := liveStreamName("garden", "wide", "fast")
+	if strings.Contains(name, digest("garden")[:24]) {
+		t.Fatal("stream name derived from the camera ID alone", name)
+	}
+	if name != liveStreamName("garden", "wide", "fast") || !strings.HasPrefix(name, liveCameraPrefix("garden")) || !strings.HasSuffix(name, "_wide_fast") {
+		t.Fatal("stream name not stable", name)
+	}
+	if strings.HasPrefix(liveStreamName("cellar", "wide", "fast"), liveCameraPrefix("garden")) {
+		t.Fatal("cameras share a stream prefix")
+	}
+}
