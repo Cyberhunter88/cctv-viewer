@@ -5,6 +5,7 @@ import { setControlIcon } from './control-icon';
 import { element } from './dom';
 import { buildTile } from './tile-controls';
 import { showTileMessage, viewSuffix, type TileAction } from './tile-message';
+import { recoveryOvercome } from './playback-state';
 import { loadRecording, noteStall, type PreparedStream } from './tile-source';
 interface PlaybackCamera {
   id: string;
@@ -37,6 +38,8 @@ export class Tile {
   clickTimer?: ReturnType<typeof setTimeout>;
   /** Profile of the current source: native, full, balanced or fast. */
   streamProfile = 'native';
+  /** What the connection allowed when the current source was loaded. */
+  networkProfile = 'native';
   stalls: number[] = [];
   lastSeek = 0;
   lastCursor?: number;
@@ -94,6 +97,8 @@ export class Tile {
   loadedSpeed = 1;
   attempts = 0;
   recoveryStart = 0;
+  /** Since when the current source has a picture without waiting for data. */
+  healthySince?: number;
   recoveryTimer?: ReturnType<typeof setTimeout>;
   writingTimer?: ReturnType<typeof setTimeout>;
   writingRetries = 0;
@@ -146,10 +151,19 @@ export class Tile {
     this.failed = true;
     this.setMessage(message + ' · Bitte erneut versuchen.', true);
   }
+  /** Ends a healthy phase. After a long enough one, earlier failures no longer count. */
+  endHealthy() {
+    if (recoveryOvercome(this.healthySince, performance.now())) {
+      this.attempts = 0;
+      this.recoveryStart = 0;
+    }
+    this.healthySince = undefined;
+  }
   recover(message: string) {
     if (this.failed) {
       return;
     }
+    this.endHealthy();
     if (!this.recoveryStart) {
       this.recoveryStart = performance.now();
     }
@@ -197,6 +211,7 @@ export class Tile {
     });
   }
   release() {
+    this.endHealthy();
     this.conceal();
     this.epoch++;
     clearTimeout(this.pauseTimer);
