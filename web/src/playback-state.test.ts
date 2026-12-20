@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {classifyLoadIssue, conversionTooSlow, nativeErrorConverts, networkQuality, nextWritingStep, stallTimeoutMs, streamQuality, WRITING_MAX_RETRIES} from './playback-state.ts';
+import {classifyLoadIssue, conversionTooSlow, nativeErrorConverts, networkQuality, networkSwitched, nextWritingStep, recoveryOvercome, stallTimeoutMs, streamQuality, WRITING_MAX_RETRIES} from './playback-state.ts';
 
 test('classifies HTTP statuses of failed loads', () => {
   assert.equal(classifyLoadIssue(409, 'x').kind, 'writing');
@@ -75,7 +75,7 @@ test('full conversion falls back to balanced after three separate stalls within 
   assert.equal(streamQuality('fast', 'hevc', h264, new Set(), true), 'fast');
 });
 
-test('automatic quality reduces only on mobile data, slow links or data saving', () => {
+test('automatic quality reduces only on mobile data, slow unclear links or data saving', () => {
   assert.equal(networkQuality(undefined), 'native');
   assert.equal(networkQuality({}), 'native');
   assert.equal(networkQuality({ type: 'wifi', effectiveType: '4g', downlink: 10 }), 'native');
@@ -88,12 +88,29 @@ test('automatic quality reduces only on mobile data, slow links or data saving',
   // An unclear type, as behind a VPN on Android, falls back to the estimate.
   assert.equal(networkQuality({ type: 'other', effectiveType: '4g', downlink: 2.5 }), 'balanced');
   assert.equal(networkQuality({ type: 'unknown', effectiveType: '4g', downlink: 10 }), 'native');
-  // Desktop browsers report no type: only a clearly slow link reduces.
+  assert.equal(networkQuality({ type: 'wifi', effectiveType: '2g', downlink: .1 }), 'native');
+  assert.equal(networkQuality({ type: 'ethernet', effectiveType: 'slow-2g' }), 'native');
+  // Desktop browsers report no type: the estimate alone never reduces.
   assert.equal(networkQuality({ effectiveType: '4g', downlink: 2.5 }), 'native');
-  assert.equal(networkQuality({ effectiveType: '3g', downlink: 1 }), 'balanced');
-  assert.equal(networkQuality({ effectiveType: '2g' }), 'fast');
-  assert.equal(networkQuality({ effectiveType: 'slow-2g' }), 'fast');
+  assert.equal(networkQuality({ effectiveType: '3g', downlink: 1 }), 'native');
+  assert.equal(networkQuality({ effectiveType: '2g' }), 'native');
+  assert.equal(networkQuality({ saveData: true }), 'fast');
+  assert.equal(networkQuality({ type: 'cellular', effectiveType: '2g' }), 'fast');
+  assert.equal(networkQuality({ type: 'other', effectiveType: 'slow-2g' }), 'fast');
   assert.equal(networkQuality({ type: 'wifi', saveData: true }), 'fast');
+});
+
+test('a failure counts as overcome only after the picture stayed loaded for a while', () => {
+  assert.equal(recoveryOvercome(undefined, 100000), false);
+  assert.equal(recoveryOvercome(1000, 5999), false);
+  assert.equal(recoveryOvercome(1000, 6000), true);
+});
+
+test('only another network or data saving counts as a switch, not a new estimate', () => {
+  assert.equal(networkSwitched({ type: 'other', effectiveType: '4g', downlink: 10 }, { type: 'other', effectiveType: '3g', downlink: 1 }), false);
+  assert.equal(networkSwitched({ downlink: 10 }, { downlink: 1, saveData: false }), false);
+  assert.equal(networkSwitched({ type: 'wifi' }, { type: 'cellular' }), true);
+  assert.equal(networkSwitched({ type: 'wifi' }, { type: 'wifi', saveData: true }), true);
 });
 
 test('automatic quality follows the connection and then the original rules', () => {
