@@ -17,9 +17,11 @@ test('login opens recordings without a focus ring around the heading',async({pag
  await expect(page.locator('#app')).toBeVisible();await expect(page.locator('#recordings h1')).not.toBeFocused();
 });
 test('page hide releases streams',async({page})=>{
+ // Only this page's streams count: earlier cases on the shared server may leave theirs until they expire.
+ const own:string[]=[];page.on('response',async r=>{if(r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/streams'&&r.ok())own.push((await r.json()).url)});
  await page.goto('/');await page.locator('#login-form input[name=username]').fill('browser');await page.locator('#login-form input[name=password]').fill('synthetic browser test password');await page.locator('#login-form button').click();await expect(page.locator('#app')).toBeVisible();await page.locator('#date').fill('2026-10-14');await expect(page.locator('#recording-count')).toContainText('2 Aufnahmen',{timeout:20000});
  await page.locator('#quality').selectOption('balanced');await page.locator('#play').click();await expect.poll(()=>page.locator('video').first().evaluate(v=>v.readyState),{timeout:25000}).toBeGreaterThanOrEqual(2);await page.locator('#play').click();
- await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));await expect.poll(async()=>{const s=await(await page.request.get('/api/playback-status')).json();return s.sessions}).toBe(0);
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));expect(own.length).toBeGreaterThan(0);await expect.poll(async()=>(await Promise.all(own.map(async url=>(await page.request.get(url)).status()))).filter(status=>status!==404).length).toBe(0);
 });
 
 test('reloading a loaded player keeps the page and saved playback preferences usable',async({page})=>{

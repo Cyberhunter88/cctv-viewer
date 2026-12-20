@@ -62,21 +62,26 @@ export type NetworkQuality = 'native' | 'balanced' | 'fast';
 /** Below this estimate in Mbit/s an original recording rarely plays without waiting. */
 export const SLOW_DOWNLINK = 5;
 /**
- * What "Automatisch" plays on this connection: reduced on mobile data, slow links or with
- * data saving, otherwise the original. Browsers without the API keep the original.
- * The reported type decides first, because the bandwidth estimate is noisy: WLAN and cable
- * keep the original, mobile data is reduced. Only an unclear type (Android behind a VPN
- * reports "other" or "unknown") falls back to the estimate. Desktop browsers report no type
- * and are reduced only on a clearly slow link.
+ * What "Automatisch" plays on this connection: reduced on mobile data or with data saving,
+ * otherwise the original. The reported type decides, because the bandwidth estimate is noisy
+ * and drops on a fast home network too: WLAN and cable always keep the original. So do
+ * browsers that report no type (desktop) or lack the API. Only an unclear type (Android
+ * behind a VPN reports "other" or "unknown") falls back to the estimate.
  */
 export function networkQuality(connection: ConnectionInfo | undefined): NetworkQuality {
   if (!connection) return 'native';
   const { type, effectiveType, downlink, saveData } = connection;
-  if (saveData || effectiveType === 'slow-2g' || effectiveType === '2g') return 'fast';
-  if (type === 'wifi' || type === 'ethernet') return 'native';
+  if (saveData) return 'fast';
+  if (type === undefined || type === 'wifi' || type === 'ethernet') return 'native';
+  if (effectiveType === 'slow-2g' || effectiveType === '2g') return 'fast';
   if (type === 'cellular' || type === 'bluetooth' || type === 'wimax' || effectiveType === '3g') return 'balanced';
-  if (type !== undefined && downlink !== undefined && downlink > 0 && downlink < SLOW_DOWNLINK) return 'balanced';
+  if (downlink !== undefined && downlink > 0 && downlink < SLOW_DOWNLINK) return 'balanced';
   return 'native';
+}
+
+/** Whether the device moved to another network or toggled data saving, not just a new estimate. */
+export function networkSwitched(before: ConnectionInfo, after: ConnectionInfo): boolean {
+  return before.type !== after.type || !!before.saveData !== !!after.saveData;
 }
 
 /**
@@ -91,6 +96,12 @@ export function streamQuality(selected: string, codec: string, canPlayType: (typ
   const converted = unsupported.has(codec) || codecPlayable(codec, canPlayType) === false;
   // A server that cannot convert in real time at full resolution falls back to the balanced profile.
   return converted ? fullTooSlow ? 'balanced' : 'full' : 'native';
+}
+/** After this long with a loaded picture an earlier failure counts as overcome. */
+export const HEALTHY_MS = 5000;
+/** Whether the next failure is a new one and gets the full number of recovery attempts again. */
+export function recoveryOvercome(healthySince: number | undefined, now: number): boolean {
+  return healthySince !== undefined && now - healthySince >= HEALTHY_MS;
 }
 export const SLOW_WINDOW_MS = 30000;
 export const SLOW_STALLS = 3;

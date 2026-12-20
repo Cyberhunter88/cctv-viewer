@@ -33,13 +33,15 @@ export async function savePreferences(page:Page){
 // server preferences once per case; reloads and second devices remain real.
 export const test=base.extend<{preferenceIsolation:void;connectionType:string}>({
  // "Automatisch" follows the browser's connection estimate, which differs between machines.
- // Cases see a fixed WLAN unless they choose another type; window.setConnection switches it.
+ // Cases see a fixed WLAN unless they choose another type; window.setConnection switches it and
+ // window.setEstimate changes the noisy bandwidth estimate. An empty type is a desktop browser.
  connectionType:['wifi',{option:true}],
  preferenceIsolation:[async({page,context,connectionType},use,info)=>{
   await context.addInitScript(initial=>{
-   const connection=Object.assign(new EventTarget(),{type:initial,effectiveType:'4g',downlink:10,saveData:false});
+   const connection=Object.assign(new EventTarget(),{type:initial||undefined,effectiveType:'4g',downlink:10,saveData:false});
    Object.defineProperty(Navigator.prototype,'connection',{configurable:true,get:()=>connection});
    (window as unknown as {setConnection:(type:string)=>void}).setConnection=type=>{connection.type=type;connection.dispatchEvent(new Event('change'))};
+   (window as unknown as {setEstimate:(effectiveType:string,downlink:number)=>void}).setEstimate=(effectiveType,downlink)=>{Object.assign(connection,{effectiveType,downlink});connection.dispatchEvent(new Event('change'))};
   },connectionType);
   // Keep the real login limiter enabled without sharing its IP bucket across cases.
   const hash=[...info.testId].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);

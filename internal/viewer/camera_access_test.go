@@ -202,3 +202,28 @@ func TestCameraGroupsCombine(t *testing.T) {
 		t.Error("rejected change was stored", rules, e)
 	}
 }
+
+// A failed RTSP share names its listen address; viewers do not need it and do not see it.
+func TestLiveShareFailureOnlyReachesAdmins(t *testing.T) {
+	a, admin, _ := accessFixture(t)
+	viewer, _ := accessCookie(t, a, Session{Subject: "family", Name: "family", Role: "viewer", Kind: "local"})
+	a.live.close()
+	a.live.mu.Lock()
+	a.live.ready, a.live.message, a.live.shareMessage = true, "", "RTSP-Freigabe konnte nicht auf 192.0.2.7:8554 starten"
+	a.live.mu.Unlock()
+	message := func(cookie *http.Cookie) string {
+		t.Helper()
+		var info struct{ Message string }
+		w := request(a, "GET", "/api/live", nil, cookie, "")
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &info) != nil {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		return info.Message
+	}
+	if got := message(viewer); got != "" {
+		t.Fatal("viewer saw the share failure", got)
+	}
+	if got := message(admin); !strings.Contains(got, "192.0.2.7:8554") {
+		t.Fatal("admin lost the share failure", got)
+	}
+}

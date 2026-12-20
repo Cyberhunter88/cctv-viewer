@@ -90,8 +90,10 @@ export async function loadRecording(tile: Tile, record: Recording, recovering: b
     );
   }
   const selected = context.quality();
-  const quality = streamQuality(selected, record.codec, type => tile.video.canPlayType(type), unsupportedCodecs, fullTooSlow, currentNetworkQuality());
+  const network = currentNetworkQuality();
+  const quality = streamQuality(selected, record.codec, type => tile.video.canPlayType(type), unsupportedCodecs, fullTooSlow, network);
   tile.streamProfile = quality;
+  tile.networkProfile = network;
   if (quality === 'full') noteConversion(context);
   const reduced = selected === 'adaptive' && (quality === 'balanced' || quality === 'fast');
   if (reduced && !reducedNoted) {
@@ -220,10 +222,11 @@ export async function restartAfterEnd(tile: Tile): Promise<void> {
   }
 }
 
-// Prepares the switch at the clip boundary. For a converted clip the server already starts
-// converting the next one, so it plays without waiting for the first segment. For an original
-// it reads the first bytes: this warms the file cache, and it surfaces a clip that is still
-// being written (409) early, which also queues its reindexing.
+// Prepares the switch at the clip boundary. For a reduced clip the server already starts
+// converting the next one, so it plays without waiting for the first segment. A conversion in
+// full resolution is too expensive to run twice per camera. There, and for an original, it
+// reads the first bytes: this warms the file cache, and it surfaces a clip that is still being
+// written (409) early, which also queues its reindexing.
 export function prefetchNext(tile: Tile): void {
   const context = tile.context;
   if (!tile.record || tile.loading || tile.failed || !context.playing()) {
@@ -237,7 +240,7 @@ export function prefetchNext(tile: Tile): void {
     tile.prefetched.clear();
   }
   tile.prefetched.add(next.id);
-  if (tile.stream) {
+  if (tile.stream && tile.streamProfile !== 'full') {
     void prepareStream(tile, next);
     return;
   }
@@ -247,8 +250,8 @@ export function prefetchNext(tile: Tile): void {
 async function prepareStream(tile: Tile, next: Recording): Promise<void> {
   const context = tile.context, epoch = tile.epoch;
   const profile = streamQuality(context.quality(), next.codec, type => tile.video.canPlayType(type), unsupportedCodecs, fullTooSlow, currentNetworkQuality());
-  // The next clip plays as an original: nothing to prepare on the server.
-  if (profile === 'native') return;
+  // An original needs no preparation, and full resolution would compete with the running pictures.
+  if (profile === 'native' || profile === 'full') return;
   const wanted = { recording: next.id, offset: 0, profile, speed: context.speed(), transport: streamTransport(tile) };
   let stream: StreamAnswer;
   try {

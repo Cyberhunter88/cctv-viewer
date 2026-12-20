@@ -25,6 +25,7 @@ import {popoverMenu} from './popover-menu';
 import {initPreferencesDialog} from './preferences-dialog';
 import {initSearchPage,type SearchPage,type SearchResult} from './search-page';
 import {initShortcutHelp} from './shortcuts';
+import {networkSwitched} from './playback-state';
 import {connection,currentNetworkQuality} from './tile-source';
 import {berlinDate,playbackRecordings} from './timeline';
 import {
@@ -168,14 +169,17 @@ $<HTMLSelectElement>('quality').addEventListener('change',()=>{
  saveView()
 });
 // "Automatisch" follows the connection: switching between WLAN and mobile data reloads the pictures.
-let networkProfile=currentNetworkQuality();
+// A new bandwidth estimate on the same network must not interrupt them; it applies from the next clip.
+const networkState=()=>({type:connection()?.type,saveData:connection()?.saveData});
+let network=networkState();
 connection()?.addEventListener('change',()=>{
- const next=currentNetworkQuality();
- if(next===networkProfile)return;
- networkProfile=next;
+ const current=networkState();
+ if(!networkSwitched(network,current))return;
+ network=current;
  if($<HTMLSelectElement>('quality').value!=='adaptive')return;
+ const next=currentNetworkQuality();
  tiles.forEach(t=>{
-  if(t.record)t.release()
+  if(t.record&&t.networkProfile!==next)t.release()
  });
  update()
 });

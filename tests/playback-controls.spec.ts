@@ -99,3 +99,22 @@ test('a preferences reset can be undone from its message',async({page})=>{
  await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');await expect(page.locator('#pref-tileLabels')).toHaveValue('top-right');
  await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(page.locator('body')).toHaveAttribute('data-tile-labels','top-right');
 });
+// Desktop browsers report no connection type, only an estimate that also drops on a fast home network.
+for(const type of ['','wifi'])test.describe(type?'on WLAN':'without a connection type',()=>{
+test.use({connectionType:type});
+test('a poor bandwidth estimate neither reduces nor reloads the original',async({page})=>{
+ const conversions:string[]=[];
+ page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname==='/api/streams')conversions.push(r.postDataJSON().profile)});
+ await login(page);await seekToRecording(page);
+ const video=page.locator('video').first();
+ await expect(video).toHaveAttribute('src',/\/api\/recordings\/[^/]+\/file$/);
+ await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).readyState)).toBeGreaterThanOrEqual(2);
+ await video.evaluate(v=>{v.addEventListener('emptied',()=>{v.dataset.reloaded='yes'})});
+ for(const [effectiveType,downlink] of [['3g',1],['2g',.2],['4g',10]] as const){
+  await page.evaluate(([e,d])=>(window as unknown as {setEstimate:(e:string,d:number)=>void}).setEstimate(e,d),[effectiveType,downlink] as const);
+  await page.waitForTimeout(300);
+ }
+ expect(conversions).toEqual([]);
+ await expect(video).not.toHaveAttribute('data-reloaded','yes');
+});
+});

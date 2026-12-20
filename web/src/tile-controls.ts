@@ -117,6 +117,7 @@ export function buildTile(tile: Tile): void {
     if (!tile.failed) {
       clearTimeout(tile.stallTimer);
       clearTimeout(tile.recoveryTimer);
+      tile.healthySince ??= performance.now();
       tile.align();
       tile.reveal();
     }
@@ -124,6 +125,7 @@ export function buildTile(tile: Tile): void {
   tile.video.addEventListener('seeked', () => tile.reveal());
   tile.video.addEventListener('seeking', () => { tile.conceal(); tile.reveal(); });
   tile.video.addEventListener('waiting', () => {
+    tile.endHealthy();
     if (context.playing() && !tile.loading && noteStall(tile)) return;
     if (context.playing() && !tile.loading) {
       tile.setMessage('Wird gepuffert …');

@@ -28,6 +28,7 @@ const auditActions: Record<string, string> = {
   'settings.save': 'Einstellungen gespeichert',
   'session.revoke': 'Sitzung beendet',
   'session.revoke-own': 'Eigene Sitzungen beendet',
+  'session.oidc.end': 'SSO-Sitzung vom Anbieter beendet',
   'camera.save': 'Kamera gespeichert',
   'camera.batch': 'Kameras gespeichert',
   'camera.delete': 'Kamera gelöscht',

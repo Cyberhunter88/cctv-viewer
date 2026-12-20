@@ -28,6 +28,8 @@ type Session struct {
 	// Groups are the identity provider's groups at sign-in; camera rules refer to them.
 	Groups           []string `json:"-"`
 	created, expires int64
+	// refresh is the identity provider's refresh token, kept to recheck the role later.
+	refresh string
 }
 type contextKey int
 
@@ -139,11 +141,28 @@ func (a *App) newSession(w http.ResponseWriter, s Session) error {
 		return e
 	}
 	now := time.Now()
-	_, e = a.db.Exec(`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires,created,group_list) VALUES(?,?,?,?,?,?,?,?,?)`, digest(raw), s.Subject, s.Name, s.Role, s.Kind, csrf, now.Add(a.config().SessionTTL).Unix(), now.Unix(), string(groups))
-	if e == nil {
-		a.cookie(w, "ctv_session", raw, int(a.config().SessionTTL.Seconds()))
+	tx, e := a.db.Begin()
+	if e != nil {
+		return e
 	}
-	return e
+	defer tx.Rollback()
+	if _, e = tx.Exec(`INSERT INTO sessions(hash,subject,name,role,kind,csrf,expires,created,group_list) VALUES(?,?,?,?,?,?,?,?,?)`, digest(raw), s.Subject, s.Name, s.Role, s.Kind, csrf, now.Add(a.config().SessionTTL).Unix(), now.Unix(), string(groups)); e != nil {
+		return e
+	}
+	if s.refresh != "" {
+		sealed, e := a.db.sealSecret(s.refresh, secretScope("oidc_refresh", digest(raw), "token"))
+		if e != nil {
+			return e
+		}
+		if _, e = tx.Exec(`INSERT INTO oidc_refresh(hash,token,checked) VALUES(?,?,?)`, digest(raw), sealed, now.Unix()); e != nil {
+			return e
+		}
+	}
+	if e = tx.Commit(); e != nil {
+		return e
+	}
+	a.cookie(w, "ctv_session", raw, int(a.config().SessionTTL.Seconds()))
+	return nil
 }
 func (a *App) session(r *http.Request) (Session, error) {
 	a.authMu.RLock()

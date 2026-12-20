@@ -168,6 +168,11 @@ func (a *App) searchRecordings(w http.ResponseWriter, r *http.Request) {
 	// existing start indexes. Keep the adjusted expression for mixed/dual views.
 	correctionQuery := `SELECT EXISTS(SELECT 1 FROM cameras WHERE view_mode='dual' AND zoom_marker!='' AND zoom_offset!=0`
 	correctionArgs := []any{}
+	// Only permitted cameras decide the plan, so it reveals nothing about the others.
+	if !access.all {
+		correctionQuery += " AND id IN (SELECT value FROM json_each(?))"
+		correctionArgs = append(correctionArgs, access.list())
+	}
 	if id := q.Get("camera"); id != "" {
 		correctionQuery += " AND id=?"
 		correctionArgs = append(correctionArgs, id)

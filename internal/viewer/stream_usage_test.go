@@ -3,6 +3,7 @@ package viewer
 import (
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
@@ -84,6 +85,36 @@ func TestStreamBudgetEvictsOnlyAsNeeded(t *testing.T) {
 	}
 	if _, e := os.Stat(finished.dir); !os.IsNotExist(e) {
 		t.Fatal("evicted stream files retained", e)
+	}
+}
+
+// A conversion prepared for the next clip must not push out the picture being watched,
+// even though the watched stream is older and already converted completely.
+func TestStreamBudgetKeepsWatchedStreamOverPreparedOne(t *testing.T) {
+	for _, encoding := range []bool{false, true} {
+		a := testApp(t)
+		a.cfgMu.Lock()
+		a.cfg.HLSTempBytes = 150
+		a.cfgMu.Unlock()
+		watched := addTestStream(t, a, "watched", map[string]int{"segment-000000.ts": 100})
+		watched.created = time.Now().Add(-time.Minute)
+		close(watched.done)
+		prepared := addTestStream(t, a, "prepared", map[string]int{"segment-000000.ts": 100})
+		prepared.created = time.Now().Add(-5 * time.Second)
+		prepared.last, prepared.fetched = prepared.created, false
+		if !encoding {
+			close(prepared.done)
+		} else {
+			prepared.cancel = sync.OnceFunc(func() { close(prepared.done) })
+		}
+		a.enforceStreamBudget()
+		a.mediaMu.Lock()
+		_, keptWatched := a.streams["watched"]
+		_, keptPrepared := a.streams["prepared"]
+		a.mediaMu.Unlock()
+		if !keptWatched || keptPrepared {
+			t.Fatal("wrong eviction", encoding, keptWatched, keptPrepared)
+		}
 	}
 }
 
