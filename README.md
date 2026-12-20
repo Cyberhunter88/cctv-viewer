@@ -462,14 +462,14 @@ Kamera, Berliner Zeitraum und Mindestdauer begrenzen die Ergebnisse. Die Suche z
 indexierte Tage zuerst öffnen oder einen vollständigen manuellen Scan starten.
 
 Ab 0.24.0 ist „Automatisch“ die Standardauswahl für Weitwinkel und Zoom. Sie lädt im
-WLAN, über Kabel und bei unbekannter Verbindung das Original. Bei mobilen Daten oder 3G
-nutzt sie „Ausgewogen“, bei 2G oder aktivem Datensparmodus „Schnell“. Meldet das Gerät
-keinen eindeutigen Verbindungstyp (etwa hinter einem VPN), reduziert sie auch bei einer
-geschätzten Bandbreite unter 5 Mbit/s. Die Kachel zeigt dann „· reduziert“ neben dem Codec. Wechselt das Gerät zwischen
+WLAN, über Kabel und in Browsern ohne Angabe des Verbindungstyps (PC) immer das Original.
+Bei mobilen Daten nutzt sie „Ausgewogen“, bei mobilem 2G oder aktivem Datensparmodus
+„Schnell“. Meldet das Gerät einen unklaren Verbindungstyp (etwa hinter einem VPN),
+reduziert sie auch bei einer geschätzten Bandbreite unter 5 Mbit/s. Die Kachel zeigt dann „· reduziert“ neben dem Codec. Wechselt das Gerät zwischen
 WLAN und Mobilfunk, laden die Bilder mit der passenden Qualität neu. Die Erkennung nutzt die
 Network Information API von Chromium und der Android-WebView. Browser ohne diese API erhalten
 das Original. Ein gespeichertes „Original“ wird einmalig auf „Automatisch“ umgestellt. Wer
-danach „Original“ wählt, behält es. Bei umgewandelter Wiedergabe startet die Umwandlung des
+danach „Original“ wählt, behält es. Bei reduzierter Wiedergabe startet die Umwandlung des
 folgenden Clips derselben Kamera kurz vor dem Clipende, damit der Wechsel ohne Wartezeit
 gelingt.
 
