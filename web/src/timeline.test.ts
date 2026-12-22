@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineRowAt,gaps,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
+import {timelineRowAt,gaps,coverage,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
 const records:Recording[]=[{id:'a',cameraId:'1',start:100,duration:60,codec:'h264'},{id:'b',cameraId:'1',start:150,duration:30,codec:'h264'},{id:'c',cameraId:'2',start:200,duration:50,codec:'hevc'}];
 test('intervals are half-open and overlaps use latest clip',()=>{assert.equal(recordingAt(records,'1',99),undefined);assert.equal(recordingAt(records,'1',100)?.id,'a');assert.equal(recordingAt(records,'1',150)?.id,'b');assert.equal(recordingAt(records,'1',180),undefined)});
 test('gap skipping respects visible cameras',()=>{assert.equal(nextRecording(records,['1'],160),undefined);assert.equal(nextRecording(records,['2'],160),200);assert.equal(nextRecording(records,['1'],99),100)});
@@ -106,4 +106,17 @@ test('new recordings since the last visit only count within the shown day',()=>{
  assert.equal(sinceVisit(records,300,0,1000),undefined);
  assert.equal(sinceVisit(records,50,100,1000),undefined);
  assert.equal(sinceVisit(records,0,0,1000),undefined);
+});
+
+test('coverage joins consecutive clips and complements the gaps',()=>{
+ const clip=(id:string,start:number,duration:number,view?:string):Recording=>({id,cameraId:'a',view,start,duration,codec:'h264'});
+ const items=[clip('1',100,60),clip('2',160,60),clip('3',222,60),clip('4',342,60),clip('inside',350,5)];
+ assert.deepEqual(coverage(items,'a',0,1000),[{start:100,end:282},{start:342,end:402}]);
+ assert.deepEqual(gaps(items,'a',0,1000),[{start:282,end:342}]);
+ assert.deepEqual(coverage(items,'a',150,350),[{start:150,end:282},{start:342,end:350}]);
+ assert.deepEqual(coverage(items,'a',282,342),[]);
+ assert.deepEqual(coverage(items,'b',0,1000),[]);
+ const views=[clip('w',100,60,'wide'),clip('z',130,60,'zoom')];
+ assert.deepEqual(coverage(views,'a',0,1000,'wide'),[{start:100,end:160}]);
+ assert.deepEqual(coverage(views,'a',0,1000,'zoom'),[{start:130,end:190}]);
 });

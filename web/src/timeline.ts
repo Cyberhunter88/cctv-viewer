@@ -96,6 +96,21 @@ export function gaps(records:Recording[],camera:string,from:number,to:number,min
  }
  return out;
 }
+/**
+ * Recorded intervals of one camera (and view), clipped to the window. Clips that follow each other
+ * with less than minSeconds between them form one interval, so every pause is either part of an
+ * interval or reported by gaps().
+ */
+export function coverage(records:Recording[],camera:string,from:number,to:number,view?:string,minSeconds=60):Gap[]{
+ const data=index(records).get(view?camera+"\0"+view:camera);if(!data)return[];
+ const out:Gap[]=[];let current:Gap|undefined;
+ for(const r of data.records){
+  const end=r.start+r.duration;
+  if(current&&r.start-current.end<minSeconds)current.end=Math.max(current.end,end);
+  else out.push(current={start:r.start,end});
+ }
+ return out.filter(range=>range.start<to&&range.end>from).map(range=>({start:Math.max(range.start,from),end:Math.min(range.end,to)}));
+}
 export function latestStartBetween(records:Recording[],camera:string,from:number,to:number):Recording|undefined{
  const data=index(records).get(camera);
  if(!data)return;
