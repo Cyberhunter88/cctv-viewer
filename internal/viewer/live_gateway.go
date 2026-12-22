@@ -246,11 +246,11 @@ func (g *liveGateway) buildRoute(id, view, quality string, linger time.Duration)
 	tcp := gortsplib.TransportTCP
 	// Sequence gaps and undecodable packets from go2rtc are lost before the share; they are
 	// counted apart from the share's own drops so a camera problem is told from a slow reader.
-	client := &gortsplib.Client{Transport: &tcp, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second,
+	client := &gortsplib.Client{Scheme: u.Scheme, Host: u.Host, Transport: &tcp, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second,
 		OnPacketsLost: func(lost uint64) { g.upstreamLost(int64(lost), "packets missing from go2rtc") },
 		OnDecodeError: func(err error) { g.upstreamLost(1, err.Error()) },
 	}
-	if e = client.Start(u.Scheme, u.Host); e != nil {
+	if e = client.Start2(); e != nil {
 		return nil, e
 	}
 	success := false

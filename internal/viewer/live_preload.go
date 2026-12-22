@@ -197,8 +197,8 @@ func (s *liveService) keepSource(ctx context.Context, e *liveWarm, view, quality
 			u, parseErr := base.ParseURL("rtsp://" + address + "/" + name)
 			if parseErr == nil {
 				tcp := gortsplib.TransportTCP
-				client := &gortsplib.Client{Transport: &tcp, ReadTimeout: 8 * time.Second, WriteTimeout: 5 * time.Second}
-				err = client.Start(u.Scheme, u.Host)
+				client := &gortsplib.Client{Scheme: u.Scheme, Host: u.Host, Transport: &tcp, ReadTimeout: 8 * time.Second, WriteTimeout: 5 * time.Second}
+				err = client.Start2()
 				if err == nil {
 					stopped := make(chan struct{})
 					go func() {
