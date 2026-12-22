@@ -27,12 +27,7 @@ type AuditEntry struct {
 
 // recordAudit stores an event; failures to write must never break the request.
 func (a *App) recordAudit(ctx context.Context, actor, action, target, ip string, ok bool) {
-	if len(actor) > 200 {
-		actor = actor[:200]
-	}
-	if len(target) > 200 {
-		target = target[:200]
-	}
+	actor, target = truncateText(actor, 200), truncateText(target, 200)
 	a.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO audit_log(ts,actor,action,target,ip,ok) VALUES(?,?,?,?,?,?)`, time.Now().Unix(), actor, action, target, ip, ok)
 }
 

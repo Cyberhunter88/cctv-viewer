@@ -101,7 +101,7 @@ func (a *App) preferences(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method == http.MethodGet {
 		var payload string
-		err := a.db.QueryRowContext(r.Context(), `SELECT payload FROM user_preferences WHERE owner=?`, owner).Scan(&payload)
+		err := a.db.reader().QueryRowContext(r.Context(), `SELECT payload FROM user_preferences WHERE owner=?`, owner).Scan(&payload)
 		if errors.Is(err, sql.ErrNoRows) {
 			jsonOut(w, 200, nil)
 			return

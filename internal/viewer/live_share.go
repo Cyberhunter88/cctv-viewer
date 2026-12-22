@@ -19,7 +19,7 @@ type liveShareSettings struct {
 
 func (s *Store) liveShare() (liveShareSettings, error) {
 	var payload string
-	e := s.QueryRow(`SELECT payload FROM live_share WHERE id=1`).Scan(&payload)
+	e := s.reader().QueryRow(`SELECT payload FROM live_share WHERE id=1`).Scan(&payload)
 	if errors.Is(e, sql.ErrNoRows) {
 		return liveShareSettings{Username: "homeassistant"}, nil
 	}

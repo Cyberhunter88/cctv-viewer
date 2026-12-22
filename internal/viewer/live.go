@@ -49,7 +49,7 @@ func (c liveCamera) capability() liveCapability {
 }
 func (s *Store) liveCamera(id string) (liveCamera, error) {
 	var payload string
-	err := s.QueryRow(`SELECT payload FROM camera_live WHERE camera_id=?`, id).Scan(&payload)
+	err := s.reader().QueryRow(`SELECT payload FROM camera_live WHERE camera_id=?`, id).Scan(&payload)
 	if errors.Is(err, sql.ErrNoRows) {
 		return liveCamera{}, nil
 	}
