@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"net/http"
@@ -10,6 +11,17 @@ import (
 	"sync"
 	"time"
 )
+
+// recordingStats returns the cached statistics per camera. While a scan adds
+// recordings they are refreshed every few seconds; otherwise only a change of the
+// index or the safety interval recounts.
+func (a *App) recordingStats(ctx context.Context) (map[string]RecordingStats, error) {
+	maxAge := 5 * time.Minute
+	if a.scanStatus().Running {
+		maxAge = 5 * time.Second
+	}
+	return a.db.CameraRecordingStats(ctx, maxAge)
+}
 
 // listCameras answers the camera list with index statistics and source state.
 func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
@@ -24,13 +36,7 @@ func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cams = access.filter(cams)
-	// While a scan adds recordings the counts are refreshed every few seconds;
-	// otherwise only a change of the index or the safety interval recounts.
-	maxAge := 5 * time.Minute
-	if a.scanStatus().Running {
-		maxAge = 5 * time.Second
-	}
-	videos, e := a.db.CameraRecordingStats(r.Context(), maxAge)
+	videos, e := a.recordingStats(r.Context())
 	if e != nil {
 		fail(w, 500, "Kamerastatus nicht lesbar")
 		return

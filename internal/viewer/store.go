@@ -32,15 +32,17 @@ type Store struct {
 
 // RecordingStats summarizes the indexed videos of one camera.
 type RecordingStats struct {
-	Videos        int
-	LastRecording float64
+	Videos         int
+	Bytes          int64
+	FirstRecording float64
+	LastRecording  float64
 }
 
 // RecordingsChanged invalidates the cached statistics after recordings were
 // added, changed or removed.
 func (s *Store) RecordingsChanged() { s.recordingsGeneration.Add(1) }
 
-// CameraRecordingStats returns the video count and latest recording end per
+// CameraRecordingStats returns count, volume and time span of the videos per
 // camera. Counting needs a pass over the whole index, so the result is reused
 // until recordings change or it is older than maxAge.
 func (s *Store) CameraRecordingStats(ctx context.Context, maxAge time.Duration) (map[string]RecordingStats, error) {
@@ -50,7 +52,7 @@ func (s *Store) CameraRecordingStats(ctx context.Context, maxAge time.Duration) 
 	if s.stats != nil && s.statsGeneration == generation && time.Since(s.statsAt) < maxAge {
 		return s.stats, nil
 	}
-	rows, e := s.reader().QueryContext(ctx, `SELECT camera_id,COUNT(*),MAX(start+duration) FROM recordings WHERE codec!='jpeg' GROUP BY camera_id`)
+	rows, e := s.reader().QueryContext(ctx, `SELECT camera_id,COUNT(*),COALESCE(SUM(size),0),MIN(start),MAX(start+duration) FROM recordings WHERE codec!='jpeg' GROUP BY camera_id`)
 	if e != nil {
 		return nil, e
 	}
@@ -59,7 +61,7 @@ func (s *Store) CameraRecordingStats(ctx context.Context, maxAge time.Duration) 
 	for rows.Next() {
 		var id string
 		var item RecordingStats
-		if e = rows.Scan(&id, &item.Videos, &item.LastRecording); e != nil {
+		if e = rows.Scan(&id, &item.Videos, &item.Bytes, &item.FirstRecording, &item.LastRecording); e != nil {
 			return nil, e
 		}
 		stats[id] = item
