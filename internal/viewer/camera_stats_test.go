@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -91,10 +93,37 @@ func TestCameraStatsFollowScansAndDeletion(t *testing.T) {
 	if got := cameraList(t, a, cookie)[0]; got.IndexedVideos != 0 {
 		t.Fatal("unexpected videos", got.IndexedVideos)
 	}
-	insertTestRecording(t, a, "scanned", 1000)
-	a.scanCamera(scanJob{date: "2026-03-01", camera: c.ID}, c, time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC))
+	previous := scanProbe
+	t.Cleanup(func() { scanProbe = previous })
+	scanProbe = func(context.Context, *os.File) (float64, string, time.Time, error) {
+		return 30, "h264", time.Time{}, nil
+	}
+	name := filepath.Join(a.cfg.RecordingsDir, "camera", "2026", "03", "01", "20260301120000.mp4")
+	if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, []byte("video"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(name, old, old); err != nil {
+		t.Fatal(err)
+	}
+	scan := func() {
+		t.Helper()
+		if !a.scanCamera(scanJob{date: "2026-03-01", camera: c.ID}, c, time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC)) {
+			t.Fatal("scan incomplete", a.scanStatus().Warnings)
+		}
+	}
+	scan()
 	if got := cameraList(t, a, cookie)[0]; got.IndexedVideos != 1 {
 		t.Fatal("scan did not refresh statistics", got.IndexedVideos)
+	}
+	// Reading an unchanged folder again keeps the statistics; counting is expensive.
+	generation := a.db.recordingsGeneration.Load()
+	scan()
+	if a.db.recordingsGeneration.Load() != generation {
+		t.Fatal("a scan without changes discarded the statistics")
 	}
 	if w := request(a, "DELETE", "/api/cameras/camera", nil, cookie, session.CSRF); w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())

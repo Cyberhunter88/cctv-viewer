@@ -59,8 +59,6 @@ func (a *App) scanCamera(job scanJob, c Camera, from, to time.Time) bool {
 			}
 		}
 	}
-	// Recordings of this camera were added or changed; recount the statistics.
-	a.db.RecordingsChanged()
 	if a.ctx.Err() == nil {
 		now := time.Now().Unix()
 		success := int64(0)
@@ -126,6 +124,11 @@ func (a *App) scanPartitionMode(c Camera, p string, from, to int64, incremental 
 	began := time.Now()
 	inspected, updated, count := 0, 0, 0
 	defer func() {
+		// Most scans find nothing new. Only a changed index needs new statistics,
+		// because counting them reads the whole index.
+		if updated > 0 {
+			a.db.RecordingsChanged()
+		}
 		slog.Info("Indexierung", "camera", c.ID, "incremental", incremental, "inspected", inspected, "updated", updated, "elapsed", time.Since(began))
 	}()
 	healthy := true
@@ -162,6 +165,14 @@ func (a *App) scanPartitionMode(c Camera, p string, from, to int64, incremental 
 			return item
 		}
 		item.info = st
+		item.size, item.mod = st.Size(), st.ModTime().UnixNano()
+		// An unchanged file needs no timestamp: camera settings that affect it
+		// drop the index entries, so the stored start is still right.
+		if exists && item.size == old.size && item.mod == old.mod {
+			item.ignore = true
+			item.settle = incremental && old.settled == 0 && time.Since(st.ModTime()) >= 120*time.Second
+			return item
+		}
 		item.relative = strings.TrimPrefix(name, c.Folder+"/")
 		start, e := cameraTimestamp(c, item.relative)
 		item.start = start
@@ -172,12 +183,6 @@ func (a *App) scanPartitionMode(c Camera, p string, from, to int64, incremental 
 		}
 		if !item.fallback && (start.Unix() >= to || start.Unix() < from-48*3600) {
 			item.ignore = true
-			return item
-		}
-		item.size, item.mod = st.Size(), st.ModTime().UnixNano()
-		if exists && item.size == old.size && item.mod == old.mod {
-			item.ignore = true
-			item.settle = incremental && old.settled == 0 && time.Since(st.ModTime()) >= 120*time.Second
 			return item
 		}
 		if time.Since(st.ModTime()) < 30*time.Second || item.size == 0 {

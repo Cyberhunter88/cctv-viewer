@@ -9,7 +9,7 @@ COPY web/ web/
 COPY scripts/test_frontend.mjs scripts/test_frontend.mjs
 RUN npm run typecheck && npm test && npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.3-bookworm AS live-builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS live-builder
 WORKDIR /build
 COPY scripts/build_go2rtc.sh scripts/build_go2rtc.sh
 ARG TARGETOS
@@ -17,7 +17,7 @@ ARG TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     GOOS=$TARGETOS GOARCH=$TARGETARCH sh scripts/build_go2rtc.sh /live/go2rtc
 
-FROM --platform=$BUILDPLATFORM golang:1.27.3-bookworm AS backend
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS backend
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

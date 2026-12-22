@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 func (a *App) queueScan(job scanJob, force bool) bool {
@@ -149,10 +150,18 @@ func safeScanWarning(message string) string {
 	if strings.ContainsAny(message, `/\`) || strings.Contains(lower, ".mp4") || strings.Contains(lower, ".mkv") || strings.Contains(lower, ".dav") || strings.Contains(lower, ".avi") || strings.Contains(lower, ".mov") {
 		return "Datei oder Ordner konnte nicht indexiert werden"
 	}
-	if len(message) > 240 {
-		return message[:240]
+	return truncateText(message, 240)
+}
+
+// truncateText limits a text to a number of bytes without cutting a character.
+func truncateText(text string, limit int) string {
+	if len(text) <= limit {
+		return text
 	}
-	return message
+	for limit > 0 && !utf8.RuneStart(text[limit]) {
+		limit--
+	}
+	return text[:limit]
 }
 
 func (a *App) saveScanHistoryLocked(job scanJob) {

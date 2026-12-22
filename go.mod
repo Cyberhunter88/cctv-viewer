@@ -2,9 +2,11 @@ module github.com/Cyberhunter88/cctv-viewer
 
 go 1.27.0
 
+toolchain go1.27.5
+
 require (
 	github.com/bluenviron/gortsplib/v4 v4.16.2
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/pion/rtp v1.10.6

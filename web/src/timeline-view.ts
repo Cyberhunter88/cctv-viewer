@@ -1,4 +1,4 @@
-import {clamp,clock,gaps,type Recording} from './timeline';
+import {clamp,clock,coverage,gaps,type Recording} from './timeline';
 import {MIN_RECORD_WIDTH,fitLabel,overviewParts} from './timeline-labels';
 
 interface CameraTrack {id:string;name:string;viewMode?:string}
@@ -16,22 +16,24 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   const css=getComputedStyle(document.documentElement);
   return Object.fromEntries(['line','muted','track','record','gap','cursor','panel'].map(key=>[key,css.getPropertyValue('--timeline-'+key).trim()]));
  }
+ // Consecutive clips are read as one interval: a list with every clip of a day has thousands of
+ // entries, which nobody can listen to and which made each zoom or pan step slow.
  function description(frame:TimelineFrame){
   const root=document.getElementById('timeline-description')!,list=document.createElement('ul');
   root.replaceChildren();
   const heading=document.createElement('p');heading.textContent=`Aufnahmebereiche zwischen ${clock(frame.viewStart)} und ${clock(frame.viewEnd)}:`;root.append(heading);
   for(const camera of frame.cameras){
-   const ranges=frame.records.filter(record=>record.cameraId===camera.id&&record.start<frame.viewEnd&&record.start+record.duration>frame.viewStart);
+   const views=camera.viewMode==='dual'?['wide','zoom']:[undefined];
+   const ranges=views.flatMap(view=>coverage(frame.records,camera.id,frame.viewStart,frame.viewEnd,view).map(range=>({...range,view})));
    if(!ranges.length){const item=document.createElement('li');item.textContent=`${camera.name}: keine Aufnahme in diesem Zeitfenster`;list.append(item);continue}
    for(const gap of gaps(frame.records,camera.id,frame.viewStart,frame.viewEnd)){
     const item=document.createElement('li');
     item.textContent=`${camera.name}: Lücke von ${clock(gap.start)} bis ${clock(gap.end)}`;
     list.append(item)
    }
-   for(const record of ranges){
-    const item=document.createElement('li'),start=Math.max(frame.viewStart,record.start),end=Math.min(frame.viewEnd,record.start+record.duration);
-    const view=record.view==='wide'?' · Weitwinkel':record.view==='zoom'?' · Zoom':'';
-    item.textContent=`${camera.name}${view}: ${clock(start)} bis ${clock(end)}`;list.append(item);
+   for(const range of ranges){
+    const item=document.createElement('li'),view=range.view==='wide'?' · Weitwinkel':range.view==='zoom'?' · Zoom':'';
+    item.textContent=`${camera.name}${view}: ${clock(range.start)} bis ${clock(range.end)}`;list.append(item);
    }
   }
   if(frame.since!==undefined){const item=document.createElement('li');item.textContent=`Neu seit dem letzten Besuch: ab ${clock(frame.since)}`;list.append(item)}

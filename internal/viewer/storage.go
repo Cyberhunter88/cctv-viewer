@@ -38,32 +38,18 @@ func (a *App) storageOverview(w http.ResponseWriter, r *http.Request) {
 		out[i] = storageCamera{ID: camera.ID, Name: camera.Name, Days: make([]storageDay, storageDays)}
 		position[camera.ID] = i
 	}
-	rows, err := a.db.reader().QueryContext(r.Context(), `SELECT camera_id,COUNT(*),COALESCE(SUM(size),0),MIN(start),MAX(start+duration) FROM recordings WHERE codec!='jpeg' GROUP BY camera_id`)
+	stats, err := a.recordingStats(r.Context())
 	if err != nil {
 		fail(w, 500, "Speicherübersicht nicht lesbar")
 		return
 	}
 	var totalVideos int
 	var totalBytes int64
-	for rows.Next() {
-		var id string
-		var item storageCamera
-		if err = rows.Scan(&id, &item.Videos, &item.Bytes, &item.Oldest, &item.Newest); err != nil {
-			break
-		}
-		if i, ok := position[id]; ok {
-			out[i].Videos, out[i].Bytes, out[i].Oldest, out[i].Newest = item.Videos, item.Bytes, item.Oldest, item.Newest
-			totalVideos += item.Videos
-			totalBytes += item.Bytes
-		}
-	}
-	if err == nil {
-		err = rows.Err()
-	}
-	rows.Close()
-	if err != nil {
-		fail(w, 500, "Speicherübersicht nicht lesbar")
-		return
+	for i := range out {
+		item := stats[out[i].ID]
+		out[i].Videos, out[i].Bytes, out[i].Oldest, out[i].Newest = item.Videos, item.Bytes, item.FirstRecording, item.LastRecording
+		totalVideos += item.Videos
+		totalBytes += item.Bytes
 	}
 	today := time.Now().In(mustBerlin())
 	for day := 0; day < storageDays; day++ {

@@ -115,6 +115,57 @@ func TestReadPoolSeesCommitsAndRejectsWrites(t *testing.T) {
 	}
 }
 
+// Live pictures and the start of the app must not wait for an index update or
+// another long write.
+func TestLiveSettingsAndPreferencesDoNotWaitForTheWriter(t *testing.T) {
+	a := testApp(t)
+	cookie, _ := login(t, a)
+	if err := a.db.SaveCamera(Camera{ID: "cam", Name: "Kamera", Folder: "cam", Timezone: "UTC"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.db.saveLiveCamera("cam", liveCamera{Username: "viewer"}); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := a.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec(`UPDATE cameras SET name='Neu'`); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan string, 1)
+	go func() {
+		live, liveErr := a.db.liveCamera("cam")
+		_, shareErr := a.db.liveShare()
+		w := request(a, "GET", "/api/preferences", nil, cookie, "")
+		if liveErr != nil || live.Username != "viewer" || shareErr != nil || w.Code != 200 {
+			done <- fmt.Sprint(liveErr, live.Username, shareErr, w.Code)
+			return
+		}
+		done <- ""
+	}()
+	select {
+	case problem := <-done:
+		if problem != "" {
+			t.Fatal(problem)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("reads waited for the open write transaction")
+	}
+}
+
+func TestTruncateTextKeepsWholeCharacters(t *testing.T) {
+	for _, test := range []struct {
+		text, want string
+		limit      int
+	}{{"kurz", "kurz", 10}, {"abc", "ab", 2}, {"aäb", "a", 2}, {"aäb", "aä", 3}, {"€", "", 2}, {"", "", 0}} {
+		if got := truncateText(test.text, test.limit); got != test.want {
+			t.Fatalf("%q at %d: %q", test.text, test.limit, got)
+		}
+	}
+}
+
 func TestBatchedScanReportsEveryFileOnce(t *testing.T) {
 	a := testApp(t)
 	camera := Camera{ID: "cam", Name: "Kamera", Folder: "cam", Pattern: "{YYYY}{MM}{DD}{hh}{mm}{ss}.mp4", Timezone: "UTC", Format: "custom"}
