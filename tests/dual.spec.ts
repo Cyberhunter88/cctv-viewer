@@ -129,7 +129,8 @@ test('a failed or missing zoom leaves wide playback running without repeated req
   });
   await page.locator('#date').dispatchEvent('change');
   await expect(wide.locator('.tile-message-text')).toHaveText('Keine Aufnahme zu diesem Zeitpunkt');
-  await expect(zoom.locator('.tile-message-text')).not.toHaveText('Keine Aufnahme zu diesem Zeitpunkt');
+  // The message disappears together with its text element once the picture is shown.
+  await expect(zoom.locator('.tile-message-text').filter({hasText:'Keine Aufnahme zu diesem Zeitpunkt'})).toHaveCount(0);
   await expect(group.locator('.camera-tile')).toHaveCount(2);
   expect(errors).toEqual([]);
  }finally{
