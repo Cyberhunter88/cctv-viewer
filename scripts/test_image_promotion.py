@@ -27,6 +27,14 @@ args = sys.argv[1:]
 assert args[:2] == ['buildx', 'imagetools'], args
 if args[2] == 'inspect':
     ref = args[3]
+    stale = registry.get('_stale', {}).get(ref)
+    if stale and stale['reads'] > 0:
+        stale['reads'] -= 1
+        state.write_text(json.dumps(registry))
+        if stale['old'] is None:
+            sys.exit('manifest unknown')
+        print(json.dumps(stale['old']))
+        sys.exit(0)
     if ref not in registry:
         print(os.environ.get('REGISTRY_ERROR', 'manifest unknown'), file=sys.stderr)
         sys.exit(1)
@@ -41,6 +49,9 @@ elif args[2] == 'create':
         children = {m['digest']:m for source in sources for m in registry[source]['manifests']}
         index = {'manifests': list(children.values())}
         index['digest'] = 'sha256:' + hashlib.sha256(json.dumps(index, sort_keys=True).encode()).hexdigest()
+    # A real registry may show the previous state of a tag for some reads.
+    reads = int(os.environ.get('STALE_READS', '0'))
+    registry.setdefault('_stale', {})[args[4]] = {'old': registry.get(args[4]), 'reads': reads}
     registry[args[4]] = index
     registry[args[4].split(':', 1)[0]+'@'+index['digest']] = index
     registry['_writes'].append(args[4])
@@ -115,7 +126,7 @@ class ImagePromotionTest(unittest.TestCase):
         self.env = dict(os.environ, PATH=self.tmp.name + os.pathsep + os.environ["PATH"],
                         IMAGE=IMAGE, VERSION="1.2.3", COMMIT=COMMIT, RUNNER_TEMP=self.tmp.name,
                         RELEASES_FILE=str(self.work / "releases.json"), PROOF_FILE=str(self.work / "proof.json"),
-                        REGISTRY_STATE=str(self.work / "registry.json"), CI_RUN_ID="42", CI_RUN_ATTEMPT="1",
+                        REGISTRY_CONFIRM_SCALE="0", REGISTRY_STATE=str(self.work / "registry.json"), CI_RUN_ID="42", CI_RUN_ATTEMPT="1",
                         GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="1", GITHUB_REPOSITORY="example/cctv-viewer",
                         GITHUB_SERVER_URL="https://github.com", GITHUB_STEP_SUMMARY=str(self.work / "summary"),
                         GITHUB_OUTPUT=str(self.work / "outputs"), RELEASE_PROOF=str(self.work / "release-proof.json"))
@@ -166,6 +177,34 @@ class ImagePromotionTest(unittest.TestCase):
         self.assertEqual(Path(self.env["RELEASE_PROOF"]).read_bytes(), staged)
         for tag in ("latest", "1", "1.2"):
             self.assertEqual(self.registry[f"{IMAGE}:{tag}"]["digest"], DIGEST)
+
+    def test_delayed_registry_reads_do_not_abort_the_release(self):
+        # Release 0.24.2 stopped here: the alias was written, but the next read showed the old image.
+        self.add_previous("1.2.2", ("latest", "1", "1.2"))
+        self.env["STALE_READS"] = "3"
+        result = self.run_script()
+        self.assert_ok(result)
+        self.assertIn("erneute Prüfung", result.stderr)
+        self.assertEqual(self.registry["_writes"], [f"{IMAGE}:{tag}" for tag in ("1.2.3", "latest", "1", "1.2")])
+        for tag in ("1.2.3", "latest", "1", "1.2"):
+            self.assertEqual(self.registry[f"{IMAGE}:{tag}"], index())
+
+    def test_permanently_wrong_alias_still_fails(self):
+        self.add_previous("1.2.2", ("latest", "1", "1.2"))
+        self.registry[f"{IMAGE}:1.2.3"] = index()
+        self.env["STALE_READS"] = "99"
+        result = self.run_script()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Digest/Plattformen von latest", result.stderr)
+        self.assertEqual(self.registry["_writes"], [f"{IMAGE}:latest"])
+
+    def test_registry_error_after_writing_is_not_retried(self):
+        denied = subprocess.CompletedProcess([], 1, "", "denied")
+        with patch("image_registry.subprocess.run", return_value=denied) as run, patch("image_registry.time.sleep") as sleep:
+            with self.assertRaises(RuntimeError):
+                image_registry.written_manifest(f"{IMAGE}:latest", DIGEST)
+        self.assertEqual(run.call_count, 1)
+        sleep.assert_not_called()
 
     def use_build_package(self):
         source = IMAGE + "-builds"
@@ -348,6 +387,13 @@ class ImagePromotionTest(unittest.TestCase):
     def test_commit_tag_is_created_only_after_both_architecture_records_match(self):
         self.records()
         del self.registry[f"{IMAGE}:sha-{COMMIT}"]
+        self.assert_ok(self.publish())
+        self.assertEqual(self.registry[f"{IMAGE}:sha-{COMMIT}"], index())
+
+    def test_commit_publication_waits_for_delayed_tags(self):
+        self.records()
+        del self.registry[f"{IMAGE}:sha-{COMMIT}"]
+        self.env["STALE_READS"] = "2"
         self.assert_ok(self.publish())
         self.assertEqual(self.registry[f"{IMAGE}:sha-{COMMIT}"], index())
 
