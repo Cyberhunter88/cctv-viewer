@@ -7,11 +7,14 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 from release import parse, tags_for
 
 ARCHES = ("amd64", "arm64")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
+# Seconds between the reads that confirm a tag this script has just written.
+CONFIRM_DELAYS = (2, 4, 8, 16, 30)
 
 
 def docker(*args, missing_ok=False):
@@ -33,6 +36,26 @@ def manifest(ref, missing_ok=False):
     value = json.loads(raw)
     if not DIGEST.fullmatch(value.get("digest", "")):
         raise ValueError(f"Kein gültiger Image-Digest: {ref}")
+    return value
+
+
+def written_manifest(ref, digest=None):
+    """Read a tag right after writing it.
+
+    GHCR can answer with the previous or a missing manifest for a moment. Only this
+    state is read again; the caller still compares the result with the tested image,
+    and registry errors fail at once.
+    """
+    scale = float(os.environ.get("REGISTRY_CONFIRM_SCALE", "1"))
+    for delay in (*CONFIRM_DELAYS, None):
+        value = manifest(ref, missing_ok=True)
+        if value is not None and digest in (None, value["digest"]):
+            return value
+        if delay is not None:
+            print(f"{ref} zeigt noch nicht das geschriebene Image; erneute Prüfung in {delay} s.", file=sys.stderr)
+            time.sleep(delay * scale)
+    if value is None:
+        raise ValueError(f"Geschriebener Tag ist in der Registry nicht lesbar: {ref}")
     return value
 
 
@@ -121,11 +144,13 @@ def publish_commit(image, version, commit, directory, output):
     if existing is None:
         candidate = f"{image}:candidate-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
         docker("create", "-t", candidate, *dict.fromkeys(sources))
-        existing = manifest(candidate)
+        existing = written_manifest(candidate)
         if verify(image, existing, version, commit) != expected:
             raise ValueError("Zusammengeführtes Image entspricht nicht den geprüften Architektur-Digests")
         docker("create", "-t", target, f"{image}@{existing['digest']}")
-    actual = manifest(target)
+        actual = written_manifest(target, existing["digest"])
+    else:
+        actual = manifest(target)
     if actual["digest"] != existing["digest"] or verify(image, actual, version, commit) != expected:
         raise ValueError("Commit-Tag widerspricht den Smoke-Tests; vorhandenes Image wird nicht überschrieben")
     proof = dict(schema=1, image=image, version=version, commit=commit, digest=actual["digest"],
@@ -216,7 +241,9 @@ def promote(image, version, commit, proof_path, releases_path, check_only=False)
                 copy_release(source, f"{image}:{tag}")
             else:
                 docker("create", "-t", f"{image}:{tag}", ref)
-        actual = manifest(f"{image}:{tag}")
+            actual = written_manifest(f"{image}:{tag}", proof["digest"])
+        else:
+            actual = manifest(f"{image}:{tag}")
         if actual["digest"] != proof["digest"] or verify(image, actual, version, commit) != proof["platforms"]:
             raise ValueError(f"Digest/Plattformen von {tag} stimmen nicht mit dem geprüften Commit-Image überein")
     proof.update(source_image=proof["image"], image=image, release="v" + version, tags=tags)
