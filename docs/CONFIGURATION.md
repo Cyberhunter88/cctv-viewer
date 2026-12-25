@@ -6,15 +6,16 @@ Bearbeitung der `.env` für weitere Benutzer erforderlich.
 
 | Bereich | Einstellungen |
 | --- | --- |
-| Einstellungen → Darstellung | Farbschema des eigenen Kontos |
-| Einstellungen → Wiedergabe | Kamerabilder, Raster, Vorladen, Zeitleiste, Tastenkürzel |
+| Einstellungen → Ansicht | Farbschema, Kamerabilder, Raster, Vorladen, Zeitleiste, Tastenkürzel des eigenen Kontos |
 | Einstellungen → Mein Konto / Meine Sitzungen | Eigenes lokales Passwort ändern; eigene aktive Sitzungen einzeln oder gemeinsam beenden |
 | Verwaltung → Kameras | Eigene Seite je Kamera mit den Reitern Aufnahmen und Livebild; Aufnahmeordner, Dateizuordnung, Livequellen und Vorladen |
 | Verwaltung → Streamfreigabe | Globale RTSP-Freigabe, Home-Assistant-Zugangsdaten und kopierbare Server-URL |
+| Verwaltung → Warnungen | Adresse und Format für Nachrichten bei Kameraausfall, Testnachricht, überwachte Kameras |
 | Verwaltung → Benutzer | Lokale Konten anlegen, suchen, bearbeiten, sperren, entsperren und löschen; Passwörter setzen; sichtbare Kameras je Konto und SSO-Gruppe |
 | Verwaltung → Alle Sitzungen | Aktive lokale und SSO-Sitzungen aller Konten anzeigen und einzeln beenden |
 | Verwaltung → Anmeldung / OIDC | Lokale Anmeldung, Issuer, Client-ID, Client-Secret, Gruppen-Claim sowie Gruppen-/Subject-Freigaben |
 | Verwaltung → Betrieb | Automatische Indexierung und Intervall, Cache, Umwandlungen, temporärer Videospeicher, Streamingprofile und „Angemeldet bleiben“ |
+| Verwaltung → Sicherung | Konfiguration herunterladen; Kameras aus einer Sicherung wiederherstellen |
 
 Ohne Kameraauswahl sehen Betrachter alle Kameras. SSO-Konten,
 Gruppenzugehörigkeiten und SSO-Passwörter werden beim Identity Provider verwaltet.
@@ -152,7 +153,16 @@ erforderlich; die verschlüsselten Konfigurationen sind dort nicht lesbar.
 - **Angemeldet bleiben:** Die Dauer zählt ab der letzten Nutzung. Beim Umstieg wird ein gespeicherter alter Vorgabewert von 480 Minuten einmalig entfernt, damit die neue Vorgabe gilt; andere gespeicherte Werte und `CTV_SESSION_MINUTES` bleiben. Wer weiterhin acht Stunden möchte, wählt sie danach unter „Betrieb“.
 - **SSO nach Neustart:** SSO-Sitzungen bleiben gültig, solange die OIDC-Einstellungen unverändert sind. Entzogene Gruppen oder gesperrte Konten beim Identity Provider wirken erst bei der nächsten Anmeldung; vorhandene Sitzungen unter „Alle Sitzungen“ beenden.
 - **Kamerarechte:** `POST /api/admin/users` nimmt optional `restricted` und `cameras` an; fehlende Felder lassen die Auswahl unverändert. `GET` und `PUT /api/admin/camera-groups` lesen und ersetzen die Regeln für SSO-Gruppen. Wird die letzte ausgewählte Kamera gelöscht, sieht das Konto keine Kamera. Die Konfigurationssicherung enthält die Kamerarechte nicht.
-- **Ausfallwarnung:** Kameras melden `alert` mit `offline` oder `stale`. `alertHours` legt die Stunden ohne Aufnahme fest (0–720, 0 = keine Warnung). Es werden keine Nachrichten verschickt.
+- **Ausfallwarnung:** Kameras melden `alert` mit `offline` oder `stale`. `alertHours` legt die Stunden ohne Aufnahme fest (0–720, 0 = keine Warnung). Nachrichten verschickt der Server nur mit einer Adresse unter „Warnungen“, siehe unten.
 - **Kalender:** `GET /api/recording-days?month=JJJJ-MM` liefert je Tag `recorded`, `empty` oder `unknown` und startet keinen Scan.
 - **Speicherprognose:** `GET /api/admin/storage` nennt zusätzlich freien Platz und mittleren Tageszuwachs je Dateisystem. Daraus schätzt die Kameraverwaltung, wie lange der Platz ohne Löschen alter Aufnahmen reicht. Mit zu wenigen Tagen im Index entfällt die Schätzung.
 - **Datenbank:** Die Datenbank wechselt auf Schema 8; vorher entsteht `/data/viewer-before-v8.db`. Ältere Programmversionen starten mit der neuen Datenbank nicht. Für den Rückweg den Viewer anhalten, `viewer.db` samt `viewer.db-wal` und `viewer.db-shm` beiseitelegen und die Sicherung als `viewer.db` verwenden. Änderungen seit dem Umstieg fehlen dann.
+
+## Nachrichten bei Kameraausfall, Tageszeit und QR-Code (ab 0.25.0)
+
+- **Nachrichten:** Der Server prüft die Kameras jede Minute und schickt Änderungen per `POST` an die Adresse unter „Warnungen“. Er meldet nicht erreichbare Aufnahmeordner und, bei eingeschalteter automatischer Indexierung, fehlende Aufnahmen nach der je Kamera eingestellten Zeit. Eine Änderung wird erst gemeldet, wenn zwei Prüfungen nacheinander sie bestätigen. Mehrere Kameras stehen in einer Nachricht. Schlägt die Zustellung fehl, versucht es die nächste Prüfung erneut. Nach einem Neustart meldet der Server noch bestehende Ausfälle erneut; endet ein Ausfall, während der Server steht, fehlt die Entwarnung.
+- **Format:** JSON enthält `event` (`camera_alert`, `camera_ok` oder `test`), `message`, `time` und `cameras` mit `id`, `name`, `state` (`offline`, `stale`, `ok`) und `lastRecording`. Das Textformat sendet nur die Meldung. Antworten außerhalb von 200–299 gelten als Fehler, Weiterleitungen werden nicht verfolgt.
+- **Adresse:** Sie kann ein Token enthalten und wird deshalb wie das OIDC-Secret verschlüsselt gespeichert, nie zurückgegeben und nicht in die Konfigurationssicherung geschrieben; sichtbar bleibt nur der Rechnername. Es gibt keine Umgebungsvariable dafür. `POST /api/admin/notifications/test` sendet eine Testnachricht.
+- **Rückweg:** Ältere Programmversionen kennen diese Einstellungen nicht und starten nicht, solange sie gespeichert sind. Vor einem Wechsel zurück unter „Warnungen“ die Adresse entfernen.
+- **Suche nach Tageszeit:** `GET /api/search` nimmt `timeFrom` und `timeTo` als `HH:MM` in Berliner Zeit an, Sommerzeit eingeschlossen. Fehlt eine Seite, gilt Mitternacht.
+- **QR-Code:** Der zweite Faktor lässt sich per QR-Code einrichten. Der Browser erzeugt ihn selbst; das Geheimnis geht an keinen fremden Dienst.

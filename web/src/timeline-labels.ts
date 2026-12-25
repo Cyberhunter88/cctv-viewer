@@ -14,5 +14,16 @@ export function fitLabel(name:string,maxWidth:number,measure:(text:string)=>numb
  }
  return chars[0]+'…';
 }
+/** Room between a camera name and its track, and at the right end of the track. */
+const LABEL_GAP=18;
+export const TIMELINE_RIGHT=15;
+/**
+ * Width of the label column. Phones keep the narrow column so the track stays usable; wider
+ * timelines grow it up to 200 px, so camera names are only shortened when they are really long.
+ */
+export function labelColumn(names:string[],width:number,measure:(text:string)=>number):number{
+ if(width<700)return 85;
+ return Math.min(200,Math.max(85,...names.map(name=>Math.ceil(measure(name))+LABEL_GAP)));
+}
 /** Hour labels of the day overview; they match the two-hour steps of the full-day timeline where room allows. */
 export function overviewParts(width:number):number{return width>=600?12:width>=360?6:4}

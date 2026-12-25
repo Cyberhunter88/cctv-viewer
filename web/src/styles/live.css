@@ -15,7 +15,10 @@
  .live-tile:not(.expanded,:fullscreen) .live-tile-status { position:absolute; top:34px; left:var(--space-3); color:var(--video-text); font-family:var(--font); font-size:12px; text-shadow:0 1px 2px #000c; }
  .live-tile .tile-footer { flex-wrap:wrap; }
  .live-quality-hint { flex-basis:100%; order:3; margin:0; color:inherit; font-family:var(--font); }
- .live-tile .tile-actions select { min-height:44px; max-width:100%; min-width:0; padding:6px 10px; border-color:#ffffff59; border-radius:var(--radius); background-color:#000000a0; color:var(--video-text); font-size:13px; pointer-events:auto; }
+ .live-tile .tile-actions .zoom-toggle[aria-expanded=true] { background:var(--accent); color:var(--accent-ink); }
+ /* Narrow tiles break the row instead of pushing a button out of the picture. */
+ .live-tile .tile-actions { flex-wrap:wrap; justify-content:flex-end; }
+ .live-tile .tile-actions select { min-height:44px; max-width:100%; min-width:0; padding:6px 30px 6px 10px; border-color:#ffffff59; border-radius:var(--radius); background-color:#000000a0; color:var(--video-text); font-size:13px; pointer-events:auto; }
  .live-tile .tile-actions option { background:var(--panel); color:var(--text); }
  .camera-tile .tile-actions :is(.tile-reconnect) { width:44px; padding:0; }
  .live-tile.expanded { z-index:1000; }
@@ -45,7 +48,7 @@
   .live-tile:not(.expanded,:fullscreen) .live-tile-status { left:var(--space-2); }
   .live-tile:not(.expanded,:fullscreen) .tile-actions { width:100%; }
   .live-tile:not(.expanded,:fullscreen) .tile-actions select { margin-right:auto; border-color:transparent; background-color:var(--surface); color:var(--text); }
-  .live-tile:not(.expanded,:fullscreen) .tile-actions button:not([aria-pressed=true]) { background:transparent; color:var(--text); }
+  .live-tile:not(.expanded,:fullscreen) .tile-actions button:not([aria-pressed=true],[aria-expanded=true]) { background:transparent; color:var(--text); }
   .live-tile:not(.expanded,:fullscreen) .tile-actions svg { filter:none; }
   .share-url-row { flex-wrap:wrap; }
  }

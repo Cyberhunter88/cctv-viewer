@@ -1,5 +1,5 @@
 import {clamp,clock,coverage,gaps,type Recording} from './timeline';
-import {MIN_RECORD_WIDTH,fitLabel,overviewParts} from './timeline-labels';
+import {MIN_RECORD_WIDTH,TIMELINE_RIGHT,fitLabel,labelColumn,overviewParts} from './timeline-labels';
 
 interface CameraTrack {id:string;name:string;viewMode?:string}
 interface TimelineFrame {
@@ -11,7 +11,7 @@ interface TimelineFrame {
 
 export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasElement){
  const timelineLayer=document.createElement('canvas'),overviewLayer=document.createElement('canvas');
- let timelineKey='',overviewKey='',timelineRecords:Recording[]|undefined,overviewRecords:Recording[]|undefined;
+ let left=85,timelineKey='',overviewKey='',timelineRecords:Recording[]|undefined,overviewRecords:Recording[]|undefined;
  function colors(){
   const css=getComputedStyle(document.documentElement);
   return Object.fromEntries(['line','muted','track','record','gap','cursor','panel'].map(key=>[key,css.getPropertyValue('--timeline-'+key).trim()]));
@@ -77,11 +77,13 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   if(viewport.style.height!==viewportHeight)viewport.style.height=viewportHeight;
   if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.height=height+'px'}
   const ctx=canvas.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-  const left=85,right=width-15,area=right-left,span=viewEnd-viewStart,x=(time:number)=>left+(time-viewStart)/span*area;
-  const intervals=[60,300,600,1800,3600,7200,14400,21600],interval=intervals.find(seconds=>span/seconds<area/65)||21600;
   const key=[width,height,dpr,viewStart,viewEnd,frame.since??0,...cameras.map(camera=>camera.id+':'+camera.name+':'+camera.viewMode)].join('/');
-  if(timelineKey!==key||timelineRecords!==records){
-   ctx.font='11px system-ui';ctx.textAlign='center';
+  const changed=timelineKey!==key||timelineRecords!==records;
+  if(changed){ctx.font='11px system-ui';left=labelColumn(cameras.map(camera=>camera.name),width,text=>ctx.measureText(text).width)}
+  const area=width-TIMELINE_RIGHT-left,span=viewEnd-viewStart,x=(time:number)=>left+(time-viewStart)/span*area;
+  if(changed){
+   const intervals=[60,300,600,1800,3600,7200,14400,21600],interval=intervals.find(seconds=>span/seconds<area/65)||21600;
+   ctx.textAlign='center';
    for(let time=Math.ceil(viewStart/interval)*interval;time<=viewEnd;time+=interval){
     const position=x(time);
     ctx.strokeStyle=palette.line;
@@ -116,5 +118,6 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   const hours=span/3600,label=hours>=1?`${Math.round(hours*10)/10} Std.`:`${Math.round(span/60)} Min.`,zoomLabel=document.getElementById('zoom-label')!;
   if(zoomLabel.textContent!==label)zoomLabel.textContent=label;
  }
- return {draw,invalidate:()=>{timelineKey='';overviewKey=''}};
+ /** The drawn track, so pointer positions translate into the same times. */
+ return {draw,track:()=>({left,right:TIMELINE_RIGHT}),invalidate:()=>{timelineKey='';overviewKey=''}};
 }

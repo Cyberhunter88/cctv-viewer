@@ -8,7 +8,7 @@ interface Context {
  snapshot:()=>unknown;restore:(snapshot:unknown)=>void;
  notifyAction:(message:string,label:string,run:()=>void)=>void;
 }
-// Personal settings pages. Every valid change applies at once and is saved to the account;
+// Personal settings page. Every valid change applies at once and is saved to the account;
 // number fields wait until typing pauses, invalid values are never stored.
 export function initPreferencesDialog(c:Context){
  const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -45,12 +45,7 @@ export function initPreferencesDialog(c:Context){
   if(theme!==c.state.theme){c.state.theme=theme;window.dispatchEvent(new CustomEvent('themecommit',{detail:theme}))}
   applyPreferences();c.renderCameras();persist();
  }
- for(const tab of ['appearance','playback'])registerPage('settings/'+tab,{element:preferences,group:'preferences',title:tab==='appearance'?'Darstellung':'Wiedergabe',enter:()=>{
-  syncPreferences();
-  status.textContent='';
-  $('preferences-title').textContent=tab==='appearance'?'Darstellung':'Wiedergabe';
-  for(const section of preferences.querySelectorAll<HTMLElement>('[data-preference-page]'))section.hidden=section.dataset.preferencePage!==tab
- },
+ registerPage('settings/playback',{element:preferences,title:'Ansicht',enter:()=>{syncPreferences();status.textContent=''},
   // A value typed just before leaving is still stored.
   leave:()=>{if(typingTimer!==undefined)commit();return true}});
  on('preferences-close',goBack);

@@ -5,7 +5,7 @@ async function login(page:Page){await page.goto('/');await page.locator('#login-
 
 // Automatic WCAG 2.2 A/AA checks on the main pages. Findings of critical or serious impact fail the test.
 const tags=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
-const pages=['recordings','live','search','settings/appearance','settings/playback','settings/account','settings/sessions','admin/cameras','admin/users','admin/audit','admin/oidc','admin/operation'];
+const pages=['recordings','live','search','settings/playback','settings/account','settings/sessions','admin/cameras','admin/users','admin/audit','admin/oidc','admin/operation','admin/notifications','admin/backup'];
 for(const theme of ['light','dark'] as const){
  test(`no serious accessibility violations in ${theme} theme`,async({page})=>{
   await page.emulateMedia({colorScheme:theme});
@@ -25,7 +25,7 @@ for(const theme of ['light','dark'] as const){
 }
 
 // The redesign must hold on phones as well.
-const phonePages=['recordings','live','search','settings/appearance','admin/cameras','admin/users'];
+const phonePages=['recordings','live','search','settings/playback','admin/cameras','admin/users'];
 for(const theme of ['light','dark'] as const){
  test(`no serious accessibility violations on a phone (${theme})`,async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.emulateMedia({colorScheme:theme});

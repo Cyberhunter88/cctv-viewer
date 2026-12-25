@@ -5,7 +5,9 @@ import {formGuard} from '../navigation.ts';
 export type ManagementContext = {
   api: <T>(url: string, options?: RequestInit) => Promise<T>;
   getSession: () => {name: string; role: string; kind: string};
-  getCameras: () => {id: string; name: string}[];
+  getCameras: () => {id: string; name: string; alertHours?: number; alert?: string}[];
+  /** Loads cameras and the shown day again after the camera definitions changed. */
+  camerasChanged: () => Promise<void>;
   getCursor: () => number;
   notify: (message: string) => void;
 };
@@ -21,6 +23,25 @@ export const roleLabel = (role: string) => (role === 'admin' ? 'Administrator' :
 
 export function formatDateTime(epoch: number): string {
   return new Date(epoch * 1000).toLocaleString('de-DE');
+}
+
+/** Text of a list row: what it is about, a quiet second line and optionally a state worth noticing. */
+export function entryText(title: string, details: string[], state?: {text: string; error?: boolean}): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'entry-text';
+  const name = document.createElement('strong');
+  name.textContent = title;
+  const detail = document.createElement('span');
+  detail.textContent = details.filter(Boolean).join(' · ');
+  box.append(name);
+  if (state) {
+    const badge = document.createElement('span');
+    badge.className = 'entry-state' + (state.error ? ' is-error' : '');
+    badge.textContent = state.text;
+    box.append(badge);
+  }
+  box.append(detail);
+  return box;
 }
 
 // The error element of an action decides which page is marked busy while it runs.
@@ -79,7 +100,8 @@ export function createManagement(c: ManagementContext, formIds: string[]): Manag
     return button;
   }
 
-  // Every form offers to discard its own changes next to the submit button.
+  // Every form offers to discard its own changes next to the submit button, both in one row.
+  // CSS shows the button only while there is something to discard.
   for (const [id, guard] of Object.entries(guards)) {
     const discard = document.createElement('button');
     discard.type = 'button';
@@ -88,7 +110,14 @@ export function createManagement(c: ManagementContext, formIds: string[]): Manag
     discard.onclick = () => {
       if (!busy && guard.leave()) c.notify('Änderungen verworfen.');
     };
-    $<HTMLFormElement>(id).querySelector('button[type=submit]')!.before(discard);
+    const submit = $<HTMLFormElement>(id).querySelector<HTMLButtonElement>('button[type=submit]')!;
+    if (!submit.parentElement!.classList.contains('dialog-actions')) {
+      const row = document.createElement('div');
+      row.className = 'dialog-actions';
+      submit.replaceWith(row);
+      row.append(submit);
+    }
+    submit.before(discard);
   }
 
   return {

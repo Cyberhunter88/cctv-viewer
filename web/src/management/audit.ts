@@ -1,5 +1,5 @@
 import {goBack, registerPage} from '../navigation.ts';
-import {$, formatDateTime, type Management} from './shared.ts';
+import {$, entryText, formatDateTime, type Management} from './shared.ts';
 
 type AuditEntry = {time: number; actor: string; action: string; target: string; ip: string; ok: boolean};
 
@@ -34,6 +34,7 @@ const auditActions: Record<string, string> = {
   'camera.delete': 'Kamera gelöscht',
   'camera-groups.save': 'Kamerarechte für SSO-Gruppen gespeichert',
   'alert.test': 'Testwarnung gesendet',
+  'notify.test': 'Testnachricht gesendet',
   'backup.export': 'Sicherung exportiert',
   'backup.import': 'Sicherung importiert',
   'totp.enable': 'Zweiten Faktor aktiviert',
@@ -42,15 +43,11 @@ const auditActions: Record<string, string> = {
 };
 
 const describe = (entry: AuditEntry) =>
-  formatDateTime(entry.time) +
-  ' · ' +
-  (auditActions[entry.action] || entry.action) +
-  (entry.target ? ' · ' + entry.target : '') +
-  ' · ' +
-  (entry.actor || 'unbekannt') +
-  ' · ' +
-  entry.ip +
-  (entry.ok ? '' : ' · fehlgeschlagen');
+  entryText(
+    (auditActions[entry.action] || entry.action) + (entry.target ? ' · ' + entry.target : ''),
+    [formatDateTime(entry.time), entry.actor || 'unbekannt', entry.ip],
+    entry.ok ? undefined : {text: 'fehlgeschlagen', error: true},
+  );
 
 export function initAudit(m: Management) {
   const {c, run} = m;
@@ -69,9 +66,9 @@ export function initAudit(m: Management) {
       offset += result.entries.length;
       if (!offset) list.textContent = 'Keine Einträge.';
       for (const entry of result.entries) {
-        const row = document.createElement('p');
+        const row = document.createElement('div');
         row.className = 'session-entry';
-        row.textContent = describe(entry);
+        row.append(describe(entry));
         list.append(row);
       }
       $('audit-more').hidden = !result.hasMore;

@@ -1,4 +1,4 @@
-export type ControlIcon = 'expand' | 'collapse' | 'sound' | 'muted' | 'play' | 'pause' | 'back' | 'forward' | 'reconnect' | 'pip' | 'target';
+export type ControlIcon = 'expand' | 'collapse' | 'sound' | 'muted' | 'play' | 'pause' | 'back' | 'forward' | 'reconnect' | 'pip' | 'target' | 'history';
 const paths: Record<ControlIcon, string> = {
   expand: 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5',
   collapse: 'M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5',
@@ -10,6 +10,7 @@ const paths: Record<ControlIcon, string> = {
   forward: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4',
   reconnect: 'M20 11a8 8 0 0 0-14.6-4M4 4v4h4m-4 5a8 8 0 0 0 14.6 4M20 20v-4h-4',
   pip: 'M3 5h18v14H3zM12 12h7v5h-7z',
+  history: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4m4 0v4.5l3 1.8',
   target: 'M12 3v4m0 10v4M3 12h4m10 0h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
 };
 

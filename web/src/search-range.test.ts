@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {searchRange} from './search-range.ts';
+import {durationLabel,searchRange} from './search-range.ts';
 
 // 2026-11-14 20:30:15 in Berlin (UTC+1).
 const now=Date.UTC(2026,10,14,19,30,15)/1000;
@@ -13,4 +13,8 @@ test('quick search ranges use Berlin wall-clock values',()=>{
 test('ranges across the daylight saving change keep the elapsed time',()=>{
  // 2026-03-29 12:00 CEST is 24 hours after 2026-03-28 11:00 CET.
  assert.equal(searchRange('24h',Date.UTC(2026,2,29,10,0,0)/1000).from,'2026-03-28T11:00:00');
+});
+test('recording lengths read as minutes and hours',()=>{
+ assert.equal(durationLabel(29.6),'30 Sek.');assert.equal(durationLabel(60),'1 Min.');assert.equal(durationLabel(303),'5 Min. 3 Sek.');
+ assert.equal(durationLabel(3600),'1 Std.');assert.equal(durationLabel(4830),'1 Std. 20 Min.');assert.equal(durationLabel(-1),'0 Sek.');
 });

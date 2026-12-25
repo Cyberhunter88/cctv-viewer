@@ -67,6 +67,10 @@ func configWithValues(c Config, v map[string]json.RawMessage) (Config, error) {
 			target = &c.AdminGroups
 		case "encoder":
 			target = &c.Encoder
+		case "notifyURL":
+			target = &c.NotifyURL
+		case "notifyFormat":
+			target = &c.NotifyFormat
 		case "autoScanMinutes", "hlsTempMB", "scanInterval", "cacheMB", "maxTranscoders", "sessionMinutes":
 			var n int64
 			if e := json.Unmarshal(b, &n); e != nil {
@@ -120,6 +124,12 @@ func configWithValues(c Config, v map[string]json.RawMessage) (Config, error) {
 	if !slices.Contains(encoders, c.Encoder) {
 		return c, errors.New("Encoder: software, vaapi oder qsv")
 	}
+	if c.NotifyFormat != notifyJSON && c.NotifyFormat != notifyText {
+		return c, errors.New("Format der Benachrichtigung: json oder text")
+	}
+	if e := validNotifyURL(c.NotifyURL); e != nil {
+		return c, e
+	}
 	if !c.LocalAdmin && c.OIDCIssuer == "" {
 		return c, errors.New("Mindestens eine Anmeldung erforderlich")
 	}
@@ -168,7 +178,7 @@ func (a *App) getSettings(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.overrides["oidcSecret"]; ok {
 		source["oidcSecret"] = "Weboberfläche"
 	}
-	jsonOut(w, 200, map[string]any{"version": a.settingsVersion, "values": settingsValues(c), "sources": source, "secretSet": c.OIDCSecret != "", "external": map[string]any{"baseURL": c.BaseURL, "recordingsDir": c.RecordingsDir, "dataDir": c.DataDir, "address": c.Address, "trustedProxies": c.TrustedProxies}})
+	jsonOut(w, 200, map[string]any{"version": a.settingsVersion, "values": settingsValues(c), "sources": source, "secretSet": c.OIDCSecret != "", "notify": notifySettings(c), "external": map[string]any{"baseURL": c.BaseURL, "recordingsDir": c.RecordingsDir, "dataDir": c.DataDir, "address": c.Address, "trustedProxies": c.TrustedProxies}})
 }
 func (a *App) saveSettings(w http.ResponseWriter, r *http.Request) {
 	var in settingsInput
@@ -186,7 +196,7 @@ func (a *App) saveSettings(w http.ResponseWriter, r *http.Request) {
 		v[k] = b
 	}
 	for _, k := range in.Reset {
-		if k != "oidcSecret" {
+		if k != "oidcSecret" && k != "notifyURL" && k != "notifyFormat" {
 			if _, ok := settingsValues(a.envCfg)[k]; !ok {
 				fail(w, 400, "Unbekannte Einstellung")
 				return

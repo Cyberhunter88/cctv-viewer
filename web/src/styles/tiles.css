@@ -36,7 +36,7 @@
  .camera-tile .tile-actions button { display:inline-flex; align-items:center; justify-content:center; flex:none; height:44px; padding:0 12px; border:1px solid transparent; border-radius:22px; background:transparent; color:var(--video-text); font-size:13px; font-weight:600; white-space:nowrap; pointer-events:auto; }
  .camera-tile .tile-actions button:hover { background:#ffffff2e; }
  .camera-tile .tile-actions .zoom-toggle { background:#0000008c; }
- .camera-tile .tile-actions :is(.tile-audio,.tile-expand,.tile-pip) { width:44px; padding:0; }
+ .camera-tile .tile-actions :is(.tile-audio,.tile-expand,.tile-pip,.tile-replay) { width:44px; padding:0; }
  .camera-tile .tile-actions button[hidden] { display:none; }
  .camera-tile .tile-actions button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); }
  .tile-actions svg { width:20px; height:20px; filter:drop-shadow(0 1px 2px #000c); }
@@ -103,7 +103,7 @@
   /* Small pictures keep room for the retry button. */
   .tile-message { inset-block:36px 0; }
   .tile-message:is(.error,:has(.tile-jump)) .symbol { display:none; }
-  .tile-footer > span:nth-child(2),.camera-tile:not(.expanded,:fullscreen) .tile-footer:has(.zoom-toggle) > span:first-child { display:none; }
+  .tile-footer > span:nth-child(2),.camera-tile:not(.live-tile,.expanded,:fullscreen) .tile-footer:has(.zoom-toggle) > span:first-child { display:none; }
   .camera-tile.expanded { inset:0; border-radius:0; }
   /* Upright and enlarged: the time moves above the buttons instead of being squeezed. */
   .camera-tile:is(.expanded,:fullscreen) .tile-footer { flex-wrap:wrap; }

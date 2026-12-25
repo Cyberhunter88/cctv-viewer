@@ -1,30 +1,40 @@
 import {navigate, currentPage} from '../navigation.ts';
 import {$, field, type Management} from './shared.ts';
+import {initNotifications} from './notifications.ts';
 
 type Settings = {
   version: number;
   values: Record<string, unknown>;
   sources: Record<string, string>;
   secretSet: boolean;
+  notify: {set: boolean; host: string; format: string};
   external: Record<string, unknown>;
 };
 type Profile = {scale: number; fps: number; bitrate: number};
 
 export const oidcPanel = `
-<section id="oidc-panel" hidden>
-  <h3>Anmeldung/OIDC</h3>
-  <p>SSO-Konten beim Identity Provider verwalten. Änderungen werden erst nach einer erfolgreichen Administrator-Testanmeldung aktiviert.</p>
+<section id="oidc-panel" class="settings-cards" hidden>
+  <p class="muted">SSO-Konten beim Identity Provider verwalten. Änderungen werden erst nach einer erfolgreichen Administrator-Testanmeldung aktiviert.</p>
   <form id="oidc-form" class="settings-form">
-    <label><input name="localLogin" type="checkbox"> Lokale Anmeldung aktiv</label>
-    <label>OIDC-Issuer<input name="oidcIssuer" type="url" placeholder="https://auth.example.org/"><small>Leer bedeutet OIDC deaktiviert.</small></label>
-    <label>Client-ID<input name="oidcClientId" autocomplete="off"></label>
-    <label>Neues Client-Secret<input name="oidcSecret" type="password" autocomplete="new-password"><small id="secret-status"></small></label>
-    <label>Gruppen-Claim<input name="oidcGroupClaim"></label>
-    <label>Erlaubte Gruppen<input name="allowedGroups"><small>Durch Komma getrennte exakte Werte.</small></label>
-    <label>Administratorgruppen<input name="adminGroups"></label>
-    <label>Erlaubte Subjects<input name="allowedSubjects"></label>
-    <label>Administrator-Subjects<input name="adminSubjects"></label>
-    <p id="oidc-callback" class="muted"></p>
+    <fieldset aria-labelledby="oidc-local-title">
+      <h3 id="oidc-local-title">Lokale Anmeldung</h3>
+      <label><input name="localLogin" type="checkbox"> Lokale Anmeldung aktiv</label>
+    </fieldset>
+    <fieldset aria-labelledby="oidc-provider-title">
+      <h3 id="oidc-provider-title">Anbieter</h3>
+      <label>OIDC-Issuer<input name="oidcIssuer" type="url" placeholder="https://auth.example.org/"><small>Leer bedeutet OIDC deaktiviert.</small></label>
+      <label>Client-ID<input name="oidcClientId" autocomplete="off"></label>
+      <label>Neues Client-Secret<input name="oidcSecret" type="password" autocomplete="new-password"><small id="secret-status"></small></label>
+      <p id="oidc-callback" class="setting-help"></p>
+    </fieldset>
+    <fieldset aria-labelledby="oidc-access-title">
+      <h3 id="oidc-access-title">Freigaben</h3>
+      <label>Gruppen-Claim<input name="oidcGroupClaim"></label>
+      <label>Erlaubte Gruppen<input name="allowedGroups"><small>Durch Komma getrennte exakte Werte.</small></label>
+      <label>Administratorgruppen<input name="adminGroups"></label>
+      <label>Erlaubte Subjects<input name="allowedSubjects"></label>
+      <label>Administrator-Subjects<input name="adminSubjects"></label>
+    </fieldset>
     <button type="submit" class="button primary">Anmeldung speichern und prüfen</button>
   </form>
   <a id="oidc-test-link" class="button primary" hidden>Administrator-Testanmeldung starten</a>
@@ -44,34 +54,29 @@ export function durationText(minutes: number): string {
 const numberField = (label: string, name: string, min: number, max: number, unit = '', unitName = unit) => `
       <label class="number-field">${label}<span class="input-unit"><input name="${name}" type="number" min="${min}" max="${max}" inputmode="numeric" required${unit ? ` aria-describedby="${name}-unit"` : ''}>${unit ? `<span id="${name}-unit"><span aria-hidden="true">${unit}</span><span class="sr-only">in ${unitName}</span></span>` : ''}</span></label>`;
 
-const profileFields = (legend: string, prefix: string) => `
-    <fieldset class="number-group">
-      <legend>Profil ${legend}</legend>
+const profileFields = (title: string, prefix: string) => `
+    <fieldset class="number-group" aria-labelledby="${prefix}-title">
+      <h3 id="${prefix}-title">Profil ${title}</h3>
       ${numberField('Skalierung', prefix + 'Scale', 20, 100, '%', 'Prozent')}
       ${numberField('Bildrate', prefix + 'FPS', 2, 30, 'FPS', 'Bildern pro Sekunde')}
       ${numberField('Bitrate', prefix + 'Bitrate', 100, 8000, 'kbit/s', 'Kilobit pro Sekunde')}
     </fieldset>`;
 
 export const operationPanel = `
-<section id="operation-panel" class="operation-panel" hidden>
-  <section class="operation-card operation-status" aria-labelledby="operation-status-title">
+<section id="operation-panel" class="settings-cards" hidden>
+  <section class="settings-card" aria-labelledby="operation-status-title">
     <h3 id="operation-status-title">Aktueller Zustand</h3>
     <dl id="operation-metrics" class="metric-list"></dl>
     <p id="operation-metrics-hint" class="setting-help"></p>
   </section>
-  <section class="operation-card operation-backup" aria-labelledby="operation-backup-title">
-    <h3 id="operation-backup-title">Konfigurationssicherung</h3>
-    <p class="setting-help">Kameras und Einstellungen ohne Passwörter und Zugangsdaten.</p>
-    <a id="backup-download" class="button secondary" href="/api/admin/backup" download>Sicherung herunterladen</a>
-  </section>
   <form id="operation-form" class="settings-form">
-    <fieldset>
-      <legend>Indexierung</legend>
+    <fieldset aria-labelledby="operation-index-title">
+      <h3 id="operation-index-title">Indexierung</h3>
       <label><input name="autoScan" type="checkbox"> Heute automatisch indexieren</label>
       ${numberField('Indexintervall', 'autoScanMinutes', 1, 10080, 'Min.', 'Minuten')}
     </fieldset>
-    <fieldset>
-      <legend>Umwandlung und Zwischenspeicher</legend>
+    <fieldset aria-labelledby="operation-encoding-title">
+      <h3 id="operation-encoding-title">Umwandlung und Zwischenspeicher</h3>
       <div class="number-group">
         ${numberField('Cachebudget', 'cacheMB', 32, 65536, 'MiB', 'Mebibyte')}
         ${numberField('Temporärer Videospeicher', 'hlsTempMB', 16, 4096, 'MiB', 'Mebibyte')}
@@ -81,18 +86,12 @@ export const operationPanel = `
     </fieldset>
     ${profileFields('Ausgewogen', 'balanced')}
     ${profileFields('Schnell', 'fast')}
-    <fieldset>
-      <legend>Anmeldung</legend>
+    <fieldset aria-labelledby="operation-session-title">
+      <h3 id="operation-session-title">Anmeldung</h3>
       <label>Angemeldet bleiben<select name="sessionMinutes" data-number>${sessionDurations.map(minutes => `<option value="${minutes}">${durationText(minutes)}</option>`).join('')}</select><small>So lange bleibt eine Anmeldung ohne Nutzung gültig. Jede Nutzung verlängert sie, nach 90 Tagen ist immer eine neue Anmeldung nötig.</small></label>
     </fieldset>
     <button type="submit" class="button primary">Betrieb speichern</button>
   </form>
-  <section class="storage-info">
-    <h3>Geschützte Zugangsdaten</h3>
-    <p class="setting-help">Kamerazugangsdaten, Freigabepasswort und gespeicherte Anmeldeseinstellungen werden verschlüsselt gespeichert. Für eine Wiederherstellung Datenbank und Schlüsseldatei gemeinsam sichern.</p>
-  </section>
-  <h3>Extern konfigurierte Werte</h3>
-  <pre id="external-settings"></pre>
 </section>`;
 
 const labels: Record<string, string> = {
@@ -107,7 +106,6 @@ const labels: Record<string, string> = {
   adminSubjects: 'Administrator-Subjects',
   autoScan: 'Automatische Indexierung',
   autoScanMinutes: 'Indexintervall',
-  scanInterval: 'Technischer Scanintervall',
   cacheMB: 'Cachebudget',
   maxTranscoders: 'Gleichzeitige Umwandlungen',
   hlsTempMB: 'Temporärer Videospeicher',
@@ -128,7 +126,9 @@ const externalLabels: Record<string, string> = {
 const listKeys = ['allowedGroups', 'adminGroups', 'allowedSubjects', 'adminSubjects'];
 const profiles = ['balanced', 'fast'];
 const profileKeys = [['Scale', 'scale'], ['FPS', 'fps'], ['Bitrate', 'bitrate']] as const;
-const settingsForms = ['oidc-form', 'operation-form'];
+const settingsForms = ['oidc-form', 'operation-form', 'notifications-form'];
+// Read for old configurations only; nothing uses the value any more.
+const retired = ['scanInterval'];
 
 const isOIDCSetting = (key: string) => key === 'localLogin' || key.startsWith('oidc') || listKeys.includes(key);
 const listText = (value: unknown) => (Array.isArray(value) ? value.join(', ') : String(value ?? ''));
@@ -137,6 +137,7 @@ export function initRuntimeSettings(m: Management) {
   const {c, guards, run, actionButton} = m;
   const admin = $('management-dialog');
   let settings: Settings;
+  const notifications = initNotifications(m, change => save(change));
 
   function fillForms() {
     for (const id of settingsForms) {
@@ -165,19 +166,25 @@ export function initRuntimeSettings(m: Management) {
     $('secret-status').textContent = settings.secretSet
       ? 'Secret vorhanden (' + settings.sources.oidcSecret + '); leer lassen, um es beizubehalten.'
       : 'Noch kein Secret vorhanden.';
+    notifications.show(settings.notify, !!settings.values.autoScan);
   }
 
   function renderExternal() {
-    $('external-settings').textContent = Object.entries(settings.external)
-      .map(([key, value]) => (externalLabels[key] || key) + ': ' + listText(value))
-      .join('\n');
+    $('external-settings').replaceChildren(...Object.entries(settings.external).flatMap(([key, value]) => {
+      const name = document.createElement('dt');
+      const text = document.createElement('dd');
+      name.textContent = externalLabels[key] || key;
+      text.textContent = listText(value) || 'nicht gesetzt';
+      return [name, text];
+    }));
     $('oidc-callback').textContent = 'Callback-URL: ' + settings.external.baseURL + '/auth/oidc/callback';
   }
 
-  // Each value shows where it comes from and can fall back to its environment value.
+  // Each value shows where it comes from; one saved here can fall back to its environment value.
   function renderSources() {
     $('settings-sources').replaceChildren();
     for (const [key, source] of Object.entries(settings.sources)) {
+      if (retired.includes(key)) continue;
       const row = document.createElement('div');
       row.className = 'source-row';
       row.dataset.settingsSection = isOIDCSetting(key) ? 'oidc' : 'operation';
@@ -188,7 +195,9 @@ export function initRuntimeSettings(m: Management) {
         if (!guards[form].leave()) return;
         await run('settings-error', () => save({values: {}, reset: [key]}));
       });
-      row.append(text, reset);
+      row.append(text);
+      // A value that already comes from the environment has nothing to reset.
+      if (source === 'Weboberfläche') row.append(reset);
       $('settings-sources').append(row);
     }
     const section = currentPage().split('/')[1];
@@ -234,7 +243,7 @@ export function initRuntimeSettings(m: Management) {
       }
       if (!(entry instanceof HTMLInputElement)) continue;
       const key = entry.name;
-      if (key === 'oidcSecret' && !entry.value) continue;
+      if ((key === 'oidcSecret' || key === 'notifyURL') && !entry.value) continue;
       if (entry.type === 'checkbox') values[key] = entry.checked;
       else if (entry.type === 'number') values[key] = Number(entry.value);
       else if (listKeys.includes(key)) values[key] = entry.value.split(',').map(value => value.trim()).filter(Boolean);

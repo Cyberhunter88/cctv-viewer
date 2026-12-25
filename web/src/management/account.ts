@@ -1,4 +1,5 @@
 import {navigate, goBack, registerPage} from '../navigation.ts';
+import {qrCode} from '../qr-code.ts';
 import {$, field, roleLabel, type Management} from './shared.ts';
 
 export const accountPage = `
@@ -8,27 +9,33 @@ export const accountPage = `
     <button type="button" id="password-close" class="button secondary" aria-label="Zurück"></button>
   </div>
   <p id="account-info" class="muted"></p>
-  <form id="password-form" class="settings-form">
+  <form id="password-form" class="settings-form settings-card">
+    <h3>Passwort ändern</h3>
     <label>Bisheriges Passwort<input name="current" type="password" autocomplete="current-password" required maxlength="1024"></label>
     <label>Neues Passwort<input name="password" type="password" autocomplete="new-password" required minlength="14" maxlength="1024"></label>
     <button type="submit" class="button primary">Passwort ändern und abmelden</button>
   </form>
   <p id="password-error" class="error" role="alert"></p>
-  <section id="totp-section" class="storage-info" hidden aria-labelledby="totp-title">
+  <section id="totp-section" class="settings-card" hidden aria-labelledby="totp-title">
     <h3 id="totp-title">Zweiter Faktor</h3>
     <p id="totp-status" class="setting-help" role="status"></p>
     <button id="totp-start" type="button" class="button secondary" hidden>Zweiten Faktor einrichten</button>
     <form id="totp-enable-form" class="settings-form" hidden>
-      <p class="setting-help">Schlüssel in der Authenticator-App eintragen (zeitbasiert, 6 Stellen, 30 Sekunden) und den angezeigten Code bestätigen.</p>
-      <label>Schlüssel<input id="totp-secret" readonly autocomplete="off" spellcheck="false"></label>
-      <label>Einrichtungsadresse<input id="totp-uri" readonly autocomplete="off" spellcheck="false"></label>
+      <p class="setting-help">QR-Code mit der Authenticator-App scannen und den angezeigten Code bestätigen. Der QR-Code wird nur in diesem Browser erzeugt.</p>
+      <div id="totp-qr" class="totp-qr"></div>
+      <details>
+        <summary>Schlüssel von Hand eintragen</summary>
+        <p class="setting-help">Zeitbasiert, 6 Stellen, 30 Sekunden.</p>
+        <label>Schlüssel<input id="totp-secret" readonly autocomplete="off" spellcheck="false"></label>
+        <label>Einrichtungsadresse<input id="totp-uri" readonly autocomplete="off" spellcheck="false"></label>
+      </details>
       <label>Bestätigungscode<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]{6,7}" required></label>
       <label>Passwort zur Bestätigung<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
-      <button type="submit" class="button primary">Zweiten Faktor aktivieren</button>
+      <div class="dialog-actions"><button type="submit" class="button primary">Zweiten Faktor aktivieren</button></div>
     </form>
     <form id="totp-disable-form" class="settings-form" hidden>
       <label>Passwort zur Bestätigung<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
-      <button type="submit" class="button secondary">Zweiten Faktor entfernen</button>
+      <div class="dialog-actions"><button type="submit" class="button secondary">Zweiten Faktor entfernen</button></div>
     </form>
     <p id="totp-error" class="error" role="alert"></p>
   </section>
@@ -56,6 +63,7 @@ export function initAccount(m: Management) {
     disableForm.reset();
     $<HTMLInputElement>('totp-secret').value = setup?.secret.replace(/(.{4})/g, '$1 ').trim() || '';
     $<HTMLInputElement>('totp-uri').value = setup?.uri || '';
+    $('totp-qr').replaceChildren(...(setup ? [qrCode(setup.uri, 'QR-Code für die Authenticator-App')] : []));
   }
 
   async function loadTOTP() {

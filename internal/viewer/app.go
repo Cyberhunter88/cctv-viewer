@@ -47,6 +47,7 @@ type App struct {
 	streams         map[string]*stream
 	encoderActive   int
 	metrics         counters
+	notifyStates    map[string]notifyState
 	cacheMu         sync.Mutex
 	// cacheSize and cacheMeasured remember the last cache walk. Guarded by cacheMu.
 	cacheSize     int64
@@ -116,6 +117,8 @@ func New(ctx context.Context, cfg Config, assets fs.FS) (*App, error) {
 	go a.background()
 	a.work.Add(1)
 	go a.recheckOIDCSessions()
+	a.work.Add(1)
+	go a.watchNotifications()
 	a.live = newLiveService(a)
 	return a, nil
 }

@@ -83,12 +83,11 @@ export async function cameraAction(page:Page,name:string,action:string){
  await entry.locator('summary').click();await entry.getByRole('button',{name:action}).click();
 }
 export async function openNavigation(page:Page,id:string){
- const routes:Record<string,string>={'preferences-button':'settings/appearance','settings-button':'admin/cameras','search-button':'search'};
+ const routes:Record<string,string>={'preferences-button':'settings/playback','settings-button':'admin/cameras','search-button':'search'};
  await openPage(page,routes[id]);
 }
 export async function preferenceControl(page:Page,id:string){
- const appearance=['theme'];
- await openPage(page,'settings/'+(appearance.includes(id)?'appearance':'playback'));
+ await openPage(page,'settings/playback');
  return page.locator('#'+id);
 }
 

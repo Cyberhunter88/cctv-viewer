@@ -15,7 +15,7 @@ type backupUser struct {
 }
 
 // configBackup is the portable configuration. It deliberately omits password
-// hashes, OIDC secrets, live credentials and recordings.
+// hashes, OIDC secrets, the notification address, live credentials and recordings.
 type configBackup struct {
 	Format     int                        `json:"format"`
 	ExportedAt int64                      `json:"exportedAt"`
@@ -42,7 +42,7 @@ func (a *App) backupExport(w http.ResponseWriter, r *http.Request) {
 	}
 	a.settingsMu.Lock()
 	for k, v := range a.overrides {
-		if k != "oidcSecret" {
+		if k != "oidcSecret" && k != "notifyURL" {
 			out.Settings[k] = v
 		}
 	}
@@ -100,12 +100,24 @@ func (a *App) backupImport(w http.ResponseWriter, r *http.Request) {
 		fail(w, 409, "Bitte laufende Indexierung abwarten")
 		return
 	}
+	views := map[string]string{}
+	known, e := a.db.Cameras()
+	if e != nil {
+		fail(w, 500, "Kameras nicht lesbar")
+		return
+	}
+	for _, c := range known {
+		views[c.ID] = c.ViewMode
+	}
 	for _, c := range in.Cameras {
 		if e := a.db.SaveCamera(c); e != nil {
 			fail(w, 500, "Kamera konnte nicht gespeichert werden")
 			return
 		}
 		setAuditTarget(r, c.ID)
+		if view, ok := views[c.ID]; ok && view != c.ViewMode {
+			a.live.invalidate(c.ID)
+		}
 	}
 	a.index.last = map[string]time.Time{}
 	jsonOut(w, 200, map[string]int{"cameras": len(in.Cameras)})

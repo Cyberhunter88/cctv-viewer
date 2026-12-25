@@ -24,6 +24,11 @@ Ist noch für keine Kamera eine Livequelle eingerichtet, führt die leere Livean
 Administratoren direkt zur Einrichtung (ab 0.23.0). Hinweise zur Installation des
 Live-Dienstes sehen nur Administratoren; andere Konten erfahren nur, ob die Liveansicht verfügbar ist.
 
+Das Uhrsymbol in einer Kachel öffnet die Aufnahme dieser Kamera von vor einer Minute. Kameras
+schreiben meist Dateien von mehreren Minuten, und der Index nimmt eine Datei erst auf, wenn
+sie fertig ist. Fehlt die Minute noch, springt der Viewer zum Ende der neuesten Aufnahme und
+sagt das dazu.
+
 ## Kurze Verzögerung
 
 Der Viewer bevorzugt WebRTC, wenn dessen direkter Medienweg erreichbar ist.
@@ -42,7 +47,7 @@ Livestreams prüfen die Anmeldung alle zwei Sekunden; Kamera- und Livekonfigurat
 werden beim Verbindungsaufbau kurz zwischengespeichert und bei Änderungen sofort
 verworfen.
 
-**Schnell** verwendet den Nebenstream ohne Videotranscodierung. Hohe Qualität
+**Schnell** verwendet den Nebenstream ohne Videotranscodierung. **Hoch**
 ist manuell wählbar; nicht unterstützte Codecs führen zurück zum schnellen
 Stream. Insbesondere H.265 ist browserabhängig. Für zuverlässige Wiedergabe
 H.264 verwenden. Browser ohne MediaSource/ManagedMediaSource benötigen einen

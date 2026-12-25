@@ -13,11 +13,12 @@ import {confirmAction} from './confirm-dialog';
 import {setControlIcon} from './control-icon';
 import {allowPolling,followVisibility,initDayLoader,loadDay,refreshCameras,setScan,stopBackground} from './day-loader';
 import {enableTileSwipe} from './expanded-tile';
-import {ordered,refitGrid,visible,visiblePageCapacity} from './grid-layout';
+import {refitGrid,visible} from './grid-layout';
 import {initLiveAdmin} from './live-admin';
 import {initLivePage} from './live-page';
 import {initLogin} from './login';
-import {currentPage,goBack,navigate,registerPage} from './navigation';
+import {continueReplay,replayLastMinute,showMoment} from './moment';
+import {currentPage,goBack,registerPage} from './navigation';
 import {placeSpeed,timelineJump,viewOptionsToggle,watchKeyboard} from './phone-layout';
 import {pause,seek,tileContext,togglePlay,update} from './playback-control';
 import {initPlaybackShortcuts} from './playback-shortcuts';
@@ -53,7 +54,8 @@ popoverMenu($<HTMLDetailsElement>('selection-menu'));
 $('logout').addEventListener('click',()=>{accountMenu.open=false});
 
 const livePage=initLivePage({
- api,cameras:()=>app.cameras,preferences:()=>state,save:saveView,admin:()=>app.session?.role==='admin',notify
+ api,cameras:()=>app.cameras,preferences:()=>state,save:saveView,admin:()=>app.session?.role==='admin',notify,
+ replay:id=>replayLastMinute(id,()=>renderCameras())
 });
 onSessionExpired(()=>{livePage.stop();pause()});
 function cameraViewMode(id:string){
@@ -78,7 +80,8 @@ initDayLoader({
  camerasChanged:()=>{renderCameras();renderCameraList();livePage.refresh()},
  renderCameraList:()=>renderCameraList(),
  indexChanged:async()=>{await loadScanHistory();void loadStorage()},
- showAlerts:initCameraAlerts()
+ showAlerts:initCameraAlerts(),
+ dayLoaded:continueReplay
 });
 const cameraFilterActions:FilterActions={
  reorder:(next,focus)=>{app.order=next;renderCameras();focus?.();void saveView()},
@@ -265,17 +268,7 @@ new ResizeObserver(([entry])=>{
 // A window that only changes its height can change the fitted grid: a different column count
 // rebuilds it, a different width cap only adjusts the columns without touching the pictures.
 addEventListener('resize',()=>{if(app.session&&layout()==='auto'&&refitGrid())scheduleResize(true)});
-async function openRecording(r:SearchResult){
- navigate('recordings');
- app.selected.add(r.cameraId);dateInput.value=berlinDate(new Date(r.start*1000));app.page=0;
- renderCameras();
- await loadDay();
- seek(r.start);
- const cameraIndex=ordered().findIndex(c=>c.id===r.cameraId);
- if(cameraIndex>=0)app.page=Math.floor(cameraIndex/visiblePageCapacity());
- renderCameras();
- void saveView();
-}
+const openRecording=async(r:SearchResult)=>{await showMoment(r.cameraId,r.start,renderCameras)};
 initSearchPage({cameras:()=>app.cameras,request:(url,signal)=>api<SearchPage>(url,{signal}),notify,open:openRecording});
 // An empty day offers a direct jump to the newest indexed recording instead of a dead end.
 on('latest-recording',async()=>{

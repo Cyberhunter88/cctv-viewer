@@ -43,6 +43,9 @@ type Config struct {
 	CacheBytes                                           int64
 	MaxTranscoders                                       int
 	DevHTTP                                              bool
+	// NotifyURL receives camera warnings. It is set in the web interface only and, like
+	// the OIDC secret, never returned, because it may contain a token.
+	NotifyURL, NotifyFormat string
 }
 
 func env(k, fallback string) string {

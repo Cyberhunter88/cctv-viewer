@@ -13,6 +13,14 @@ interface LiveTileOptions{
  player:()=>LivePlayer|undefined;setPlayer:(player:LivePlayer|undefined)=>void;
  grid:HTMLElement;
  zoom?:{open:boolean;toggle:()=>void};
+ /** Opens the recording of what this camera showed a minute ago. */
+ replay:()=>void;
+}
+/** The visible label stays short, so all controls of a tile fit in one row on most phones. */
+export function zoomState(button:HTMLElement,open:boolean){
+ button.title=open?'Zoom schließen':'Zoom anzeigen';
+ button.setAttribute('aria-label',button.title);
+ button.setAttribute('aria-expanded',String(open))
 }
 /** Builds one live picture with its controls; start() connects it after an optional delay. */
 export function createLiveTile(o:LiveTileOptions){
@@ -78,7 +86,7 @@ export function createLiveTile(o:LiveTileOptions){
  quality.className='live-quality';
  quality.setAttribute('aria-label','Livequalität '+heading.textContent);
  quality.innerHTML='<option value="fast">Schnell</option>';
- if(o.high)quality.add(new Option('Hohe Qualität','high'));
+ if(o.high)quality.add(new Option('Hoch','high'));
  controls.append(quality);
  const soundState=(b:Element,on:boolean)=>{
   setControlIcon(b,on?'sound':'muted');
@@ -108,11 +116,16 @@ export function createLiveTile(o:LiveTileOptions){
  sound.className='tile-audio live-sound';
  soundState(sound,false);
  if(o.zoom){
-  const zoom=button(o.zoom.open?'Zoom schließen':'Zoom anzeigen',o.zoom.toggle);
+  const zoom=button('Zoom',o.zoom.toggle);
   zoom.id='live-zoom-'+id;
   zoom.className='zoom-toggle';
-  zoom.setAttribute('aria-expanded',String(o.zoom.open))
+  zoomState(zoom,o.zoom.open)
  }
+ const replay=button('Vor 1 Minute',o.replay);
+ replay.setAttribute('aria-label','Aufnahme von vor 1 Minute öffnen: '+heading.textContent);
+ replay.title='Aufnahme von vor 1 Minute öffnen';
+ replay.className='tile-replay';
+ setControlIcon(replay,'history');
  const reconnect=button('Erneut verbinden',()=>start());
  reconnect.setAttribute('aria-label','Erneut verbinden: '+heading.textContent);
  reconnect.title='Erneut verbinden';

@@ -42,6 +42,7 @@ func (a *App) registerManagement(m *http.ServeMux) {
 	m.HandleFunc("POST /api/password", a.protect(false, a.audit("password.change", a.changePassword)))
 	m.HandleFunc("GET /api/admin/settings", a.protect(true, a.getSettings))
 	m.HandleFunc("PUT /api/admin/settings", a.protect(true, a.audit("settings.save", a.saveSettings)))
+	m.HandleFunc("POST /api/admin/notifications/test", a.protect(true, a.audit("notify.test", a.testNotification)))
 	m.HandleFunc("GET /auth/oidc/test", a.protect(true, a.startOIDCTest))
 	m.HandleFunc("GET /auth/oidc/test/callback", a.protect(true, a.finishOIDCTest))
 }

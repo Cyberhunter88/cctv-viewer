@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"math"
 	"net/http"
 	"os"
@@ -30,6 +31,9 @@ func viewerDefaults(c Config) Config {
 	}
 	if c.Encoder == "" {
 		c.Encoder = "software"
+	}
+	if c.NotifyFormat == "" {
+		c.NotifyFormat = notifyJSON
 	}
 	if c.VAAPIDevice == "" {
 		c.VAAPIDevice = "/dev/dri/renderD128"
@@ -228,6 +232,19 @@ func (a *App) searchRecordings(w http.ResponseWriter, r *http.Request) {
 				args = append(args, n)
 			}
 		}
+	}
+	if from, to := q.Get("timeFrom"), q.Get("timeTo"); from != "" || to != "" {
+		condition, values, e := dayTimeCondition(r.Context(), tx, effectiveStart, from, to)
+		if errors.Is(e, errSearchUnavailable) {
+			fail(w, 500, e.Error())
+			return
+		}
+		if e != nil {
+			fail(w, 400, e.Error())
+			return
+		}
+		conditions = append(conditions, condition)
+		args = append(args, values...)
 	}
 	const limit = 100
 	order := q.Get("order")

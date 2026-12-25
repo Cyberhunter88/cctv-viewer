@@ -40,7 +40,7 @@
  .date-control input[type=date]::-webkit-calendar-picker-indicator { display:none; }
  .view-options { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
  .compact-label { flex-direction:row; align-items:center; gap:var(--space-2); min-width:0; font-size:13px; }
- .compact-label select { min-height:44px; min-width:0; padding:8px 12px; border-color:var(--line); border-radius:var(--radius); background-color:var(--panel); color:var(--text); font-size:13px; font-weight:500; }
+ .compact-label select { min-height:44px; min-width:0; padding:8px 32px 8px 12px; border-color:var(--line); border-radius:var(--radius); background-color:var(--panel); color:var(--text); font-size:13px; font-weight:500; }
  .compact-label select:hover { border-color:var(--control-line); }
  /* A short visible caption says what the value beside it controls. */
  .compact-caption { color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; }

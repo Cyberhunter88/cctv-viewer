@@ -115,7 +115,7 @@
 <a id="search-button" href="#search" data-page="search" class="rail-item" aria-label="Suche" title="Suche"><span
     class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
     stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg></span><span class="rail-label">Suche</span></a>
-<a id="settings-entry" href="#settings/appearance" data-section="settings" class="rail-item" aria-label="Einstellungen" title="Einstellungen"><span
+<a id="settings-entry" href="#settings/playback" data-section="settings" class="rail-item" aria-label="Einstellungen" title="Einstellungen"><span
     class="rail-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
     stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle
     cx="8" cy="17" r="2.6"/></svg></span><span class="rail-label">Einstellungen</span></a>
@@ -140,15 +140,11 @@
         <nav id="settings-nav" class="settings-nav" aria-label="Einstellungen" hidden>
           <div class="settings-nav-group" role="group" aria-labelledby="settings-nav-personal">
             <span id="settings-nav-personal" class="settings-nav-label">Persönlich</span><a
-                id="preferences-button" href="#settings/appearance" data-page="settings/appearance" class="settings-link"><span
+                id="preferences-button" href="#settings/playback" data-page="settings/playback" class="settings-link"><span
                 class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
                 stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path
-                d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg></span><span
-                class="settings-link-text"><span>Darstellung</span><small>Hell oder dunkel, Abstände</small></span></a>
-            <a href="#settings/playback" data-page="settings/playback" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle
-                cx="12" cy="12" r="8.5"/><path d="M10.2 8.6v6.8l5.3-3.4Z" fill="currentColor"/></svg></span><span
-                class="settings-link-text"><span>Wiedergabe</span><small>Kamerabilder, Zeitleiste, Tasten</small></span></a>
+                d="M10.2 8.6v6.8l5.3-3.4Z" fill="currentColor"/></svg></span><span
+                class="settings-link-text"><span>Ansicht</span><small>Farbschema, Kamerabilder, Zeitleiste</small></span></a>
             <a href="#settings/account" data-page="settings/account" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle
                 cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><span
@@ -171,6 +167,9 @@
                   cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path
                   d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></span><span
                   class="settings-link-text"><span>Streamfreigabe</span><small>Streams für Home Assistant</small></span></a>
+              <a href="#admin/notifications" data-page="admin/notifications" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path
+                  d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15ZM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><span class="settings-link-text"><span>Warnungen</span><small>Nachricht bei Kameraausfall</small></span></a>
             </div>
             <div class="settings-nav-group" role="group" aria-labelledby="settings-nav-access">
               <span id="settings-nav-access" class="settings-nav-label">Zugriff</span>
@@ -195,13 +194,16 @@
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path
                   d="M3 12h4l2.5-7 5 14 2.5-7h4"/></svg></span><span class="settings-link-text"><span>Betrieb</span><small>Zustand, Speicher,
                   Leistung</small></span></a>
+              <a href="#admin/backup" data-page="admin/backup" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path
+                  d="M4 8.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5ZM3 4.5h18v4H3ZM12 11.5v5M9.8 14.5l2.2 2.2 2.2-2.2"/></svg></span><span class="settings-link-text"><span>Sicherung</span><small>Herunterladen und einspielen</small></span></a>
               <a href="#admin/audit" data-page="admin/audit" class="settings-link"><span class="settings-link-icon" aria-hidden="true"><svg
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path
                   d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span
                   class="settings-link-text"><span>Protokoll</span><small>Letzte Änderungen</small></span></a>
             </div>
           </div>
-          <p class="settings-version">CCTV Viewer · Version 0.24.2</p>
+          <p class="settings-version">CCTV Viewer · Version 0.25.0</p>
         </nav>
         <main id="recordings">
           <div class="page-heading">
@@ -378,14 +380,15 @@
         <section class="content-page settings-page" role="main" hidden id="preferences-dialog" aria-labelledby="preferences-title">
           <div class="dialog-heading">
             <div>
-              <h2 id="preferences-title">Persönliche Einstellungen</h2>
+              <h2 id="preferences-title">Ansicht</h2>
             </div>
             <button id="preferences-close" class="button secondary" type="button" aria-label="Zurück"></button>
           </div>
           <form class="settings-form" id="preferences-form">
             <p class="muted">Änderungen werden sofort für dein Konto gespeichert.</p>
             <div class="preferences-sections">
-              <section data-preference-page="appearance">
+              <section>
+                <h3>Darstellung</h3>
                 <div class="preferences-grid">
                   <label class="theme-control">
                     Farbschema<select data-theme-select id="theme"><option value="system">System</option>
@@ -394,7 +397,7 @@
                   </label>
                 </div>
               </section>
-              <section data-preference-page="playback">
+              <section>
                 <h3>Kamerabilder</h3>
                 <div id="advanced-view" class="advanced-view">
                   <label>
@@ -423,14 +426,14 @@
                 </div>
                 <div class="preferences-checks"><label><input id="pref-showTimestamps" type="checkbox"> Zeitstempel anzeigen</label></div>
               </section>
-              <section data-preference-page="playback">
+              <section>
                 <h3>Zeitleiste</h3>
                 <div class="preferences-checks">
                   <label><input id="pref-showOverview" type="checkbox"> Tagesübersicht anzeigen</label>
                   <label><input id="pref-showThumbnails" type="checkbox"> Vorschau beim Überfahren der Zeitleiste</label>
                 </div>
               </section>
-              <section data-preference-page="playback">
+              <section>
                 <h3>Bedienung</h3>
                 <div class="preferences-checks"><label><input id="pref-shortcuts" type="checkbox"> Tastenkürzel aktivieren</label></div>
                 <label>Sprungweite mit Pfeiltasten<select id="pref-seekStep"><option value="5">5 Sekunden</option>
@@ -466,13 +469,16 @@
               <label>Kamera<select name="camera" id="search-camera"><option value="">Alle Kameras</option></select></label>
             </div>
             <details id="search-filters">
-              <summary>Weitere Filter</summary>
+              <summary>Weitere Filter<span id="search-filter-count" class="muted"></span></summary>
               <div class="form-row">
                 <label>Von (Europe/Berlin)<input name="from" type="datetime-local" step="1"></label>
                 <label>Bis (Europe/Berlin)<input name="to" type="datetime-local" step="1"></label>
+                <label>Uhrzeit von<input name="timeFrom" type="time"></label>
+                <label>Uhrzeit bis<input name="timeTo" type="time"></label>
                 <label>Mindestdauer (Sekunden)<input name="minDuration" type="number" min="0" step="0.1" placeholder="z. B. 30"
                     inputmode="decimal"></label>
               </div>
+              <p class="setting-help">Die Uhrzeit gilt für jeden Tag im Zeitraum, auch über Mitternacht, zum Beispiel 22:00 bis 06:00.</p>
             </details>
             <button id="search-submit" class="button primary" type="submit">Suchen</button>
           </form>

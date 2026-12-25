@@ -1,5 +1,5 @@
 import {openViewOptions,openNavigation,preferenceControl} from './fixtures';
-import {test,expect,savePreferences,type Page} from './fixtures';
+import {cameraMutation,test,expect,savePreferences,type Page} from './fixtures';
 test.use({extraHTTPHeaders:{'X-Forwarded-For':'192.0.2.20'}});
 async function login(page:Page){
  await page.goto('/');await page.locator('#login-form input[name=username]').fill('browser');await page.locator('#login-form input[name=password]').fill('synthetic browser test password');await page.locator('#login-form button').click();await expect(page.locator('#app')).toBeVisible();await page.locator('#date').fill('2026-10-14');await expect(page.locator('#rescan')).toBeEnabled({timeout:20000});
@@ -9,19 +9,19 @@ async function six(page:Page,kind:'single'|'dual'|'mixed'){
  try{
   for(let i=0;i<6;i++){
    const dual=kind==='dual'||kind==='mixed'&&i%2===0;
-   const response=await page.request.post('/api/cameras',{headers,data:{name:i===5?'Testkamera mit einem sehr langen Beispielnamen':`Testkamera ${i+1}`,folder:`Six${dual?'Dual':'Single'}${i+1}`,format:'automatic',indexingMode:'full',timezone:'Europe/Berlin',offset:0,viewMode:dual?'dual':'single',supportsZoom:dual,wideMarker:'_wide',zoomMarker:'_zoom',zoomOffset:0}});
+   const response=await cameraMutation(page,()=>page.request.post('/api/cameras',{headers,data:{name:i===5?'Testkamera mit einem sehr langen Beispielnamen':`Testkamera ${i+1}`,folder:`Six${dual?'Dual':'Single'}${i+1}`,format:'automatic',indexingMode:'full',timezone:'Europe/Berlin',offset:0,viewMode:dual?'dual':'single',supportsZoom:dual,wideMarker:'_wide',zoomMarker:'_zoom',zoomOffset:0}}));
    expect(response.ok(),await response.text()).toBe(true);ids.push((await response.json()).id);
   }
  const known=await(await page.request.get('/api/cameras')).json();
  const preferences=await page.request.patch('/api/preferences',{headers,data:{cameras:ids,order:[...ids,...known.map((c:{id:string})=>c.id).filter((id:string)=>!ids.includes(id))],layout:'auto',quality:'native',adaptiveQualityVersion:1}});expect(preferences.ok(),await preferences.text()).toBe(true);
   await page.reload();await page.locator('#date').fill('2026-10-14');await expect(page.locator('#recording-count')).toContainText(`${kind==='dual'?14:kind==='mixed'?11:8} Aufnahmen`,{timeout:20000});await expect(page.locator('#rescan')).toBeEnabled({timeout:20000});
   return {ids,headers};
- }catch(error){for(const id of ids)await page.request.delete('/api/cameras/'+id,{headers});throw error}
+ }catch(error){for(const id of ids)await cameraMutation(page,()=>page.request.delete('/api/cameras/'+id,{headers}));throw error}
 }
 async function cleanup(page:Page,setup:Awaited<ReturnType<typeof six>>){
  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
  await expect.poll(async()=> (await(await page.request.get('/api/scan')).json()).running,{timeout:20000}).toBe(false);
- for(const id of setup.ids)expect((await page.request.delete('/api/cameras/'+id,{headers:setup.headers})).ok()).toBe(true);
+ for(const id of setup.ids)expect((await cameraMutation(page,()=>page.request.delete('/api/cameras/'+id,{headers:setup.headers}))).ok()).toBe(true);
 }
 for(const kind of ['single','dual','mixed'] as const)test(`six ${kind} cameras remain readable across sizes and layouts`,async({page},info)=>{
  test.setTimeout(120000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await login(page);const setup=await six(page,kind);
