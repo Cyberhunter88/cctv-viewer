@@ -1,6 +1,6 @@
 import {goBack, registerPage, currentPage} from '../navigation.ts';
 import {confirmAction} from '../confirm-dialog.ts';
-import {$, formatDateTime, roleLabel, type Management} from './shared.ts';
+import {$, entryText, formatDateTime, roleLabel, type Management} from './shared.ts';
 
 type ActiveSession = {id: string; name: string; kind: string; role: string; expires: number; current: boolean};
 
@@ -24,14 +24,11 @@ export function initSessions(m: Management) {
   const {c, run, actionButton} = m;
 
   const describe = (entry: ActiveSession) =>
-    entry.name +
-    ' · ' +
-    (entry.kind === 'local' ? 'Lokal' : 'SSO') +
-    ' · ' +
-    roleLabel(entry.role) +
-    ' · gültig bis ' +
-    formatDateTime(entry.expires) +
-    (entry.current ? ' · Diese Sitzung' : '');
+    entryText(
+      entry.name,
+      [entry.kind === 'local' ? 'Lokal' : 'SSO', roleLabel(entry.role), 'gültig bis ' + formatDateTime(entry.expires)],
+      entry.current ? {text: 'Diese Sitzung'} : undefined,
+    );
 
   async function loadSessions() {
     await run('sessions-error', async () => {
@@ -44,9 +41,7 @@ export function initSessions(m: Management) {
       for (const entry of sessions) {
         const row = document.createElement('div');
         row.className = 'session-entry';
-        const text = document.createElement('p');
-        text.textContent = describe(entry);
-        row.append(text, actionButton('Sitzung beenden', () => endSession(base, entry)));
+        row.append(describe(entry), actionButton('Sitzung beenden', () => endSession(base, entry)));
         list.append(row);
       }
     });

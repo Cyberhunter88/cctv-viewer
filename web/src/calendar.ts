@@ -7,6 +7,9 @@ const at=(date:string)=>new Date(date+'T12:00:00Z');
 const iso=(date:Date)=>date.toISOString().slice(0,10);
 const text=(date:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('de-DE',{...options,timeZone:'UTC'}).format(at(date));
 
+/** A day in full, e.g. "Mittwoch, 14. Oktober 2026". */
+export const longDay=(date:string)=>text(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
 /** Calendar arithmetic on plain dates; noon UTC keeps it clear of clock changes. */
 export function shiftDate(date:string,days:number):string{const d=at(date);d.setUTCDate(d.getUTCDate()+days);return iso(d)}
 
@@ -70,7 +73,7 @@ export function initCalendar(o:CalendarOptions){
     button.type='button';button.className='calendar-day';button.dataset.date=date;button.textContent=String(Number(date.slice(8)));
     if(shown)button.dataset.state=shown;
     button.tabIndex=date===focused?0:-1;
-    button.setAttribute('aria-label',text(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(shown?', '+stateText[shown]:''));
+    button.setAttribute('aria-label',longDay(date)+(shown?', '+stateText[shown]:''));
     if(date===selected)button.setAttribute('aria-pressed','true');
     if(date===today)button.setAttribute('aria-current','date');
     button.onclick=()=>{dialog.close();o.select(date)};

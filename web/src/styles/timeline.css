@@ -73,7 +73,7 @@
   .transport strong { margin-right:0; font-size:clamp(15px,4.4vw,18px); }
   .timeline-section { margin-top:var(--space-3); }
   .timeline-tools { flex:1; flex-wrap:nowrap; justify-content:flex-end; gap:var(--space-1); }
-  .timeline-tools select { width:72px; margin-right:auto; padding:6px; border-color:var(--line); font-size:16px; }
+  .timeline-tools select { width:80px; margin-right:auto; padding:6px 26px 6px 8px; border-color:var(--line); font-size:16px; }
   .timeline-tools .text-button { padding-inline:6px; white-space:nowrap; }
   #zoom-label { min-width:52px; white-space:nowrap; }
   #shortcut-help-button { display:none; }

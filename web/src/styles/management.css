@@ -1,18 +1,26 @@
 @layer pages {
  /* ---------- Users, sessions, audit, sources */
  #user-list { margin:var(--space-4) 0 var(--space-7); }
- #user-list .camera-entry { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); padding:2px var(--space-2); }
- #user-list .camera-entry > button:first-child { flex:1; color:var(--text); text-align:left; overflow-wrap:anywhere; }
- .session-entry { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding:var(--space-4) 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+ :is(#user-list,#camera-group-list) .camera-entry { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); padding:2px var(--space-2); }
+ :is(#user-list,#camera-group-list) .camera-entry > button:first-child { flex:1; justify-content:flex-start; padding-left:var(--space-2); color:var(--text); text-align:left; overflow-wrap:anywhere; }
+ .entry-text { display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--space-2); min-width:0; }
+ .entry-text > strong { font-weight:600; }
+ .entry-text > span:last-child { flex-basis:100%; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+ .entry-state { padding:0 var(--space-2); border-radius:999px; background:var(--selected); color:var(--accent); font-size:12px; font-weight:600; line-height:1.7; }
+ .entry-state.is-error { background:var(--danger-bg); color:var(--error); }
+ .session-entry { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding:var(--space-3) 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
  .source-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
  .source-row span { overflow-wrap:anywhere; }
- .storage-info { color:var(--muted); }
+ #totp-section { max-width:900px; margin-top:var(--space-5); }
+ #password-form > h3 { margin-bottom:0; }
+ /* Scanners need dark modules on a light ground in both themes. */
+ .totp-qr { width:min(232px,100%); padding:0; border-radius:var(--radius); background:#fff; color:#000; overflow:hidden; }
+ .totp-qr svg { display:block; width:100%; height:auto; }
+ .totp-qr path { fill:currentColor; }
  #password-button { font-size:14px; }
  @media (max-width:700px) {
   .session-entry { flex-direction:column; align-items:flex-start; }
-  #totp-section { margin-top:var(--space-5); }
   .source-row { display:block; }
   .source-row button { margin-top:6px; }
-  #user-list .camera-entry > button:first-child { justify-content:flex-start; padding-left:var(--space-2); }
  }
 }

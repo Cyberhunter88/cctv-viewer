@@ -172,10 +172,10 @@ Update einmalig. Wer Änderungen sofort wirksam machen will, beendet die Sitzung
 
 ## Benutzer und Webeinstellungen
 
-**Einstellungen** enthält unter **Persönlich** Darstellung, Wiedergabe, das eigene Konto
-und eigene Sitzungen. Administratoren sehen dort zusätzlich **Kameras & Live** (Kameras,
-Streamfreigabe), **Zugriff** (Benutzer, Alle Sitzungen, Anmeldung/OIDC) und **System**
-(Betrieb, Protokoll). Lokale Konten haben die Rolle
+**Einstellungen** enthält unter **Persönlich** die Ansicht (Farbschema, Kamerabilder,
+Zeitleiste, Bedienung), das eigene Konto und eigene Sitzungen. Administratoren sehen dort
+zusätzlich **Kameras & Live** (Kameras, Streamfreigabe, Warnungen), **Zugriff** (Benutzer,
+Alle Sitzungen, Anmeldung/OIDC) und **System** (Betrieb, Sicherung, Protokoll). Lokale Konten haben die Rolle
 „Administrator“ oder „Betrachter“. Bestehende Administratorkonten und Passwort-Hashes
 werden übernommen. Benutzer können gesperrt, gelöscht und ihre Passwörter
 zurückgesetzt werden. Passwort-, Rollen- und Sperränderungen widerrufen die
@@ -185,6 +185,17 @@ SSO-Passwörter beim Provider. Unter **Meine Sitzungen** lassen sich eigene akti
 Anmeldungen einzeln oder gemeinsam beenden; Administratoren können unter
 **Verwaltung → Alle Sitzungen** zusätzlich fremde Sitzungen beenden. Löschen,
 Zurücksetzen und Beenden fragen in einem eigenen Dialog nach, der die Aktion benennt.
+
+### Warnungen und Sicherung (ab 0.25.0)
+
+Unter **Einstellungen → Warnungen** lässt sich eine Adresse hinterlegen, an die der Server
+den Ausfall einer Kamera und dessen Ende meldet, auch wenn niemand den Viewer geöffnet hat.
+Der Text passt zu ntfy, das JSON-Format zu Home Assistant und eigenen Webhooks. Ein Ausfall
+muss zwei Prüfungen im Minutenabstand bestehen, damit kurze Aussetzer still bleiben.
+
+Unter **Einstellungen → Sicherung** wird die Konfiguration heruntergeladen und wieder
+eingespielt. Das Einspielen stellt nur Kameras her; Einstellungen und Konten bleiben, wie
+sie sind. Einzelheiten stehen unter [Konfiguration](docs/CONFIGURATION.md).
 
 ### Rechte pro Kamera (ab 0.22.1)
 
@@ -461,7 +472,9 @@ erfordert eine Bestätigung und stellt auch die Auswahl aller Kameras wieder her
 Administratoren erreichen Kamera- und Benutzerverwaltung separat über „Verwaltung“.
 
 „Aufnahmen suchen“ durchsucht den bisherigen Index nach Dateiname oder Kameraname.
-Kamera, Berliner Zeitraum und Mindestdauer begrenzen die Ergebnisse. Die Suche zeigt
+Kamera, Berliner Zeitraum, Uhrzeit und Mindestdauer begrenzen die Ergebnisse. Die Uhrzeit
+gilt für jeden Tag im Zeitraum, auch über Mitternacht: 22:00 bis 06:00 findet alle Nächte.
+Ein Treffer muss das Zeitfenster nur berühren. Die Suche zeigt
 100 Treffer pro Seite; „Weitere Treffer laden“ lädt die nächste Seite. Treffer öffnen Kamera, Tag und Aufnahmezeitpunkt. Noch nicht
 indexierte Tage zuerst öffnen oder einen vollständigen manuellen Scan starten.
 
@@ -616,7 +629,7 @@ Neustart sowie schreibgeschützte Aufnahme-Mounts und erstellt AMD64/ARM64-Image
 
 ## Farbschema und Darstellung mit mehreren Kameras
 
-Über „Einstellungen → Darstellung“ stehen System, Hell und Dunkel zur Verfügung;
+Über „Einstellungen → Ansicht“ stehen System, Hell und Dunkel zur Verfügung;
 auch die Anmeldung bietet eine Farbschema-Auswahl. Die Auswahl wird
 lokal gespeichert. Der Aufbau ist auf allen Geräten gleich:
 Liveansicht, Aufnahmen, Suche und Einstellungen liegen in einer festen Leiste am unteren
@@ -657,5 +670,5 @@ optionale Heimnetz-Streamfreigabe: [docs/LIVE.md](docs/LIVE.md).
 Ab 0.19.0 ist die Liveansicht wie die Aufnahmen aufgebaut: eine Werkzeugzeile, Kamera-Chips
 mit dem Menü „Kameraaktionen“ (⋯) und Kacheln mit dem Kameranamen und einer LIVE-Marke im
 Bild. Unten in der Kachel stehen links der Verbindungsstatus und rechts Qualität, Ton, Zoom,
-Neu verbinden und Vergrößern als Symbole. Doppelklick vergrößert, und im Vollbild blenden sich
+die Aufnahme von vor einer Minute, Neu verbinden und Vergrößern als Symbole. Doppelklick vergrößert, und im Vollbild blenden sich
 die Leisten wie bei Aufnahmen aus.

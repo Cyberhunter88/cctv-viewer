@@ -1,8 +1,9 @@
 import {clamp,clock,keyboardSeekTarget} from './timeline.ts';
 import {keepPinch} from './phone-layout';
-type Context={seekStep:()=>number;bounds:()=>{from:number;to:number;cursor:number;viewStart:number;viewEnd:number};preview?:(time:number,y:number)=>string|undefined;seek:(time:number)=>void;zoom:(factor:number,anchor?:number)=>void;pan:(start:number,end:number)=>void};
+type Context={/** Space beside the drawn track, in pixels. */track:()=>{left:number;right:number};seekStep:()=>number;bounds:()=>{from:number;to:number;cursor:number;viewStart:number;viewEnd:number};preview?:(time:number,y:number)=>string|undefined;seek:(time:number)=>void;zoom:(factor:number,anchor?:number)=>void;pan:(start:number,end:number)=>void};
 export function attachTimelineControls(canvas:HTMLCanvasElement,c:Context){
- const timeAt=(x:number)=>{const rect=canvas.getBoundingClientRect(),b=c.bounds();return b.viewStart+clamp((x-rect.left-85)/Math.max(1,rect.width-100),0,1)*(b.viewEnd-b.viewStart)};
+ const trackWidth=(width:number)=>Math.max(1,width-c.track().left-c.track().right);
+ const timeAt=(x:number)=>{const rect=canvas.getBoundingClientRect(),b=c.bounds();return b.viewStart+clamp((x-rect.left-c.track().left)/trackWidth(rect.width),0,1)*(b.viewEnd-b.viewStart)};
  const tooltip=document.getElementById('timeline-tooltip');
  // The tooltip shows the time under the pointer and, after a short pause, a frame of the recording there.
  const label=document.createElement('span'),image=document.createElement('img');
@@ -39,7 +40,7 @@ export function attachTimelineControls(canvas:HTMLCanvasElement,c:Context){
   if(!pointers.has(e.pointerId)){
    if(pointers.size===0&&e.pointerType!=='touch'&&tooltip){
     const rect=canvas.getBoundingClientRect();
-    if(e.clientX>=rect.left+85&&e.clientX<=rect.right-15){
+    if(e.clientX>=rect.left+c.track().left&&e.clientX<=rect.right-c.track().right){
      const time=timeAt(e.clientX),x=e.clientX-rect.left;
      tooltip.hidden=false;
      label.textContent=clock(time);
@@ -65,7 +66,7 @@ export function attachTimelineControls(canvas:HTMLCanvasElement,c:Context){
   }
   if(e.pointerType==='touch'||e.shiftKey){
    const b=c.bounds(),span=initialEnd-initialStart;
-   const delta=(e.clientX-initialX)/Math.max(1,canvas.clientWidth-100)*span;
+   const delta=(e.clientX-initialX)/trackWidth(canvas.clientWidth)*span;
    const start=clamp(initialStart-delta,b.from,b.to-span);
    c.pan(start,start+span)
   }else c.seek(timeAt(e.clientX));

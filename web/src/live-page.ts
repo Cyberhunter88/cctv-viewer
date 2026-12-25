@@ -1,7 +1,7 @@
 import {registerPage,navigate} from './navigation';
 import type {LivePlayer} from './live-player';
 import {livePageHTML} from './live-page-template';
-import {createLiveTile} from './live-tile';
+import {createLiveTile,zoomState} from './live-tile';
 import {liveSelection,liveEmptyText,liveServiceText,type LivePreferences} from './live-state';
 import {gridSize,moveCamera} from './view-state';
 import {collapseTile} from './expanded-tile';
@@ -24,6 +24,7 @@ interface LiveInfo{ready:boolean;message:string;webrtc?:boolean;cameras:Record<s
 interface Context{
  api:<T>(url:string,options?:RequestInit)=>Promise<T>;cameras:()=>Camera[];preferences:()=>LivePreferences;
  save:()=>Promise<void>;admin:()=>boolean;notify:(message:string)=>void;
+ replay:(cameraId:string)=>Promise<void>;
 }
 export function initLivePage(c:Context){
  const root=document.createElement('section');
@@ -121,10 +122,7 @@ export function initLivePage(c:Context){
    group.className='camera-group'+(openZoom.has(id)&&zoomAvailable(id)?' dual zoom-open':'');
    if(grid.children[index]!==group)grid.insertBefore(group,grid.children[index]||null);
    const existingZoom=document.getElementById('live-zoom-'+id);
-   if(existingZoom){
-    existingZoom.textContent=openZoom.has(id)?'Zoom schließen':'Zoom anzeigen';
-    existingZoom.setAttribute('aria-expanded',String(openZoom.has(id)))
-   }
+   if(existingZoom)zoomState(existingZoom,openZoom.has(id));
    for(const view of openZoom.has(id)&&zoomAvailable(id)?['wide','zoom']:['wide']){
     const key=id+':'+view;
     if(nodes.has(key)){const video=nodes.get(key)!.querySelector('video');if(video&&!document.hidden)void video.play().catch(()=>{});continue}
@@ -132,7 +130,7 @@ export function initLivePage(c:Context){
      id,view,name:camera.name,high:!!(view==='wide'?capability?.high:capability?.zoomHigh),enabled:!!capability?.enabled,
      service:()=>info,attached:tile=>nodes.get(key)===tile,
      player:()=>players.get(key),setPlayer:player=>{if(player)players.set(key,player);else players.delete(key)},
-     grid,
+     grid,replay:()=>void c.replay(id).catch(error=>c.notify((error as Error).message)),
      zoom:view==='wide'&&zoomAvailable(id)?{open:openZoom.has(id),toggle:()=>{
       if(openZoom.has(id))openZoom.delete(id);else openZoom.add(id);
       render();

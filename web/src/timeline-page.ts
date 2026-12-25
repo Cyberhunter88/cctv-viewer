@@ -12,6 +12,7 @@ export function timelinePreview(time:number,y:number){
  const offset=Math.floor(clamp(time-record.start,0,Math.max(0,record.duration-.001))/10)*10;
  return '/api/recordings/'+encodeURIComponent(record.id)+'/thumbnail'+(offset?'?t='+offset:'');
 }
+export const timelineTrack=timelineView.track;
 /** Day, position and visible part, as the timeline controls expect them. */
 export const bounds=()=>({from:app.from,to:app.to,cursor:app.cursor,viewStart:app.viewStart,viewEnd:app.viewEnd});
 export function draw(){

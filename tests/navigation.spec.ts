@@ -16,7 +16,7 @@ test('the views stay at the bottom edge on every width and reopen the last setti
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }
  await expect(page.getByRole('link',{name:'Betrieb'})).toBeHidden();
- await page.locator('#settings-entry').click();await expect(page).toHaveURL(/#settings\/appearance$/);
+ await page.locator('#settings-entry').click();await expect(page).toHaveURL(/#settings\/playback$/);
  await expect(page.locator('#settings-entry')).toHaveClass(/active/);await expect(page.locator('#settings-nav')).toBeVisible();
  await page.getByRole('link',{name:'Betrieb'}).click();await expect(page).toHaveURL(/#admin\/operation$/);
  // Leaving and returning through the navigation reopens the last settings page.
@@ -29,16 +29,16 @@ test('phone navigation stays at the bottom and exposes settings links',async({pa
  await page.setViewportSize({width:390,height:844});await login(page);
  await expect(page.locator('#rail-nav > a:visible')).toHaveCount(4);
  await expect(page.getByRole('link',{name:'Einstellungen'})).toBeVisible();await page.getByRole('link',{name:'Einstellungen'}).click();
- await expect(page.getByRole('link',{name:'Darstellung'})).toBeVisible();
+ await expect(page.getByRole('link',{name:/^Ansicht/})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await openPage(page,'settings/appearance');
+ await openPage(page,'settings/playback');
  await expect(page.locator('#preferences-dialog')).toBeVisible();
 });
 
 test('narrow screens open the settings list, go back one level and keep old links',async({page})=>{
  await page.setViewportSize({width:360,height:740});await login(page);
  await page.locator('#settings-entry').click();await expect(page).toHaveURL(/#settings$/);
- await expect(page.locator('#settings-page h2')).toHaveText('Einstellungen');await expect(page.locator('.settings-link:visible')).toHaveCount(11);
+ await expect(page.locator('#settings-page h2')).toHaveText('Einstellungen');await expect(page.locator('.settings-link:visible')).toHaveCount(12);
  await expect(page.locator('a[data-page="admin/cameras"]')).toContainText('Hinzufügen, bearbeiten, Livebild');
  await page.locator('a[data-page="admin/cameras"]').click();await expect(page.locator('#settings-nav')).toBeHidden();
  await page.locator('.camera-edit').first().click();await expect(page).toHaveURL(/#admin\/cameras\/edit$/);
@@ -55,7 +55,7 @@ test('narrow screens open the settings list, go back one level and keep old link
 
 test('settings and administration pages use matching menu names and back actions',async({page})=>{
  await login(page);
- for(const [path,heading] of [['settings/appearance','Darstellung'],['settings/playback','Wiedergabe'],['settings/account','Mein Konto'],['settings/sessions','Meine Sitzungen'],['admin/cameras','Kameras'],['admin/users','Benutzer'],['admin/sessions','Alle Sitzungen'],['admin/oidc','Anmeldung / OIDC'],['admin/operation','Betrieb']] as const){
+ for(const [path,heading] of [['settings/playback','Ansicht'],['settings/account','Mein Konto'],['settings/sessions','Meine Sitzungen'],['admin/cameras','Kameras'],['admin/users','Benutzer'],['admin/sessions','Alle Sitzungen'],['admin/oidc','Anmeldung / OIDC'],['admin/operation','Betrieb'],['admin/notifications','Warnungen'],['admin/backup','Sicherung']] as const){
   await openPage(page,path);await expect(page.locator('a[data-page="'+path+'"]').first()).toHaveAttribute('aria-current','page');
   await expect(page.locator('.content-page:visible h2').first()).toHaveText(heading);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -69,10 +69,10 @@ test('direct links, history, draft guards and paused playback',async({page})=>{
  await openPage(page,'search');const position=await page.locator('#clock').textContent();await expect(page.locator('dialog[open]')).toHaveCount(0);await expect.poll(()=>page.locator('video').evaluateAll(videos=>videos.every(v=>(v as HTMLVideoElement).paused))).toBe(true);
  await page.goBack();await expect(page).toHaveURL(/#recordings$/);await expect(page.locator('#play')).toHaveAttribute('aria-label','Abspielen');await expect(page.locator('#clock')).toHaveText(position!);expect(await page.locator('#camera-filters .selected').allTextContents()).toEqual(selected);await expect(page.locator('#date')).toHaveValue('2026-10-14');
  await page.goForward();await expect(page.locator('#search-dialog')).toBeVisible();await page.reload();await expect(page.locator('#search-dialog')).toBeVisible();
- await openPage(page,'settings/appearance');await page.locator('#theme').selectOption('dark');await openPage(page,'settings/playback');await expect(page.locator('#theme')).toHaveValue('dark');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await openPage(page,'settings/playback');await page.locator('#theme').selectOption('dark');await openPage(page,'settings/account');await openPage(page,'settings/playback');await expect(page.locator('#theme')).toHaveValue('dark');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  // Settings are saved at once, so history and links leave them without a confirmation.
  let asked=false;const onDialog=(dialog:import('@playwright/test').Dialog)=>{asked=true;void dialog.dismiss()};page.on('dialog',onDialog);
- await page.goBack();await expect(page).toHaveURL(/#settings\/appearance$/);await page.locator('a[data-page=search]').click();await expect(page).toHaveURL(/#search$/);
+ await page.goBack();await expect(page).toHaveURL(/#settings\/account$/);await page.locator('a[data-page=search]').click();await expect(page).toHaveURL(/#search$/);
  page.off('dialog',onDialog);expect(asked).toBe(false);await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await page.goto('/#admin/operation');await expect(page.locator('#operation-panel')).toBeVisible();await expect(page.locator('#operation-form input[name=cacheMB]')).not.toHaveValue('');
  // Operating figures are shown and refreshed only while the page is open.

@@ -3,6 +3,8 @@
  .settings-page { min-width:0; }
  .settings-page :is(form,fieldset,section) { min-width:0; }
  .content-page form { max-width:900px; }
+ /* Lists and disclosure blocks end where the forms end. */
+ #management-dialog > :not(.dialog-heading),#sessions-page > :not(.dialog-heading),#audit-page > :not(.dialog-heading) { max-width:900px; }
  :where(.content-page form) label { margin-bottom:var(--space-4); }
  .settings-page .settings-form { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-5); }
  .settings-page .settings-form > label { margin-bottom:0; }
@@ -22,7 +24,11 @@
  .settings-page form[data-dirty=true] > :is(.dialog-actions,.button.primary[type=submit]) { position:sticky; bottom:calc(var(--bottom-nav) + var(--space-2)); z-index:10; }
  .settings-page form[data-dirty=true] > .dialog-actions { bottom:calc(var(--bottom-nav) - 1px); margin-inline:calc(var(--space-2) * -1); padding:var(--space-2); background:var(--background); border-top:1px solid var(--line); }
  .keyboard-open .settings-page form[data-dirty=true] > :is(.dialog-actions,.button.primary[type=submit]) { position:static; }
- .settings-discard { margin-right:var(--space-2); }
+ /* Nothing to discard, no button; the save button keeps its place. */
+ form[data-dirty=false] :is(.settings-discard,#live-discard,#live-share-discard) { display:none; }
+ #camera-group-form { margin-top:var(--space-4); }
+ .settings-page form + h3 { margin-top:var(--space-7); }
+ #settings-error + details { margin-top:var(--space-5); }
  /* Quiet back action, also guarding unsaved changes. */
  .content-page > .dialog-heading > .button.secondary { flex:none; border-color:transparent; background:transparent; color:var(--muted); }
  .content-page > .dialog-heading > .button.secondary:hover { background:var(--surface); color:var(--text); }
@@ -45,26 +51,26 @@
   .settings-page fieldset { padding:var(--space-4); }
   .settings-page .dialog-actions .primary { margin-left:0; }
   .settings-page .dialog-actions > button { flex:1 1 auto; }
+  /* The bar over unsaved changes stays one line high, so it does not cover the field being edited. */
+  .settings-page form[data-dirty=true] > .dialog-actions { flex-wrap:nowrap; align-items:stretch; }
+  .settings-page form[data-dirty=true] > .dialog-actions > button { flex:1 1 0; min-width:0; margin:0; padding-inline:var(--space-2); }
   /* Full-width buttons sit below each other, so the shared spacing to the right would only make them uneven. */
-  .settings-form > .button { width:100%; margin-right:0; }
+  .settings-form > .button { width:100%; }
   /* Stacked controls keep a gap to whatever follows them. */
   .settings-page :is(.button,details) + :is(h3,h4,label,details,section),.settings-page form + :is(h3,details,section),#settings-error + details { margin-top:var(--space-4); }
-  #user-count,#totp-start { margin-top:var(--space-3); }
+  #user-count { margin-top:var(--space-3); }
  }
 
  /* ---------- Personal preferences */
  #preferences-form > .muted { margin-bottom:var(--space-4); font-size:13px; }
- /* Sections are separated by plain rules instead of boxed cards. */
- .preferences-sections { display:grid; gap:0; }
- .preferences-sections > section { padding:var(--space-4) 0; }
- .preferences-sections > section:not([hidden]) ~ section:not([hidden]) { padding-top:var(--space-5); border-top:1px solid var(--line); }
- .preferences-sections h3 { margin:0 0 var(--space-3); color:var(--muted); font-size:12px; font-weight:650; letter-spacing:.05em; text-transform:uppercase; }
+ .preferences-sections { display:grid; gap:var(--space-5); }
  .preferences-grid,.advanced-view { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); }
  .preferences-grid label,.advanced-view label { margin:0; }
  .advanced-view { margin-bottom:var(--space-4); }
  .advanced-view :is(select,input[type=number]) { width:100%; }
  .advanced-view #custom-grid { display:contents; }
  .preferences-checks { display:grid; gap:var(--space-1); margin-top:var(--space-3); }
+ .settings-page .preferences-checks label { flex-wrap:nowrap; }
  .preferences-checks label,#hotspot-control { flex-direction:row; align-items:center; gap:var(--space-3); min-height:44px; margin:0; font-weight:500; color:var(--text); }
  :is(#preload-help,#tile-labels-help) { color:var(--muted); }
  .shortcut-list { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:var(--space-2) var(--space-4); margin:var(--space-4) 0 0; padding:var(--space-4); border-radius:var(--radius); background:var(--surface); font-size:13px; }
@@ -81,27 +87,39 @@
  .shortcut-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3); }
  .shortcut-dialog h2 { margin:0; font-size:18px; }
  .shortcut-dialog .shortcut-list { margin:0; }
- /* Betrieb: state and backup as cards, then short number fields with their units. */
- .operation-panel { display:grid; gap:var(--space-5); max-width:900px; }
- .operation-panel > :is(h3,pre,.storage-info) { margin:0; }
- .operation-card { padding:var(--space-4) var(--space-5); border:1px solid var(--line); border-radius:var(--radius-l); background:var(--panel); }
- .operation-card h3 { margin:0 0 var(--space-3); font-size:15px; }
- .operation-backup .setting-help { margin:0 0 var(--space-3); }
- .operation-panel fieldset { display:grid; gap:var(--space-4); margin:0; border:0; }
- .operation-panel fieldset > label,.number-group > label { margin:0; }
+ /* All settings pages are built from the same cards; number fields are short and show their unit. */
+ .settings-cards:not([hidden]) { display:grid; gap:var(--space-5); max-width:900px; }
+ .settings-cards > p { margin:0; }
+ .settings-card,.preferences-sections > section { padding:var(--space-4) var(--space-5); border:1px solid var(--line); border-radius:var(--radius-l); background:var(--panel); }
+ :is(.settings-card,.preferences-sections > section) > h3 { margin:0 0 var(--space-3); font-size:15px; }
+ .settings-card > .setting-help { margin:0 0 var(--space-3); }
+ .settings-card > .setting-help:last-child { margin-bottom:0; }
+ .settings-card .session-entry:last-child { border-bottom:0; }
+ #notify-cameras { margin-bottom:var(--space-3); }
+ .card-actions:not([hidden]) { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+ .settings-cards fieldset { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-4); margin:0; }
+ .settings-cards fieldset > label,.number-group > label { margin:0; }
  .number-group { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-5); }
- fieldset.number-group > legend { float:left; width:100%; margin-bottom:var(--space-1); }
+ /* A floated legend lies inside the card like the other headings instead of on its edge. */
+ .settings-cards fieldset > legend { float:left; width:100%; padding:0; font-size:15px; }
+ .settings-cards fieldset.number-group { display:flex; }
  .input-unit { display:flex; align-items:center; gap:var(--space-2); margin-top:var(--space-1); }
  .settings-page .input-unit input { width:12ch; min-height:44px; font-variant-numeric:tabular-nums; }
  .input-unit > span { color:var(--muted); font-size:13px; white-space:nowrap; }
  .metric-list { display:grid; grid-template-columns:minmax(0,max-content) minmax(0,1fr); gap:var(--space-1) var(--space-5); margin:0; font-size:13px; }
  .metric-list dt { color:var(--muted); }
  .metric-list dd { margin:0; font-variant-numeric:tabular-nums; }
+ #settings-origin h3 { margin:var(--space-5) 0 var(--space-3); font-size:15px; }
+ #external-settings dd { overflow-wrap:anywhere; white-space:normal; }
  .preferences-footer { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2) var(--space-3); justify-content:space-between; margin-top:var(--space-4); padding:var(--space-4) 0; border-top:1px solid var(--line); }
  .preferences-footer > .muted { flex-basis:100%; font-size:12px; }
- #preferences-reset { color:var(--muted); }
+ #preferences-reset { padding-left:0; color:var(--muted); }
  @media (max-width:700px) {
   .preferences-grid,.advanced-view { grid-template-columns:minmax(0,1fr); }
+  .settings-card,.preferences-sections > section { padding:var(--space-4); }
   .shortcut-list { gap:var(--space-2); }
+  /* Labels may wrap, values such as "0 MiB von 256 MiB" stay in one piece. */
+  .metric-list { grid-template-columns:minmax(0,1fr) auto; gap:var(--space-2) var(--space-3); }
+  .metric-list dd { text-align:right; white-space:nowrap; }
  }
 }

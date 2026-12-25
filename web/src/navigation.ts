@@ -1,12 +1,14 @@
-type Page={element:HTMLElement;title:string;admin?:boolean;group?:string;enter?:()=>void|Promise<void>;leave?:(next:string)=>boolean;back?:()=>void};
+type Page={element:HTMLElement;title:string;admin?:boolean;enter?:()=>void|Promise<void>;leave?:(next:string)=>boolean;back?:()=>void};
 const pages=new Map<string,Page>();
-let current='',lastSettings='settings/appearance',historyIndex=0,isAdmin=()=>false,onLeaveRecordings=()=>{};
+let current='',lastSettings='settings/playback',historyIndex=0,isAdmin=()=>false,onLeaveRecordings=()=>{};
+// Pages that moved into another one; bookmarks and old links still lead somewhere useful.
+const moved:Record<string,string>={'settings/appearance':'settings/playback'};
 export const currentPage=()=>current;
 // Personal settings and administration share one entry. Where the list fits beside the pages it
 // is always visible; narrower screens open it as a page of its own.
 const listBeside=matchMedia('(min-width:901px)');
 export const isSettingsPage=(path:string)=>path==='settings'||path.startsWith('settings/')||path.startsWith('admin/');
-const lastSettingsPage=()=>pages.get(lastSettings)?.admin&&!isAdmin()?'settings/appearance':lastSettings;
+const lastSettingsPage=()=>pages.get(lastSettings)?.admin&&!isAdmin()?'settings/playback':lastSettings;
 const settingsEntry=()=>listBeside.matches?lastSettingsPage():'settings';
 /** The page one level up, for back buttons and Escape. */
 function parentPage(path:string){
@@ -18,11 +20,12 @@ export function registerPage(path:string,page:Page){pages.set(path,page);page.el
 export function navigate(path:string,state:object={}){switchPage(path,false,state)}
 function switchPage(path:string,fromHistory:boolean,state:object={}){
  if(path==='settings')path=settingsEntry();
+ path=moved[path]??path;
  if(!pages.has(path)||pages.get(path)!.admin&&!isAdmin())path='recordings';
  if(path===current){if(fromHistory&&location.hash!=='#'+path)history.replaceState({...history.state,cctvPageIndex:historyIndex},'','#'+path);return;}
  const previous=pages.get(current),next=pages.get(path)!;
  const targetIndex=typeof history.state?.cctvPageIndex==='number'?history.state.cctvPageIndex:historyIndex+1;
- if(previous?.leave&&(!previous.group||previous.group!==next.group)&&!previous.leave(path)){
+ if(previous?.leave&&!previous.leave(path)){
   if(fromHistory){const delta=historyIndex-targetIndex;if(delta)history.go(delta);else history.replaceState({...history.state,cctvPageIndex:historyIndex},'','#'+current)}return;
  }
  if(current==='recordings')onLeaveRecordings();

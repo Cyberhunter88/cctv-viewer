@@ -6,7 +6,7 @@ import {pause,playbackClock,seek} from './playback-control';
 import {PreferenceWriter} from './preferences';
 import {berlinDate} from './timeline';
 import {attachTimelineControls} from './timeline-controls';
-import {bounds,canvas,showRange,timelinePreview,zoom} from './timeline-page';
+import {bounds,canvas,showRange,timelinePreview,timelineTrack,zoom} from './timeline-page';
 import {notify} from './toast';
 import {defaultView,validView} from './view-state';
 import {preferenceSnapshot,preferenceStatus} from './view-preferences';
@@ -60,7 +60,8 @@ async function boot(){
   import('./management'),api<Camera[]>('/api/cameras'),api<unknown>('/api/preferences')
  ]);
  if(!managementInitialized){
-  initManagement({api,getSession:()=>app.session,getCameras:()=>app.cameras,getCursor:()=>app.cursor,notify});
+  initManagement({api,getSession:()=>app.session,getCameras:()=>app.cameras,getCursor:()=>app.cursor,notify,
+   camerasChanged:async()=>{await refreshCameras();await loadDay()}});
   managementInitialized=true
  }
  $('user-name').textContent=app.session.name;
@@ -112,7 +113,7 @@ async function boot(){
  try{if(localStorage.getItem(hintKey)==='known')document.documentElement.classList.add('timeline-hint-known')}catch{}
  const noteTimelineUse=()=>{try{localStorage.setItem(hintKey,'known')}catch{}};
  app.refreshRange=attachTimelineControls(canvas,{
-  bounds,preview:timelinePreview,seekStep:()=>state.seekStep,
+  bounds,track:timelineTrack,preview:timelinePreview,seekStep:()=>state.seekStep,
   seek:time=>{noteTimelineUse();seek(time)},
   zoom:(factor,anchor)=>{noteTimelineUse();zoom(factor,anchor)},
   pan:showRange

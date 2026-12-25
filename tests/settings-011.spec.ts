@@ -94,7 +94,7 @@ for(const width of [360,768,1440])test(`all settings pages and camera source con
  await login(page);
  for(const theme of ['light','dark']){
   await page.setViewportSize({width,height:900});await page.emulateMedia({colorScheme:theme as 'light'|'dark'});await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
-  for(const path of ['settings/appearance','settings/playback','settings/account','settings/sessions','admin/cameras','admin/live-share','admin/users','admin/sessions','admin/oidc','admin/operation']){
+  for(const path of ['settings/playback','settings/account','settings/sessions','admin/cameras','admin/live-share','admin/users','admin/sessions','admin/oidc','admin/operation','admin/notifications','admin/backup']){
    await openPage(page,path);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
    if(path==='admin/cameras'){
     await page.locator('#camera-list .camera-edit').first().click();await page.locator('#camera-tab-live').click();await expect(page.locator('#live-camera-form')).toBeVisible();

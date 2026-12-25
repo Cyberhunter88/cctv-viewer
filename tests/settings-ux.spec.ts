@@ -102,7 +102,7 @@ for(const dpr of [1,2])test.describe(`page layout at device scale ${dpr}`,()=>{
    await openPreferences(page);await (await preferenceControl(page,'theme')).selectOption(theme);await persistPreferences(page);
    for(const width of [390,1366]){
     await page.setViewportSize({width,height:500});
-    for(const path of ['settings/appearance','settings/playback','admin/cameras','admin/users','admin/oidc','admin/operation','settings/account','settings/sessions','admin/sessions','search']){
+    for(const path of ['settings/playback','admin/cameras','admin/users','admin/oidc','admin/operation','admin/notifications','admin/backup','settings/account','settings/sessions','admin/sessions','search']){
      await openPage(page,path);await expect(page.locator('dialog[open]')).toHaveCount(0);
      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
      await page.screenshot({path:info.outputPath(`${path.replace('/','-')}-${theme}-${width}-dpr${dpr}.png`),fullPage:true});

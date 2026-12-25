@@ -16,6 +16,8 @@ interface DayLoaderOptions{
  /** Updates scan history and storage on the open camera settings. */
  indexChanged:()=>Promise<void>;
  showAlerts:(cameras:Camera[])=>void;
+ /** Runs after the recordings of the shown day were taken over. */
+ dayLoaded:()=>void;
 }
 let o:DayLoaderOptions;
 export function initDayLoader(options:DayLoaderOptions){
@@ -105,6 +107,7 @@ export async function loadDay(reset=true,signal?:AbortSignal,fromStart=false){
    app.awaitingIndex=false;
    if(currentPage()==='recordings'&&!document.hidden)resumePlayback()
   }
+  o.dayLoaded()
  }finally{if(reset&&generation===app.loadGeneration)dayLoadPending=false}
 }
 export async function refreshCameras(request=api<Camera[]>('/api/cameras')){

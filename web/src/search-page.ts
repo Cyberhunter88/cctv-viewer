@@ -2,7 +2,8 @@ import {goBack,registerPage} from './navigation';
 import {createLatestRequest} from './latest-request';
 import {berlinEpoch} from './berlin-time';
 import {berlinDate,clock} from './timeline';
-import {searchRange,type SearchRange} from './search-range';
+import {longDay} from './calendar';
+import {durationLabel,searchRange,type SearchRange} from './search-range';
 
 export interface SearchResult {id:string;cameraId:string;cameraName:string;filename:string;start:number;duration:number}
 export interface SearchPage {results:SearchResult[];total:number;offset:number;limit:number;hasMore:boolean;nextCursor?:string}
@@ -27,7 +28,13 @@ export function initSearchPage(options:SearchOptions){
  const presets=form.querySelectorAll<HTMLButtonElement>('[data-search-range]');
  const markPreset=(active?:HTMLButtonElement)=>presets.forEach(button=>button.setAttribute('aria-pressed',String(button===active)));
  markPreset();
- form.addEventListener('reset',()=>markPreset());
+ // A folded filter section says that it narrows the search.
+ const countFilters=()=>{
+  const active=[...form.querySelectorAll<HTMLInputElement>('#search-filters input')].filter(input=>input.value).length;
+  $('search-filter-count').textContent=active?`${active} aktiv`:''
+ };
+ form.addEventListener('input',countFilters);
+ form.addEventListener('reset',()=>{markPreset();queueMicrotask(countFilters)});
  for(const name of ['from','to'])(form.elements.namedItem(name) as HTMLInputElement).addEventListener('input',()=>markPreset());
  // Before the first search the result area explains where to start instead of staying empty.
  function introduction(){
@@ -63,7 +70,7 @@ export function initSearchPage(options:SearchOptions){
    const root=$('search-results');if(!append){root.replaceChildren();total=data.total;lastDay=''}
    for(const result of data.results){
     const day=berlinDate(new Date(result.start*1000));
-    if(day!==lastDay){const heading=document.createElement('h3');heading.className='search-day';heading.textContent=day;root.append(heading);lastDay=day}
+    if(day!==lastDay){const heading=document.createElement('h3');heading.className='search-day';heading.textContent=longDay(day);root.append(heading);lastDay=day}
     const button=document.createElement('button');
     button.className='search-result';
     const thumb=document.createElement('img');
@@ -75,7 +82,12 @@ export function initSearchPage(options:SearchOptions){
      thumb.hidden=true
     };
     const label=document.createElement('span');
-    label.textContent=`${result.cameraName} · ${clock(result.start)} · ${result.filename} · ${Math.round(result.duration)} s`;
+    label.className='search-text';
+    const camera=document.createElement('strong'),time=document.createElement('span'),file=document.createElement('small');
+    camera.textContent=result.cameraName;
+    time.textContent=`${clock(result.start)} Uhr · ${durationLabel(result.duration)}`;
+    file.textContent=result.filename;
+    label.append(camera,time,file);
     button.append(thumb,label);
     button.onclick=()=>void options.open(result).catch(e=>options.notify((e as Error).message));
     root.append(button);
@@ -109,7 +121,7 @@ export function initSearchPage(options:SearchOptions){
  for(const button of presets)button.addEventListener('click',()=>{
   const range=searchRange(button.dataset.searchRange as SearchRange,Date.now()/1000);
   (form.elements.namedItem('from') as HTMLInputElement).value=range.from;(form.elements.namedItem('to') as HTMLInputElement).value=range.to;
-  markPreset(button);
+  markPreset(button);countFilters();
   form.requestSubmit();
  });
  more.addEventListener('click',()=>{if(hasMore&&!more.disabled)void load(true)});
