@@ -39,12 +39,15 @@ export function initNotifications(m: Management, save: Save) {
     await c.api('/api/admin/notifications/test', {method: 'POST'});
     c.notify('Testnachricht zugestellt.');
   });
-  $('notify-remove').onclick = () => saved(() => save({values: {}, reset: ['notifyURL']}));
+  // Both values go: versions before 0.25.0 do not start while one of them is stored.
+  $('notify-remove').onclick = () => saved(() => save({values: {}, reset: ['notifyURL', 'notifyFormat']}));
   $('notify-cameras-open').onclick = () => navigate('admin/cameras');
 
   // The address may contain a token, so the server only returns the host.
   function show(receiver: Receiver, autoScan: boolean) {
     field(form, 'notifyURL').value = '';
+    // A format without an address would be stored for nothing.
+    field(form, 'notifyURL').required = !receiver.set;
     field(form, 'notifyFormat').value = receiver.format;
     $('notify-status').textContent = receiver.set
       ? 'Aktiv, gesendet wird an ' + receiver.host + '. Leer lassen, um die Adresse beizubehalten.'

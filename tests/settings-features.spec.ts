@@ -73,19 +73,22 @@ test('a warning address is saved, tested and removed without being shown again',
  await login(page);await openPage(page,'admin/notifications');
  await expect(page.locator('#notify-cameras')).toContainText('Testkamera-A');
  await expect(page.locator('#notify-actions')).toBeHidden();
+ await expect(page.locator('[name=notifyURL]')).toHaveJSProperty('required',true);
  // Nothing listens on this port, so the test message fails without leaving the machine.
- await page.locator('[name=notifyURL]').fill('http://127.0.0.1:9/geheimes-token');
+ await page.locator('[name=notifyURL]').fill('http://127.0.0.1:9/geheimes-token');await page.locator('[name=notifyFormat]').selectOption('text');
  await page.getByRole('button',{name:'Warnungen speichern'}).click();
  await expect(page.locator('#notify-status')).toContainText('gesendet wird an 127.0.0.1:9');
  await expect(page.locator('[name=notifyURL]')).toHaveValue('');
  expect(await(await page.request.get('/api/admin/settings')).text()).not.toContain('geheimes-token');
  await page.locator('#notify-test').click();
  await expect(page.locator('#settings-error')).toHaveText('Testnachricht nicht zugestellt: Empfänger nicht erreichbar');
- await page.locator('[name=notifyFormat]').selectOption('text');await page.locator('#notify-test').click();
+ await page.locator('[name=notifyFormat]').selectOption('json');await page.locator('#notify-test').click();
  await expect(page.locator('#toast')).toContainText('Bitte zuerst speichern');
  page.once('dialog',dialog=>void dialog.accept());
  await page.getByRole('button',{name:'Änderungen verwerfen'}).click();
  await page.locator('#notify-remove').click();await expect(page.locator('#notify-status')).toContainText('Noch keine Adresse gespeichert');
+ // Older versions refuse unknown settings, so nothing of it may stay stored.
+ expect(Object.keys((await(await page.request.get('/api/admin/backup')).json()).settings).filter(key=>key.startsWith('notify'))).toEqual([]);
 });
 
 test('a backup file is explained before it restores cameras',async({page})=>{
