@@ -23,45 +23,30 @@ func (a *App) recordingStats(ctx context.Context) (map[string]RecordingStats, er
 	return a.db.CameraRecordingStats(ctx, maxAge)
 }
 
-// listCameras answers the camera list with index statistics and source state.
-func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
-	cams, e := a.db.CamerasContext(r.Context())
+// cameraStatus adds index statistics, source state and warnings to the cameras.
+func (a *App) cameraStatus(ctx context.Context, cams []Camera) error {
+	videos, e := a.recordingStats(ctx)
 	if e != nil {
-		fail(w, 500, "Kameras nicht lesbar")
-		return
-	}
-	access, e := a.sessionCameras(r)
-	if e != nil {
-		fail(w, 500, "Kamerarechte nicht lesbar")
-		return
-	}
-	cams = access.filter(cams)
-	videos, e := a.recordingStats(r.Context())
-	if e != nil {
-		fail(w, 500, "Kamerastatus nicht lesbar")
-		return
+		return e
 	}
 	scans := make(map[string]int64, len(cams))
-	rows, e := a.db.reader().QueryContext(r.Context(), `SELECT camera_id,success FROM camera_scans`)
+	rows, e := a.db.reader().QueryContext(ctx, `SELECT camera_id,success FROM camera_scans`)
 	if e != nil {
-		fail(w, 500, "Kamerastatus nicht lesbar")
-		return
+		return e
 	}
 	for rows.Next() {
 		var id string
 		var success int64
 		if e = rows.Scan(&id, &success); e != nil {
 			rows.Close()
-			fail(w, 500, "Kamerastatus nicht lesbar")
-			return
+			return e
 		}
 		scans[id] = success
 	}
 	e = rows.Err()
 	rows.Close()
 	if e != nil {
-		fail(w, 500, "Kamerastatus nicht lesbar")
-		return
+		return e
 	}
 	// Source folders often live on network shares; checking them one after the
 	// other would add up their latencies.
@@ -83,7 +68,23 @@ func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
 		}(&cams[i])
 	}
 	checks.Wait()
-	if e := a.markAlerts(r.Context(), cams, time.Now()); e != nil {
+	return a.markAlerts(ctx, cams, time.Now())
+}
+
+// listCameras answers the camera list with index statistics and source state.
+func (a *App) listCameras(w http.ResponseWriter, r *http.Request) {
+	cams, e := a.db.CamerasContext(r.Context())
+	if e != nil {
+		fail(w, 500, "Kameras nicht lesbar")
+		return
+	}
+	access, e := a.sessionCameras(r)
+	if e != nil {
+		fail(w, 500, "Kamerarechte nicht lesbar")
+		return
+	}
+	cams = access.filter(cams)
+	if e = a.cameraStatus(r.Context(), cams); e != nil {
 		fail(w, 500, "Kamerastatus nicht lesbar")
 		return
 	}
