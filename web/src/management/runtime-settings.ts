@@ -16,19 +16,19 @@ export const oidcPanel = `
 <section id="oidc-panel" class="settings-cards" hidden>
   <p class="muted">SSO-Konten beim Identity Provider verwalten. Änderungen werden erst nach einer erfolgreichen Administrator-Testanmeldung aktiviert.</p>
   <form id="oidc-form" class="settings-form">
-    <fieldset>
-      <legend>Lokale Anmeldung</legend>
+    <fieldset aria-labelledby="oidc-local-title">
+      <h3 id="oidc-local-title">Lokale Anmeldung</h3>
       <label><input name="localLogin" type="checkbox"> Lokale Anmeldung aktiv</label>
     </fieldset>
-    <fieldset>
-      <legend>Anbieter</legend>
+    <fieldset aria-labelledby="oidc-provider-title">
+      <h3 id="oidc-provider-title">Anbieter</h3>
       <label>OIDC-Issuer<input name="oidcIssuer" type="url" placeholder="https://auth.example.org/"><small>Leer bedeutet OIDC deaktiviert.</small></label>
       <label>Client-ID<input name="oidcClientId" autocomplete="off"></label>
       <label>Neues Client-Secret<input name="oidcSecret" type="password" autocomplete="new-password"><small id="secret-status"></small></label>
       <p id="oidc-callback" class="setting-help"></p>
     </fieldset>
-    <fieldset>
-      <legend>Freigaben</legend>
+    <fieldset aria-labelledby="oidc-access-title">
+      <h3 id="oidc-access-title">Freigaben</h3>
       <label>Gruppen-Claim<input name="oidcGroupClaim"></label>
       <label>Erlaubte Gruppen<input name="allowedGroups"><small>Durch Komma getrennte exakte Werte.</small></label>
       <label>Administratorgruppen<input name="adminGroups"></label>
@@ -54,9 +54,9 @@ export function durationText(minutes: number): string {
 const numberField = (label: string, name: string, min: number, max: number, unit = '', unitName = unit) => `
       <label class="number-field">${label}<span class="input-unit"><input name="${name}" type="number" min="${min}" max="${max}" inputmode="numeric" required${unit ? ` aria-describedby="${name}-unit"` : ''}>${unit ? `<span id="${name}-unit"><span aria-hidden="true">${unit}</span><span class="sr-only">in ${unitName}</span></span>` : ''}</span></label>`;
 
-const profileFields = (legend: string, prefix: string) => `
-    <fieldset class="number-group">
-      <legend>Profil ${legend}</legend>
+const profileFields = (title: string, prefix: string) => `
+    <fieldset class="number-group" aria-labelledby="${prefix}-title">
+      <h3 id="${prefix}-title">Profil ${title}</h3>
       ${numberField('Skalierung', prefix + 'Scale', 20, 100, '%', 'Prozent')}
       ${numberField('Bildrate', prefix + 'FPS', 2, 30, 'FPS', 'Bildern pro Sekunde')}
       ${numberField('Bitrate', prefix + 'Bitrate', 100, 8000, 'kbit/s', 'Kilobit pro Sekunde')}
@@ -70,13 +70,13 @@ export const operationPanel = `
     <p id="operation-metrics-hint" class="setting-help"></p>
   </section>
   <form id="operation-form" class="settings-form">
-    <fieldset>
-      <legend>Indexierung</legend>
+    <fieldset aria-labelledby="operation-index-title">
+      <h3 id="operation-index-title">Indexierung</h3>
       <label><input name="autoScan" type="checkbox"> Heute automatisch indexieren</label>
       ${numberField('Indexintervall', 'autoScanMinutes', 1, 10080, 'Min.', 'Minuten')}
     </fieldset>
-    <fieldset>
-      <legend>Umwandlung und Zwischenspeicher</legend>
+    <fieldset aria-labelledby="operation-encoding-title">
+      <h3 id="operation-encoding-title">Umwandlung und Zwischenspeicher</h3>
       <div class="number-group">
         ${numberField('Cachebudget', 'cacheMB', 32, 65536, 'MiB', 'Mebibyte')}
         ${numberField('Temporärer Videospeicher', 'hlsTempMB', 16, 4096, 'MiB', 'Mebibyte')}
@@ -86,8 +86,8 @@ export const operationPanel = `
     </fieldset>
     ${profileFields('Ausgewogen', 'balanced')}
     ${profileFields('Schnell', 'fast')}
-    <fieldset>
-      <legend>Anmeldung</legend>
+    <fieldset aria-labelledby="operation-session-title">
+      <h3 id="operation-session-title">Anmeldung</h3>
       <label>Angemeldet bleiben<select name="sessionMinutes" data-number>${sessionDurations.map(minutes => `<option value="${minutes}">${durationText(minutes)}</option>`).join('')}</select><small>So lange bleibt eine Anmeldung ohne Nutzung gültig. Jede Nutzung verlängert sie, nach 90 Tagen ist immer eine neue Anmeldung nötig.</small></label>
     </fieldset>
     <button type="submit" class="button primary">Betrieb speichern</button>

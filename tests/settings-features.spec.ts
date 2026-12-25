@@ -107,6 +107,21 @@ test('a backup file is explained before it restores cameras',async({page})=>{
  await expect(page.locator('#toast')).toContainText('3 Kameras wiederhergestellt.');expect(sent).toEqual([content]);
 });
 
+test('an open settings page follows a narrower window',async({page})=>{
+ await login(page);
+ for(const path of ['admin/operation','admin/oidc','admin/notifications']){
+  await page.setViewportSize({width:1440,height:900});await openPage(page,path);
+  await page.setViewportSize({width:320,height:700});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth),path).toBeLessThanOrEqual(320);
+  // The heading of a card lies inside it, above the fields, and names the group.
+  for(const name of await page.locator('.settings-cards fieldset:visible > h3').allTextContents())await expect(page.getByRole('group',{name,exact:true})).toBeVisible();
+  for(const card of await page.locator('.settings-cards fieldset:visible').all()){
+   const box=(await card.boundingBox())!,title=(await card.locator('h3').boundingBox())!,field=(await card.locator('label').first().boundingBox())!;
+   expect(title.y,path).toBeGreaterThan(box.y+8);expect(title.y+title.height,path).toBeLessThanOrEqual(field.y+1);
+  }
+ }
+});
+
 test('settings pages fit every width and old links still work',async({page})=>{
  await login(page);await page.goto('/#settings/appearance');
  await expect(page).toHaveURL(/#settings\/playback$/);await expect(page.locator('#theme')).toBeVisible();

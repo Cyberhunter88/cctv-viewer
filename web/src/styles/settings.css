@@ -100,8 +100,8 @@
  .settings-cards fieldset { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-4); margin:0; }
  .settings-cards fieldset > label,.number-group > label { margin:0; }
  .number-group { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-5); }
- /* A floated legend lies inside the card like the other headings instead of on its edge. */
- .settings-cards fieldset > legend { float:left; width:100%; padding:0; font-size:15px; }
+ /* Cards use a heading, not a legend: WebKit always puts a legend on the border and lays it out differently. */
+ .settings-cards fieldset > h3 { flex:0 0 100%; margin:0; font-size:15px; }
  .settings-cards fieldset.number-group { display:flex; }
  .input-unit { display:flex; align-items:center; gap:var(--space-2); margin-top:var(--space-1); }
  .settings-page .input-unit input { width:12ch; min-height:44px; font-variant-numeric:tabular-nums; }

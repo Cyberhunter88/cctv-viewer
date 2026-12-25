@@ -5,8 +5,8 @@ export const notificationsPanel = `
 <section id="notifications-panel" class="settings-cards" hidden>
   <p class="muted">Der Server prüft die Kameras jede Minute und meldet einen Ausfall und dessen Ende, auch wenn niemand den Viewer geöffnet hat.</p>
   <form id="notifications-form" class="settings-form">
-    <fieldset>
-      <legend>Empfänger</legend>
+    <fieldset aria-labelledby="notify-receiver-title">
+      <h3 id="notify-receiver-title">Empfänger</h3>
       <label>Adresse<input name="notifyURL" type="url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://ntfy.example.org/kameras"><small id="notify-status"></small></label>
       <label>Format<select name="notifyFormat"><option value="json">JSON (Home Assistant)</option><option value="text">Nur Text (ntfy)</option></select></label>
       <div id="notify-actions" class="card-actions" hidden>
