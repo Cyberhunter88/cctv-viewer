@@ -111,6 +111,8 @@ test('a failed or missing zoom leaves wide playback running without repeated req
    await route.fulfill({response,json:data});
   });
   await page.locator('#quality').selectOption('native');await page.locator('#date').dispatchEvent('change');
+  // Reloading the shown day keeps the position, so return to the first recording explicitly.
+  await page.locator('#timeline').focus();await page.keyboard.press('Home');await page.locator('#skip-forward').click();
   await expect(zoom.locator('.tile-message-text')).toHaveText('Keine Aufnahme zu diesem Zeitpunkt');
   await expect(page.locator('#clock')).toHaveText('08:30:00');
   await zoom.locator('.tile-message').evaluate(el=>{

@@ -25,12 +25,22 @@ interface AppState{
  refreshRange:()=>void;
  preferenceWriter?:PreferenceWriter;
  lastVisit:number;
+ /** Where the shown day was opened. While the cursor is still there, nobody has chosen a position. */
+ arrival:DayArrival;
+}
+interface DayArrival{
+ cursor:number;
+ /** Time of day carried from day to day as "HH:MM:SS", or the recording the day opened at. */
+ place:'first'|'newest'|string;
+ /** The index was still reading the day, so a better position may turn up. */
+ reading:boolean;
 }
 export const app:AppState={
  session:undefined as unknown as Session,cameras:[],records:[],playableRecords:[],displayedRecords:[],
  selected:new Set(),order:[],page:0,reorderMode:false,
  from:0,to:0,cursor:0,viewStart:0,viewEnd:0,playing:false,
- awaitingIndex:false,scannedDates:[],loadGeneration:0,refreshRange:()=>{},lastVisit:0
+ awaitingIndex:false,scannedDates:[],loadGeneration:0,refreshRange:()=>{},lastVisit:0,
+ arrival:{cursor:0,place:'first',reading:false}
 };
 /** Personal view settings, saved by view-preferences.ts. */
 export const state:ViewState=defaultView();

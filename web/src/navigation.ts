@@ -28,6 +28,8 @@ function switchPage(path:string,fromHistory:boolean,state:object={}){
  if(previous?.leave&&!previous.leave(path)){
   if(fromHistory){const delta=historyIndex-targetIndex;if(delta)history.go(delta);else history.replaceState({...history.state,cctvPageIndex:historyIndex},'','#'+current)}return;
  }
+ // Going back returns to the same place, for example to the opened search result.
+ if(!fromHistory&&current)history.replaceState({...history.state,scroll:Math.round(scrollY)},'');
  if(current==='recordings')onLeaveRecordings();
  for(const page of pages.values())page.element.hidden=page.element!==next.element;
  const initial=!current;
@@ -60,7 +62,7 @@ function switchPage(path:string,fromHistory:boolean,state:object={}){
  document.dispatchEvent(new CustomEvent('pagechange',{detail:path}));
  void Promise.resolve(next.enter?.()).catch(e=>{document.dispatchEvent(new CustomEvent('pageerror',{detail:(e as Error).message}))});
  if(!initial){const heading=next.element.querySelector<HTMLElement>('h1,h2,h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}
- window.scrollTo(0,0);
+ window.scrollTo(0,fromHistory&&!initial&&Number(history.state?.scroll)||0);
 }
 export function startNavigation(admin:()=>boolean,pause:()=>void){
  registerPage('settings',{element:document.getElementById('settings-page')!,title:'Einstellungen'});

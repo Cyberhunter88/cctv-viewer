@@ -10,6 +10,14 @@ export function durationLabel(seconds:number):string{
  return `${rest} Sek.`;
 }
 
+/** A search text such as "8:30" or "08:30 Uhr" as a time window of one minute; undefined for any other text. */
+export function searchMinute(text:string):{timeFrom:string;timeTo:string}|undefined{
+ const match=/^([01]?\d|2[0-3]):([0-5]\d)(?:\s*uhr)?$/i.exec(text.trim());
+ if(!match)return;
+ const minute=Number(match[1])*60+Number(match[2]),label=(value:number)=>[Math.floor(value/60)%24,value%60].map(part=>String(part).padStart(2,'0')).join(':');
+ return {timeFrom:label(minute),timeTo:label(minute+1)}
+}
+
 /** Values for the search's datetime-local fields (Europe/Berlin) of a quick time range. */
 export function searchRange(range:SearchRange,now:number):{from:string;to:string}{
  const current=Math.floor(now),local=(time:number)=>berlinDate(new Date(time*1000))+'T'+clock(time);

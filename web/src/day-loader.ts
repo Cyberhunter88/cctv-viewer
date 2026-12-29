@@ -4,7 +4,8 @@ import {currentPage} from './navigation';
 import {connectDayLoader,dayBeingRead,pause,resumePlayback,update} from './playback-control';
 import {createPoller} from './poller';
 import {renderScanStatus} from './scan-status';
-import {firstRecordingStart,playbackRecordings} from './timeline';
+import {berlinDate,clock,dayPosition,playbackRecordings} from './timeline';
+import {sameTimeOn} from './berlin-time';
 import {renderSinceVisit} from './timeline-page';
 import {notifyError} from './toast';
 import {refreshDisplayedRecords} from './video-grid';
@@ -22,7 +23,7 @@ interface DayLoaderOptions{
 let o:DayLoaderOptions;
 export function initDayLoader(options:DayLoaderOptions){
  o=options;
- connectDayLoader(()=>loadDay(true,undefined,true));
+ connectDayLoader(at=>loadDay(true,undefined,at));
 }
 let scanRunning=false,dayLoadPending=false,pollingReady=false;
 // A completion observed during a day request may be newer than its recording snapshot.
@@ -81,7 +82,23 @@ export function setScan(scan:Scan){
  scanCompletion=scan.completion??scanCompletion;
  renderScanStatus(scan,id=>app.cameras.find(c=>c.id===id)?.name);
 }
-export async function loadDay(reset=true,signal?:AbortSignal,fromStart=false){
+/** Moves the untouched position to the place the day was opened for. */
+function arrive(date:string,place:string){
+ const wanted=place==='first'||place==='newest'?place:sameTimeOn(date,place,app.from,app.to);
+ app.cursor=dayPosition(app.displayedRecords,visible().map(c=>c.id),app.from,wanted);
+ app.arrival={cursor:app.cursor,place,reading:dayBeingRead()}
+}
+/** A chosen time of day is kept on other days; otherwise today opens at its newest recording. */
+function nextPlace(date:string,moved:boolean){
+ if(moved)return clock(app.cursor);
+ const {place}=app.arrival;
+ return place!=='first'&&place!=='newest'?place:date===berlinDate(new Date())?'newest':'first'
+}
+/**
+ * Loads the day of the date field. Without "at" the position follows nextPlace(); "midnight" is
+ * used by playback that runs on into the next day.
+ */
+export async function loadDay(reset=true,signal?:AbortSignal,at?:'midnight'|'newest'){
  // A scan refresh must not supersede an explicit date change or its reset.
  if(!reset&&dayLoadPending)return;
  const generation=reset?++app.loadGeneration:app.loadGeneration,date=dateInput.value,completionAtStart=scanCompletion;
@@ -91,15 +108,20 @@ export async function loadDay(reset=true,signal?:AbortSignal,fromStart=false){
   if(signal?.aborted||generation!==app.loadGeneration||date!==dateInput.value)return;
   // A day opened while it was still being read starts at midnight; once its first recordings
   // arrive, an untouched position moves to them like a fresh load of the day would.
-  const ids=new Set(visible().map(c=>c.id)),untouched=!reset&&!app.playing&&app.cursor===app.from;
+  const ids=new Set(visible().map(c=>c.id)),moved=app.from>0&&app.cursor!==app.arrival.cursor;
+  const sameDay=app.from===data.from,untouched=!reset&&!app.playing&&!app.awaitingIndex&&!moved;
   const untouchedEmptyDay=untouched&&!app.displayedRecords.some(r=>ids.has(r.cameraId));
   loadedScanCompletion=completionAtStart;
   app.records=data.recordings;app.playableRecords=playbackRecordings(app.records,app.cameras);
   app.from=data.from;app.to=data.to;
   setScan(data.scan);refreshDisplayedRecords();
-  const firstShown=()=>firstRecordingStart(app.displayedRecords.filter(r=>ids.has(r.cameraId)),app.from);
-  if(reset){app.cursor=fromStart?app.from:firstShown();app.viewStart=app.from;app.viewEnd=app.to}
-  else if(untouchedEmptyDay&&!app.awaitingIndex)app.cursor=firstShown();
+  if(reset){
+   app.viewStart=app.from;app.viewEnd=app.to;
+   if(at==='midnight'){app.cursor=app.from;app.arrival={cursor:app.from,place:'first',reading:dayBeingRead()}}
+   else if(at)arrive(date,at);
+   // Reloading the shown day, for example after a camera was saved, does not move a chosen position.
+   else if(!sameDay||!moved)arrive(date,nextPlace(date,moved))
+  }else if(untouchedEmptyDay||untouched&&app.arrival.reading&&app.arrival.place!=='first')arrive(date,app.arrival.place);
   $('recording-count').textContent=`${app.records.length} Aufnahmen · ${app.cameras.length} Kameras`;
   $('latest-recording').hidden=app.records.length>0||!app.cameras.length;
   renderSinceVisit();update();app.refreshRange();

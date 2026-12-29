@@ -9,10 +9,11 @@ import {draw,updateSliders} from './timeline-page';
 import {notify,notifyError} from './toast';
 import {renderGrid,toggleFullscreen} from './video-grid';
 import {saveView} from './view-preferences';
-import {hotspotCandidate} from './view-state';
-let loadFromStart:()=>Promise<void>;
-/** The day loader depends on playback, so it hands in how to load the date field's day from its start. */
-export function connectDayLoader(load:()=>Promise<void>){loadFromStart=load}
+import {hotspotCandidate,recordingBoundary} from './view-state';
+type LoadDate=(at:'midnight'|'newest')=>Promise<void>;
+let loadDate:LoadDate;
+/** The day loader depends on playback, so it hands in how to load the date field's day. */
+export function connectDayLoader(load:LoadDate){loadDate=load}
 export function pause(){
  app.playing=app.awaitingIndex=false;
  playbackClock.stop();
@@ -51,8 +52,48 @@ export function seek(time:number){
  playbackClock.reset();
  app.lastHotspotCursor=undefined;
  app.cursor=clamp(time,app.from,app.to-.001);
+ // A chosen position counts as such even where the day was opened.
+ app.arrival.cursor=NaN;
  update();
  updateSliders(true)
+}
+let crossing=false;
+/** Opens the neighbouring day; false without one or when something else was chosen meanwhile. */
+async function openNeighbour(direction:1|-1):Promise<boolean>{
+ const previous=dateInput.value,date=shiftDate(previous,direction);
+ if(crossing)return false;
+ if(date>berlinDate(new Date())){notify('Neuere Aufnahmen gibt es noch nicht.');return false}
+ crossing=true;dateInput.value=date;
+ const generation=app.loadGeneration+1;
+ try{await loadDate(direction>0?'midnight':'newest')}
+ catch(error){
+  if(generation===app.loadGeneration)dateInput.value=previous;
+  notifyError((error as Error).message);
+  return false
+ }finally{crossing=false}
+ return generation===app.loadGeneration&&currentPage()==='recordings'
+}
+/** Jumps by seconds and continues on the neighbouring day beyond midnight. */
+export async function seekBy(seconds:number){
+ const target=app.cursor+seconds,direction=target<app.from?-1:target>=app.to?1:0;
+ if(!direction||!app.from){seek(target);return}
+ // While the neighbouring day loads, further presses would still count from the old one.
+ if(crossing)return;
+ const wasPlaying=app.playing;
+ if(direction>0&&dateInput.value>=berlinDate(new Date())){seek(target);return}
+ if(!await openNeighbour(direction))return;
+ seek(target);
+ if(wasPlaying)resumePlayback()
+}
+/** Jumps to the previous or next start or end of a recording, if necessary on the neighbouring day. */
+export async function seekBoundary(direction:1|-1){
+ const ids=visible().map(c=>c.id),time=recordingBoundary(app.displayedRecords,ids,app.cursor,direction);
+ if(time!==undefined&&time>=app.from&&time<app.to){seek(time);return}
+ if(!app.from||!ids.length||!await openNeighbour(direction))return;
+ const shown=visible().map(c=>c.id),starts=app.displayedRecords.filter(r=>r.kind!=='image'&&shown.includes(r.cameraId)).map(r=>r.start);
+ // The untouched position still follows the index, so a day that is being read needs no jump.
+ if(!starts.length){notify(dayBeingRead()?'Der Tag wird noch eingelesen.':'An diesem Tag gibt es keine Aufnahmen.');return}
+ if(direction>0)seek(Math.min(...starts))
 }
 export const togglePlay=()=>{if(app.playing)pause();else play()};
 export const dayBeingRead=()=>app.scannedDates.includes(dateInput.value);
@@ -76,7 +117,7 @@ async function continueNextDay(){
  if(next>berlinDate(new Date()))return;
  dateInput.value=next;
  const generation=app.loadGeneration+1;
- try{await loadFromStart()}catch(error){notifyError((error as Error).message);return}
+ try{await loadDate('midnight')}catch(error){notifyError((error as Error).message);return}
  // Another date, a jump or another page meanwhile wins over the continuation.
  if(generation===app.loadGeneration&&currentPage()==='recordings'&&!document.hidden&&!app.playing&&app.cursor===app.from)resumePlayback()
 }
@@ -132,5 +173,5 @@ export const tileContext:TileContext={
   renderGrid();void saveView()
  },
  toggleFullscreen,notify,request:api,
- togglePlay,seekBy:seconds=>seek(app.cursor+seconds),seekTo:time=>seek(time)
+ togglePlay,seekBy:seconds=>void seekBy(seconds),seekTo:time=>seek(time)
 };

@@ -365,6 +365,12 @@ nicht eingelesene Tage (ab 0.22.1). Ist ein Tag zu Ende, läuft die Wiedergabe a
 Tag weiter. Hat dieser keine Aufnahmen, hält sie mit einem Hinweis an; wird er noch
 eingelesen, geht es danach weiter. Ein Sprung ans Tagesende bleibt dort stehen.
 
+Beim Wechsel auf einen anderen Tag bleibt die gewählte Uhrzeit erhalten. Gibt es dort keine
+Aufnahme, zeigt der Viewer die nächste, am Tagesende die letzte. Wurde noch keine Position
+gewählt, öffnet der heutige Tag bei der neuesten und ein vergangener bei der ersten Aufnahme;
+„Heute“ springt immer zur neuesten. Zeitsprünge und die Pfeile für Aufnahmegrenzen gehen über
+Mitternacht hinweg auf dem Nachbartag weiter.
+
 Hat eine Kamera zum aktuellen Zeitpunkt keine Aufnahme, bietet ihr Bild einen Sprung zur
 nächsten oder, am Tagesende, zur letzten Aufnahme dieser Kamera an (ab 0.23.0). Wird ein
 geöffneter Tag noch eingelesen, springt die Wiedergabe zur ersten Aufnahme, sobald sie
@@ -473,7 +479,9 @@ wird beim Start automatisch angelegt. Zurücksetzen
 erfordert eine Bestätigung und stellt auch die Auswahl aller Kameras wieder her.
 Administratoren erreichen Kamera- und Benutzerverwaltung separat über „Verwaltung“.
 
-„Aufnahmen suchen“ durchsucht den bisherigen Index nach Dateiname oder Kameraname.
+„Aufnahmen suchen“ durchsucht den bisherigen Index nach Dateiname oder Kameraname. Eine
+Uhrzeit wie „08:30“ im Suchfeld findet Aufnahmen, die um diese Uhrzeit laufen. „Zurück“
+führt von einer geöffneten Aufnahme wieder zur selben Stelle der Trefferliste.
 Kamera, Berliner Zeitraum, Uhrzeit und Mindestdauer begrenzen die Ergebnisse. Die Uhrzeit
 gilt für jeden Tag im Zeitraum, auch über Mitternacht: 22:00 bis 06:00 findet alle Nächte.
 Ein Treffer muss das Zeitfenster nur berühren. Die Suche zeigt
