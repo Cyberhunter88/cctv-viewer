@@ -70,10 +70,12 @@
   .timeline-section > .timeline-bottom { grid-area:1/1; border:0; }
  }
  @media (max-width:1000px) { .timezone,.timeline-help-pointer { display:none; } }
- /* Only a phone held sideways needs the jump between pictures and timeline. */
+ /* The jump between pictures and timeline: always on a phone held sideways, elsewhere in the
+    one-line bar when the pictures leave no room for the timeline. */
  #timeline-jump { display:none; flex:none; }
  #timeline-jump.at-timeline svg { transform:rotate(180deg); }
  @media (min-width:701px) and (max-width:1000px) and (max-height:500px) { #timeline-jump { display:inline-flex; } }
+ @media (min-width:1001px) { #timeline-jump.needed { display:inline-flex; } }
  /* Upright tablets and phones: the overview takes a line of its own above the buttons. */
  @media (max-width:700px),(max-width:1000px) and (min-height:501px) {
   .transport { flex-wrap:wrap; align-content:flex-end; gap:2px; }

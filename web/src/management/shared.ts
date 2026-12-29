@@ -8,6 +8,8 @@ export type ManagementContext = {
   getCameras: () => {id: string; name: string; alertHours?: number; alert?: string}[];
   /** Loads cameras and the shown day again after the camera definitions changed. */
   camerasChanged: () => Promise<void>;
+  /** Checks the disks again after the limit of their warning changed. */
+  storageLimitChanged: () => Promise<void>;
   getCursor: () => number;
   notify: (message: string) => void;
 };

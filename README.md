@@ -195,6 +195,12 @@ muss zwei Prüfungen im Minutenabstand bestehen, damit kurze Aussetzer still ble
 Bereits gemeldete Ausfälle bleiben über einen Neustart hinweg bekannt: Sie werden nicht erneut
 gemeldet, ihr Ende aber schon.
 
+Wird der Aufnahmespeicher knapp, sehen Administratoren eine Warnung über den Aufnahmen, und
+der Server schickt eine Nachricht an dieselbe Adresse. Vorgegeben ist eine Grenze von 5 %
+freiem Platz; sie lässt sich unter **Einstellungen → Warnungen** ändern oder mit 0 abschalten.
+Löscht das Kamerasystem alte Aufnahmen selbst, sollte die Grenze unter dem üblichen freien
+Platz liegen. Der Viewer löscht selbst keine Aufnahmen. Gemessen wird nur unter Linux.
+
 Unter **Einstellungen → Sicherung** wird die Konfiguration heruntergeladen und wieder
 eingespielt. Das Einspielen stellt nur Kameras her; Einstellungen und Konten bleiben, wie
 sie sind. Einzelheiten stehen unter [Konfiguration](docs/CONFIGURATION.md).
@@ -672,6 +678,13 @@ Escape beendet es. Falls der Browser dies nicht unterstützt, wird die Aufnahme
 innerhalb der Seite vergrößert. Neue Ansichten verwenden Originalwiedergabe und das natürliche
 Seitenverhältnis; gespeicherte Einstellungen bleiben erhalten. Originalvideos werden
 ohne zusätzliche Kompression übertragen und vollständig in die Kachel eingepasst.
+
+Das Raster „Automatisch“ wählt auf Tablets und größeren Bildschirmen ab zwei Kameras
+Spalten und Bildgröße so, dass die Zeitleiste ohne Scrollen sichtbar bleibt. Eine einzelne
+Kamera und fest gewählte Raster behalten große Bilder, ebenso Kameras mit Weitwinkel und
+Zoom und Fenster, in denen die Bilder sonst schmaler als 260 Pixel würden. Dort springt ein
+Knopf in der Wiedergabeleiste zwischen Kamerabildern und Zeitleiste, sofern die Leiste
+einzeilig ist (ab 1001 Pixel Breite und auf quer gehaltenen Handys).
 
 Kameraraster passen sich der verfügbaren Breite an. Auf schmalen Displays stehen
 Weitwinkel und Zoom untereinander; weitere Kameras sind über Kameraseiten erreichbar.

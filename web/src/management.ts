@@ -37,7 +37,7 @@ const tabs = {
   users: {title: 'Benutzer', forms: ['user-form', 'camera-group-form']},
   oidc: {title: 'Anmeldung / OIDC', forms: ['oidc-form']},
   operation: {title: 'Betrieb', forms: ['operation-form']},
-  notifications: {title: 'Warnungen', forms: ['notifications-form']},
+  notifications: {title: 'Warnungen', forms: ['storage-warning-form', 'notifications-form']},
   backup: {title: 'Sicherung', forms: []},
 } as const;
 type Tab = keyof typeof tabs;
@@ -47,7 +47,7 @@ export function initManagement(c: ManagementContext) {
   root.innerHTML = adminPage + accountPage + auditPage + sessionsPage;
   document.querySelector('.workspace')!.append(...Array.from(root.children));
 
-  const m = createManagement(c, ['user-form', 'camera-group-form', 'oidc-form', 'operation-form', 'notifications-form', 'password-form']);
+  const m = createManagement(c, ['user-form', 'camera-group-form', 'oidc-form', 'operation-form', 'storage-warning-form', 'notifications-form', 'password-form']);
   const users = initUsers(m);
   const runtime = initRuntimeSettings(m);
   const metrics = initMetrics(c);

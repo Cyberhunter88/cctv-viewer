@@ -46,6 +46,8 @@ export const test=base.extend<{preferenceIsolation:void;connectionType:string}>(
   // Keep the real login limiter enabled without sharing its IP bucket across cases.
   const hash=[...info.testId].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
   await context.setExtraHTTPHeaders({'X-Forwarded-For':`2001:db8:10::${(hash>>>16).toString(16)}:${(hash&65535).toString(16)}`});
+  // The disk of the test machine may be nearly full; cases that need the warning route it themselves.
+  await page.route('**/api/admin/storage/low',route=>route.fulfill({json:{disks:[],percent:5}}));
   let initialized=false;
   await page.route('**/api/preferences',async route=>{
    if(initialized||route.request().method()!=='GET'){await route.continue();return}

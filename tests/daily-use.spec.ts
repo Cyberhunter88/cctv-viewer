@@ -183,6 +183,25 @@ test('sign-in duration and storage estimate are shown in plain words',async({pag
  await openPage(page,'admin/cameras');await page.locator('#camera-section-maintenance').click();
  await expect(page.locator('.storage-disk')).toHaveText('200 GiB von 1 TiB frei · reicht noch etwa 20 Tage, wenn keine alten Aufnahmen gelöscht werden');
 });
+test('a recording disk that runs full raises a warning with an adjustable limit',async({page})=>{
+ const disks=[{cameras:['Testkamera-A','Testkamera-B'],free:40*1024**3,total:1024**4,dailyBytes:0}];let limit=5;
+ await page.route('**/api/admin/storage/low',route=>route.fulfill({json:{percent:limit,disks:limit>3?disks:[]}}));
+ await login(page);
+ const box=page.locator('#camera-alerts');
+ await expect(page.locator('#camera-alerts-summary')).toHaveText('Aufnahmespeicher fast voll');await box.locator('summary').click();
+ for(const width of [320,360,412,700,1366]){await page.setViewportSize({width,height:800});expect(await fits(page,'#camera-alerts'),String(width)).toEqual([])}
+ await expect(page.locator('#camera-alerts-list li')).toHaveText('Aufnahmespeicher: noch 40 GiB von 1 TiB frei (3,9 %). Die Grenze steht unter Einstellungen → Warnungen.');
+ await page.locator('#camera-alerts-close').click();await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(box).toBeHidden();
+ await openPage(page,'admin/notifications');
+ const field=page.locator('[name=diskWarnPercent]'),save=page.getByRole('button',{name:'Speicherwarnung speichern'});
+ await expect(field).toHaveValue('5');
+ const stored=async()=>(await(await page.request.get('/api/admin/settings')).json()).values.diskWarnPercent;
+ limit=3;await field.fill('3');await save.click();await expect.poll(stored).toBe(3);
+ await openPage(page,'recordings');await expect(box).toBeHidden();
+ // Solved in between, so the warning returns although it was dismissed before.
+ limit=5;await openPage(page,'admin/notifications');await field.fill('5');await save.click();await expect.poll(stored).toBe(5);
+ await openPage(page,'recordings');await expect(box).toBeVisible();
+});
 test('warning hours are stored with the camera',async({page})=>{
  await login(page);await openPage(page,'admin/cameras');await page.locator('#camera-edit-Testkamera-A').click();
  const hours=page.locator('#camera-form [name=alertHours]');await expect(hours).toHaveValue('24');

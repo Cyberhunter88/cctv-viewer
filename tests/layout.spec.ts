@@ -1,4 +1,4 @@
-import {test,expect,openPage,type Page} from './fixtures';
+import {test,expect,openPage,openViewOptions,type Page} from './fixtures';
 // One layout for every screen: the same bars at the bottom edge, only wider.
 async function login(page:Page){
  await page.goto('/');
@@ -47,4 +47,41 @@ test('the day overview seeks to the clicked time in one line and in two',async({
   // The canvas is drawn at its real size, so the marks are not stretched.
   expect(await page.locator('#overview').evaluate((canvas:HTMLCanvasElement)=>Math.abs(canvas.width-canvas.clientWidth*devicePixelRatio))).toBeLessThanOrEqual(1);
  }
+});
+
+test('the automatic grid keeps the timeline in sight and fixed grids offer the jump to it',async({page})=>{
+ await login(page);
+ const visibleTracks=()=>page.evaluate(()=>{
+  const tracks=document.querySelector('#timeline-viewport')!.getBoundingClientRect(),bar=document.querySelector('.transport')!.getBoundingClientRect();
+  return Math.min(tracks.bottom,bar.top)-tracks.top
+ });
+ for(const [width,height] of [[1280,720],[1366,768],[1180,820],[1920,1080]]){
+  await page.setViewportSize({width,height});await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await expect.poll(visibleTracks,`${width}×${height}`).toBeGreaterThanOrEqual(100);
+  await expect(page.locator('#timeline-jump')).toBeHidden();
+  for(const tile of await page.locator('.camera-tile').all()){const box=(await tile.boundingBox())!;expect(box.width).toBeGreaterThanOrEqual(260);expect(Math.abs(box.width/box.height-16/9)).toBeLessThan(.05)}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ // A chosen grid keeps its large pictures; the button in the bar leads down and back.
+ await page.setViewportSize({width:1366,height:768});await page.locator('#layout').selectOption('1x1');
+ const jump=page.locator('#timeline-jump');
+ await expect(jump).toHaveAccessibleName('Zur Zeitleiste');expect(await visibleTracks()).toBeLessThan(60);
+ await jump.click();await expect.poll(visibleTracks).toBeGreaterThanOrEqual(100);
+ await expect(jump).toHaveAccessibleName('Zu den Kamerabildern');await jump.click();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);await expect(jump).toHaveAccessibleName('Zur Zeitleiste');
+ await page.locator('#layout').selectOption('auto');await expect(jump).toBeHidden();
+});
+
+test('fitting the pictures settles without a resize loop',async({page})=>{
+ // WebKit reports the loop as a page error, Chromium only as an error event of the window.
+ await page.addInitScript(()=>{(window as any).loops=0;addEventListener('error',e=>{if(/ResizeObserver/.test(e.message))(window as any).loops++})});
+ await login(page);
+ for(const layout of ['auto','1x1','auto'])for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[820,1180],[390,844],[1280,720]]){
+  await page.setViewportSize({width,height});await openViewOptions(page);await page.locator('#layout').selectOption(layout);
+  for(const hidden of [false,true]){
+   await page.locator('#camera-alerts').evaluate((node,hidden)=>{node.hidden=hidden},hidden);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  }
+ }
+ expect(await page.evaluate(()=>(window as any).loops)).toBe(0);
 });

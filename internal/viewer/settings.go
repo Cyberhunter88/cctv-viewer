@@ -25,7 +25,7 @@ type settingsInput struct {
 }
 
 func settingsValues(c Config) map[string]any {
-	return map[string]any{"autoScan": c.AutoScan, "autoScanMinutes": c.AutoScanMinutes, "hlsTempMB": c.HLSTempBytes >> 20, "balanced": c.Balanced, "fast": c.Fast, "localLogin": c.LocalAdmin, "oidcIssuer": c.OIDCIssuer, "oidcClientId": c.OIDCClientID, "oidcGroupClaim": c.OIDCGroupClaim, "allowedSubjects": append([]string{}, c.AllowedUsers...), "allowedGroups": append([]string{}, c.AllowedGroups...), "adminSubjects": append([]string{}, c.AdminUsers...), "adminGroups": append([]string{}, c.AdminGroups...), "scanInterval": int(c.ScanInterval.Seconds()), "cacheMB": c.CacheBytes >> 20, "maxTranscoders": c.MaxTranscoders, "sessionMinutes": int(c.SessionTTL.Minutes()), "encoder": c.Encoder}
+	return map[string]any{"autoScan": c.AutoScan, "autoScanMinutes": c.AutoScanMinutes, "hlsTempMB": c.HLSTempBytes >> 20, "balanced": c.Balanced, "fast": c.Fast, "localLogin": c.LocalAdmin, "oidcIssuer": c.OIDCIssuer, "oidcClientId": c.OIDCClientID, "oidcGroupClaim": c.OIDCGroupClaim, "allowedSubjects": append([]string{}, c.AllowedUsers...), "allowedGroups": append([]string{}, c.AllowedGroups...), "adminSubjects": append([]string{}, c.AdminUsers...), "adminGroups": append([]string{}, c.AdminGroups...), "scanInterval": int(c.ScanInterval.Seconds()), "cacheMB": c.CacheBytes >> 20, "maxTranscoders": c.MaxTranscoders, "sessionMinutes": int(c.SessionTTL.Minutes()), "encoder": c.Encoder, "diskWarnPercent": c.DiskWarnPercent}
 }
 func configWithValues(c Config, v map[string]json.RawMessage) (Config, error) {
 	c = viewerDefaults(c)
@@ -71,7 +71,7 @@ func configWithValues(c Config, v map[string]json.RawMessage) (Config, error) {
 			target = &c.NotifyURL
 		case "notifyFormat":
 			target = &c.NotifyFormat
-		case "autoScanMinutes", "hlsTempMB", "scanInterval", "cacheMB", "maxTranscoders", "sessionMinutes":
+		case "autoScanMinutes", "hlsTempMB", "scanInterval", "cacheMB", "maxTranscoders", "sessionMinutes", "diskWarnPercent":
 			var n int64
 			if e := json.Unmarshal(b, &n); e != nil {
 				return c, errors.New("Zahlenwert ungültig")
@@ -102,6 +102,11 @@ func configWithValues(c Config, v map[string]json.RawMessage) (Config, error) {
 					return c, errors.New("Umwandlungsplätze: 0–64")
 				}
 				c.MaxTranscoders = int(n)
+			case "diskWarnPercent":
+				if n < 0 || n > 50 {
+					return c, errors.New("Warnung bei wenig Speicherplatz: 0–50 Prozent")
+				}
+				c.DiskWarnPercent = int(n)
 			case "sessionMinutes":
 				if n < 15 || n > maxSessionMinutes {
 					return c, errors.New("Sitzungsdauer: 15–129600 Minuten")
