@@ -1,5 +1,5 @@
 import {clamp,clock,coverage,gaps,type Recording} from './timeline';
-import {MIN_RECORD_WIDTH,TIMELINE_RIGHT,fitLabel,labelColumn,overviewParts} from './timeline-labels';
+import {MIN_RECORD_WIDTH,TIMELINE_RIGHT,fitLabel,labelColumn,overviewParts,timelineViewportHeight} from './timeline-labels';
 
 interface CameraTrack {id:string;name:string;viewMode?:string}
 interface TimelineFrame {
@@ -73,7 +73,7 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   if(!from)return;
   const palette=colors(),width=canvas.parentElement!.clientWidth,height=48+Math.max(1,cameras.length)*34,dpr=devicePixelRatio||1;
   if(width<=0)return;
-  const viewport=document.getElementById('timeline-viewport')!,viewportHeight=(preferredHeight===240?Math.min(240,Math.max(100,height+12)):preferredHeight)+'px';
+  const viewport=document.getElementById('timeline-viewport')!,viewportHeight=timelineViewportHeight(preferredHeight,cameras.length)+'px';
   if(viewport.style.height!==viewportHeight)viewport.style.height=viewportHeight;
   if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.height=height+'px'}
   const ctx=canvas.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
