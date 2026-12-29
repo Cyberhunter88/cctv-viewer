@@ -267,7 +267,12 @@ new ResizeObserver(([entry])=>{
 const refit=()=>{if(app.session&&layout()==='auto'&&refitGrid())scheduleResize(true)};
 addEventListener('resize',refit);
 // A warning or a second row of cameras above the pictures takes room as well; unfolded details do not.
-const aboveGrid=new ResizeObserver(()=>{if(!$<HTMLDetailsElement>('camera-alerts-details').open)refit()});
+// Measured in the next frame: changing the grid inside the observer would be a resize loop.
+let refitFrame=0;
+const aboveGrid=new ResizeObserver(()=>{
+ cancelAnimationFrame(refitFrame);
+ refitFrame=requestAnimationFrame(()=>{if(!$<HTMLDetailsElement>('camera-alerts-details').open)refit()})
+});
 for(const node of [$('camera-alerts'),document.querySelector('#recordings .archive-controls')!])aboveGrid.observe(node);
 const openRecording=async(r:SearchResult)=>{await showMoment(r.cameraId,r.start,renderCameras)};
 initSearchPage({cameras:()=>app.cameras,request:(url,signal)=>api<SearchPage>(url,{signal}),notify,open:openRecording});

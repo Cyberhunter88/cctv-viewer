@@ -64,7 +64,9 @@ export function timelineJump(button: HTMLButtonElement, section: HTMLElement, tr
   });
   addEventListener('scroll', label, { passive: true });
   addEventListener('resize', label);
-  // Rows of pictures come and go without a resized window.
-  new ResizeObserver(label).observe(section.parentElement!);
+  // Rows of pictures come and go without a resized window. The button changes the bar, so it
+  // waits for the next frame instead of causing a resize loop.
+  let frame = 0;
+  new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(label); }).observe(section.parentElement!);
   label();
 }

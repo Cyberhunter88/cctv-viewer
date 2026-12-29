@@ -1,4 +1,4 @@
-import {test,expect,openPage,type Page} from './fixtures';
+import {test,expect,openPage,openViewOptions,type Page} from './fixtures';
 // One layout for every screen: the same bars at the bottom edge, only wider.
 async function login(page:Page){
  await page.goto('/');
@@ -70,4 +70,18 @@ test('the automatic grid keeps the timeline in sight and fixed grids offer the j
  await expect(jump).toHaveAccessibleName('Zu den Kamerabildern');await jump.click();
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);await expect(jump).toHaveAccessibleName('Zur Zeitleiste');
  await page.locator('#layout').selectOption('auto');await expect(jump).toBeHidden();
+});
+
+test('fitting the pictures settles without a resize loop',async({page})=>{
+ // WebKit reports the loop as a page error, Chromium only as an error event of the window.
+ await page.addInitScript(()=>{(window as any).loops=0;addEventListener('error',e=>{if(/ResizeObserver/.test(e.message))(window as any).loops++})});
+ await login(page);
+ for(const layout of ['auto','1x1','auto'])for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[820,1180],[390,844],[1280,720]]){
+  await page.setViewportSize({width,height});await openViewOptions(page);await page.locator('#layout').selectOption(layout);
+  for(const hidden of [false,true]){
+   await page.locator('#camera-alerts').evaluate((node,hidden)=>{node.hidden=hidden},hidden);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  }
+ }
+ expect(await page.evaluate(()=>(window as any).loops)).toBe(0);
 });
