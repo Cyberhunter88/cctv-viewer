@@ -12,6 +12,7 @@ import {createReorderToggle} from './chip-order';
 import {confirmAction} from './confirm-dialog';
 import {setControlIcon} from './control-icon';
 import {allowPolling,followVisibility,initDayLoader,loadDay,refreshCameras,setScan,stopBackground} from './day-loader';
+import {initEventList} from './event-list';
 import {enableTileSwipe} from './expanded-tile';
 import {initFollow} from './follow-camera';
 import {refitGrid,visible} from './grid-layout';
@@ -21,7 +22,7 @@ import {initLogin} from './login';
 import {continueReplay,replayLastMinute,showMoment} from './moment';
 import {currentPage,goBack,registerPage} from './navigation';
 import {placeSpeed,timelineJump,viewOptionsToggle,watchKeyboard} from './phone-layout';
-import {pause,seek,seekBoundary,seekBy,tileContext,togglePlay,update} from './playback-control';
+import {onPosition,pause,seek,seekBoundary,seekBy,tileContext,togglePlay,update} from './playback-control';
 import {initPlaybackShortcuts} from './playback-shortcuts';
 import {popoverMenu} from './popover-menu';
 import {initPreferencesDialog} from './preferences-dialog';
@@ -83,8 +84,10 @@ initDayLoader({
  renderCameraList:()=>renderCameraList(),
  indexChanged:async()=>{await loadScanHistory();void loadStorage()},
  showAlerts:initCameraAlerts(),
- dayLoaded:continueReplay
+ dayLoaded:()=>{eventList.refresh();continueReplay()}
 });
+const eventList=initEventList(()=>renderCameras());
+onPosition(eventList.markPosition);
 const cameraFilterActions:FilterActions={
  reorder:(next,focus)=>{app.order=next;renderCameras();focus?.();void saveView()},
  toggle:id=>{if(app.selected.has(id))app.selected.delete(id);else app.selected.add(id);app.page=0;renderCameras();void saveView()}
@@ -100,6 +103,7 @@ function renderCameras(){
  // The grid measures the room beside the timeline and the bars, so they are shown first.
  renderGrid();
  $('add-first').hidden=app.session.role!=='admin';
+ eventList.refresh();
  update();
 }
 watchTimelineSize(renderGrid);
