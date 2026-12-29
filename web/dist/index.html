@@ -345,7 +345,10 @@
                 Tagesanfang oder das Tagesende, Plus und Minus zoomen.</p>
             <div id="timeline-description" class="sr-only"></div>
             <div class="timeline-bottom">
-              <span id="recording-count">0 Aufnahmen</span><button id="latest-recording" class="text-button" type="button" hidden>Zur neuesten
+              <span id="recording-count">0 Aufnahmen</span><label id="follow-control" class="compact-label"
+                  title="Pausen dieser Kamera beim Abspielen überspringen" hidden><span class="compact-caption">Wiedergabe folgt</span><select
+                  id="follow-camera" aria-label="Wiedergabe folgt" aria-describedby="follow-help"></select><span id="follow-help"
+                  class="sr-only">Beim Abspielen werden die Pausen der gewählten Kamera übersprungen, auch wenn andere Kameras dann aufnehmen.</span></label><button id="latest-recording" class="text-button" type="button" hidden>Zur neuesten
                   Aufnahme</button><button id="since-visit" class="text-button" type="button" hidden></button><span
                   class="timeline-help-pointer">Klicken zum Springen · Scrollen zum Zoomen</span><span
                   class="timeline-help-touch">Tippen zum Springen · Zwei Finger zum Zoomen</span>

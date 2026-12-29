@@ -535,6 +535,14 @@ Browserdecoder können geringfügig voneinander abweichen; framegenaue forensisc
 Synchronität wird nicht zugesagt. Bei Aufnahmelücken springt die gemeinsame Uhr
 zur nächsten Aufnahme in den sichtbaren Kameras.
 
+Nimmt eine Kamera dauerhaft auf, gibt es für alle zusammen keine Lücken. Unter
+**Wiedergabe folgt** an der Zeitleiste lässt sich deshalb eine Kamera wählen, deren Pausen
+beim Abspielen übersprungen werden, auch wenn andere Kameras dann aufnehmen. Auch die Pfeile
+für Aufnahmegrenzen richten sich dann nach ihr. Pausen unter einer Minute laufen durch,
+solange eine andere Kamera aufnimmt. Die Wahl gilt bis zum Neuladen der Seite und endet, wenn
+die Kamera abgewählt wird oder ein Sprung zur Aufnahme einer anderen Kamera führt. Auf einer
+Seite des Rasters ohne diese Kamera ruht sie.
+
 ## Ressourcen und Wiedergabestatus
 
 - `CTV_MAX_TRANSCODERS=4`: maximal vier gleichzeitige Encoder. `0` erlaubt unbegrenzt; UI-Bereich 0–64;

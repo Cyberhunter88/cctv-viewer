@@ -1,10 +1,11 @@
 import {$,api,app,dateInput,layout,speed,state,tiles} from './app-state';
 import {shiftDate} from './calendar';
+import {followAllFor,followedCamera,leadingCameras} from './follow-camera';
 import {visible} from './grid-layout';
 import {currentPage} from './navigation';
 import {createPlaybackClock} from './playback-clock';
 import type {TileContext} from './playback-tile';
-import {berlinDate,clamp,clock,dayLabel,nextRecording,recordingAt} from './timeline';
+import {berlinDate,clamp,clock,dayLabel,playbackPosition} from './timeline';
 import {draw,updateSliders} from './timeline-page';
 import {notify,notifyError} from './toast';
 import {renderGrid,toggleFullscreen} from './video-grid';
@@ -14,6 +15,9 @@ type LoadDate=(at:'midnight'|'newest')=>Promise<void>;
 let loadDate:LoadDate;
 /** The day loader depends on playback, so it hands in how to load the date field's day. */
 export function connectDayLoader(load:LoadDate){loadDate=load}
+const nextPosition=()=>playbackPosition(app.displayedRecords,visible().map(c=>c.id),app.cursor,followedCamera()?.id);
+/** Start of a message about missing recordings; names the camera that playback follows. */
+const thisDayHas=()=>{const camera=followedCamera();return camera?`Von „${camera.name}“ gibt es an diesem Tag`:'An diesem Tag gibt es'};
 export function pause(){
  app.playing=app.awaitingIndex=false;
  playbackClock.stop();
@@ -27,14 +31,12 @@ export function play(){
   notify('Für diese Auswahl sind keine Aufnahmen vorhanden.');
   return
  }
- if(!visible().some(c=>recordingAt(app.displayedRecords,c.id,app.cursor))){
-  const next=nextRecording(app.displayedRecords,visible().map(c=>c.id),app.cursor);
-  if(next===undefined){
-   notify('Keine weiteren Aufnahmen an diesem Tag.');
-   return
-  }
-  app.cursor=next
+ const position=nextPosition();
+ if(position===undefined){
+  notify(thisDayHas()+' keine weiteren Aufnahmen.');
+  return
  }
+ app.cursor=position;
  app.playing=true;app.awaitingIndex=false;
  $('play').textContent='Ⅱ';
  $('play').setAttribute('aria-label','Pause');
@@ -87,12 +89,12 @@ export async function seekBy(seconds:number){
 }
 /** Jumps to the previous or next start or end of a recording, if necessary on the neighbouring day. */
 export async function seekBoundary(direction:1|-1){
- const ids=visible().map(c=>c.id),time=recordingBoundary(app.displayedRecords,ids,app.cursor,direction);
+ const ids=leadingCameras(),time=recordingBoundary(app.displayedRecords,ids,app.cursor,direction);
  if(time!==undefined&&time>=app.from&&time<app.to){seek(time);return}
  if(!app.from||!ids.length||!await openNeighbour(direction))return;
- const shown=visible().map(c=>c.id),starts=app.displayedRecords.filter(r=>r.kind!=='image'&&shown.includes(r.cameraId)).map(r=>r.start);
+ const shown=leadingCameras(),starts=app.displayedRecords.filter(r=>r.kind!=='image'&&shown.includes(r.cameraId)).map(r=>r.start);
  // The untouched position still follows the index, so a day that is being read needs no jump.
- if(!starts.length){notify(dayBeingRead()?'Der Tag wird noch eingelesen.':'An diesem Tag gibt es keine Aufnahmen.');return}
+ if(!starts.length){notify(dayBeingRead()?'Der Tag wird noch eingelesen.':thisDayHas()+' keine Aufnahmen.');return}
  if(direction>0)seek(Math.min(...starts))
 }
 export const togglePlay=()=>{if(app.playing)pause();else play()};
@@ -103,12 +105,11 @@ function dayFinished(){
  if(dayBeingRead()){
   app.awaitingIndex=true;
   notify('Der Tag wird noch eingelesen. Die Wiedergabe geht danach weiter.')
- }else if(app.cursor<=app.from)notify('An diesem Tag gibt es keine weiteren Aufnahmen. Die Wiedergabe ist angehalten.');
+ }else if(app.cursor<=app.from)notify(thisDayHas()+' keine weiteren Aufnahmen. Die Wiedergabe ist angehalten.');
  else void continueNextDay()
 }
 export function resumePlayback(){
- const ids=visible().map(c=>c.id);
- if(ids.some(id=>recordingAt(app.displayedRecords,id,app.cursor))||nextRecording(app.displayedRecords,ids,app.cursor)!==undefined)play();
+ if(nextPosition()!==undefined)play();
  else dayFinished()
 }
 /** Continues at the start of the following day. Only one day is tried, so a long gap stops playback. */
@@ -151,10 +152,9 @@ export const playbackClock=createPlaybackClock({
   if(matching.length&&!matching.some(t=>t.failed||!t.loading&&t.video.readyState>=2))return;
   app.cursor+=seconds*speed();
   if(app.cursor>=app.to){app.cursor=app.to-.001;pause();void continueNextDay();return}
-  if(!visible().some(c=>recordingAt(app.displayedRecords,c.id,app.cursor))){
-   const next=nextRecording(app.displayedRecords,visible().map(c=>c.id),app.cursor);
-   if(next===undefined){pause();dayFinished();return}app.cursor=next;
-  }
+  const position=nextPosition();
+  if(position===undefined){pause();dayFinished();return}
+  app.cursor=position;
   // A zoomed timeline follows the position once it leaves the visible part.
   const width=app.viewEnd-app.viewStart;
   if(app.cursor>app.viewEnd&&width<app.to-app.from){
@@ -173,5 +173,5 @@ export const tileContext:TileContext={
   renderGrid();void saveView()
  },
  toggleFullscreen,notify,request:api,
- togglePlay,seekBy:seconds=>void seekBy(seconds),seekTo:time=>seek(time)
+ togglePlay,seekBy:seconds=>void seekBy(seconds),seekTo:(time,cameraId)=>{followAllFor(cameraId);seek(time)}
 };

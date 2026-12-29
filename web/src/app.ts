@@ -13,6 +13,7 @@ import {confirmAction} from './confirm-dialog';
 import {setControlIcon} from './control-icon';
 import {allowPolling,followVisibility,initDayLoader,loadDay,refreshCameras,setScan,stopBackground} from './day-loader';
 import {enableTileSwipe} from './expanded-tile';
+import {initFollow} from './follow-camera';
 import {refitGrid,visible} from './grid-layout';
 import {initLiveAdmin} from './live-admin';
 import {initLivePage} from './live-page';
@@ -43,6 +44,7 @@ import type {Scan} from './types';
 // Keep this order: pages, tiles and dialogs register their document listeners as they are set up.
 initVideoGrid({context:tileContext,update});
 watchKeyboard();
+initFollow();
 viewOptionsToggle($('view-options-toggle'));
 placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
 timelineJump($<HTMLButtonElement>('timeline-jump'),$('timeline-section'),$('timeline-viewport'),document.querySelector<HTMLElement>('.transport')!);

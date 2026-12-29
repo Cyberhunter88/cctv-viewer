@@ -15,6 +15,8 @@ interface AppState{
  records:Recording[];playableRecords:Recording[];displayedRecords:Recording[];
  selected:Set<string>;order:string[];page:number;reorderMode:boolean;
  hotspot?:string;lastHotspotCursor?:number;
+ /** Camera whose pauses playback skips. Not stored, so no later visit skips recordings unnoticed. */
+ follow?:string;
  /** Bounds of the day, playback position and visible part of the timeline in Unix seconds. */
  from:number;to:number;cursor:number;viewStart:number;viewEnd:number;
  playing:boolean;audioTile?:Tile;

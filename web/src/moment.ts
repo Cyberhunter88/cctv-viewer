@@ -1,5 +1,6 @@
 import {app,dateInput} from './app-state';
 import {loadDay} from './day-loader';
+import {followAllFor} from './follow-camera';
 import {ordered,visiblePageCapacity} from './grid-layout';
 import {currentPage,navigate} from './navigation';
 import {dayBeingRead,play,seek} from './playback-control';
@@ -11,7 +12,7 @@ import {saveView} from './view-preferences';
 export async function showMoment(cameraId:string,time:number,renderCameras:()=>void):Promise<boolean>{
  const date=berlinDate(new Date(time*1000));
  navigate('recordings');
- app.selected.add(cameraId);dateInput.value=date;app.page=0;
+ app.selected.add(cameraId);followAllFor(cameraId);dateInput.value=date;app.page=0;
  renderCameras();
  await loadDay();
  if(dateInput.value!==date)return false;

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineRowAt,gaps,coverage,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,dayPosition,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
+import {playbackPosition,timelineRowAt,gaps,coverage,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,dayPosition,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
 const records:Recording[]=[{id:'a',cameraId:'1',start:100,duration:60,codec:'h264'},{id:'b',cameraId:'1',start:150,duration:30,codec:'h264'},{id:'c',cameraId:'2',start:200,duration:50,codec:'hevc'}];
 test('intervals are half-open and overlaps use latest clip',()=>{assert.equal(recordingAt(records,'1',99),undefined);assert.equal(recordingAt(records,'1',100)?.id,'a');assert.equal(recordingAt(records,'1',150)?.id,'b');assert.equal(recordingAt(records,'1',180),undefined)});
 test('gap skipping respects visible cameras',()=>{assert.equal(nextRecording(records,['1'],160),undefined);assert.equal(nextRecording(records,['2'],160),200);assert.equal(nextRecording(records,['1'],99),100)});
@@ -128,4 +128,17 @@ test('a day opens at a kept time, the nearest recording, or its first or newest 
  assert.equal(dayPosition([],['1'],50,'newest'),50);assert.equal(dayPosition([],['1'],50,70),70);
  // A clip that began before midnight must not lead out of the day.
  assert.equal(dayPosition([{id:'n',cameraId:'1',start:40,duration:20,codec:'h264'}],['1'],50,70),50);
+});
+test('playback skips the pauses of a leading camera but not those under a minute while others record',()=>{
+ const clip=(id:string,cameraId:string,start:number,duration:number)=>({id,cameraId,start,duration,codec:'h264'});
+ const items=[clip('a1','a',100,50),clip('a2','a',180,20),clip('a3','a',500,50),clip('b','b',0,400)];
+ const at=(time:number,lead?:string)=>playbackPosition(items,['a','b'],time,lead);
+ // All cameras: only a time without any recording is skipped.
+ assert.equal(at(250),250);assert.equal(at(420),500);assert.equal(at(560),undefined);
+ // Leading camera: its long pause is skipped although the other camera records.
+ assert.equal(at(120,'a'),120);assert.equal(at(200,'a'),500);assert.equal(at(560,'a'),undefined);
+ assert.equal(at(150,'a'),150);assert.equal(at(0,'a'),100);
+ // Without another recording even a short pause is skipped.
+ assert.equal(playbackPosition(items,['a'],150,'a'),180);assert.equal(at(450,'a'),500);
+ assert.equal(at(410,'b'),undefined);
 });
