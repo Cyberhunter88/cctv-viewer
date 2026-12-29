@@ -13,6 +13,25 @@ export function displayedRecordings(records:Recording[],cameras:{id:string;viewM
 export function firstRecordingStart(records:Recording[],fallback:number):number{
  let start=Infinity;for(const r of records)start=Math.min(start,r.start);return start===Infinity?fallback:Math.max(fallback,start);
 }
+/** Where a day opens: at its first or newest recording, or at a point in time. */
+export type DayPosition='first'|'newest'|number;
+/**
+ * Position on a loaded day. A point in time stays when a camera recorded then; otherwise it
+ * moves to the next recording or, late in the day, to the start of the last one before it.
+ */
+export function dayPosition(records:Recording[],cameras:string[],from:number,wanted:DayPosition):number{
+ const own=records.filter(r=>r.kind!=='image'&&cameras.includes(r.cameraId));
+ if(wanted==='first')return firstRecordingStart(own,from);
+ const time=wanted==='newest'?Infinity:wanted;
+ let next=Infinity,last=-Infinity;
+ for(const r of own){
+  if(wanted!=='newest'&&r.start<=time&&r.start+r.duration>time)return time;
+  if(r.start>time)next=Math.min(next,r.start);else last=Math.max(last,r.start)
+ }
+ if(next<Infinity)return next;
+ if(last>-Infinity)return Math.max(from,last);
+ return wanted==='newest'?from:time
+}
 type CameraIndex={records:Recording[];maxEnd:number[]};
 const indexes=new WeakMap<Recording[],Map<string,CameraIndex>>();
 // Day arrays are immutable after loading. Cache sorted intervals once per response.

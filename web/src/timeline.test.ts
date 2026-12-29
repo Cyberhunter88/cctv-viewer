@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineRowAt,gaps,coverage,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
+import {timelineRowAt,gaps,coverage,recordingAt,nextRecording,playbackRecordings,displayedRecordings,firstRecordingStart,dayPosition,clamp,berlinDate,clock,keyboardSeekTarget,tileJumpTarget,dayLabel,sinceVisit,type Recording} from './timeline.ts';
 const records:Recording[]=[{id:'a',cameraId:'1',start:100,duration:60,codec:'h264'},{id:'b',cameraId:'1',start:150,duration:30,codec:'h264'},{id:'c',cameraId:'2',start:200,duration:50,codec:'hevc'}];
 test('intervals are half-open and overlaps use latest clip',()=>{assert.equal(recordingAt(records,'1',99),undefined);assert.equal(recordingAt(records,'1',100)?.id,'a');assert.equal(recordingAt(records,'1',150)?.id,'b');assert.equal(recordingAt(records,'1',180),undefined)});
 test('gap skipping respects visible cameras',()=>{assert.equal(nextRecording(records,['1'],160),undefined);assert.equal(nextRecording(records,['2'],160),200);assert.equal(nextRecording(records,['1'],99),100)});
@@ -119,4 +119,13 @@ test('coverage joins consecutive clips and complements the gaps',()=>{
  const views=[clip('w',100,60,'wide'),clip('z',130,60,'zoom')];
  assert.deepEqual(coverage(views,'a',0,1000,'wide'),[{start:100,end:160}]);
  assert.deepEqual(coverage(views,'a',0,1000,'zoom'),[{start:130,end:190}]);
+});
+
+test('a day opens at a kept time, the nearest recording, or its first or newest one',()=>{
+ const at=(wanted:'first'|'newest'|number,cameras=['1','2'])=>dayPosition(records,cameras,50,wanted);
+ assert.equal(at('first'),100);assert.equal(at('newest'),200);assert.equal(at('newest',['1']),150);
+ assert.equal(at(120),120);assert.equal(at(190),200);assert.equal(at(190,['1']),150);assert.equal(at(60),100);
+ assert.equal(dayPosition([],['1'],50,'newest'),50);assert.equal(dayPosition([],['1'],50,70),70);
+ // A clip that began before midnight must not lead out of the day.
+ assert.equal(dayPosition([{id:'n',cameraId:'1',start:40,duration:20,codec:'h264'}],['1'],50,70),50);
 });

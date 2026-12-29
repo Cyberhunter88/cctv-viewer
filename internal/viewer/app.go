@@ -48,6 +48,8 @@ type App struct {
 	encoderActive   int
 	metrics         counters
 	notifyStates    map[string]notifyState
+	notifyLoaded    bool
+	notifySaved     string
 	cacheMu         sync.Mutex
 	// cacheSize and cacheMeasured remember the last cache walk. Guarded by cacheMu.
 	cacheSize     int64

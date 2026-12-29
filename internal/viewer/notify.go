@@ -3,6 +3,7 @@ package viewer
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -125,13 +126,91 @@ func nextNotifyState(old notifyState, c Camera) (next notifyState, report bool) 
 	return notifyState{reported: current, candidate: current, lastRecording: c.LastRecording}, true
 }
 
+const notifyStateKey = "notify"
+
+// storedNotifyState is the part of notifyState that has to survive a restart.
+type storedNotifyState struct {
+	Reported      string  `json:"reported"`
+	LastRecording float64 `json:"lastRecording"`
+}
+
+// loadNotifyStates reads what the receiver was told before a restart. Otherwise an ongoing
+// failure would be reported again and one solved meanwhile would never be reported as solved.
+func (a *App) loadNotifyStates(ctx context.Context) (map[string]notifyState, error) {
+	var raw string
+	e := a.db.QueryRowContext(ctx, `SELECT value FROM app_state WHERE key=?`, notifyStateKey).Scan(&raw)
+	if errors.Is(e, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if e != nil {
+		return nil, e
+	}
+	// Every value of this table is stored encrypted.
+	if raw, e = a.db.openSecret(raw, secretScope("app_state", notifyStateKey, "value")); e != nil {
+		return nil, e
+	}
+	stored := map[string]storedNotifyState{}
+	if e = json.Unmarshal([]byte(raw), &stored); e != nil {
+		return nil, e
+	}
+	states := make(map[string]notifyState, len(stored))
+	for id, s := range stored {
+		states[id] = notifyState{reported: s.Reported, candidate: s.Reported, lastRecording: s.LastRecording}
+	}
+	a.notifySaved = raw
+	return states, nil
+}
+
+// setNotifyStates keeps the states and stores the reported failures when they changed. A failed
+// write only affects the next restart, so it is logged and tried again with the next check.
+func (a *App) setNotifyStates(ctx context.Context, states map[string]notifyState) {
+	a.notifyStates = states
+	stored := map[string]storedNotifyState{}
+	for id, s := range states {
+		if s.reported != "" {
+			stored[id] = storedNotifyState{s.reported, s.lastRecording}
+		}
+	}
+	raw := ""
+	if len(stored) > 0 {
+		// Maps are encoded with sorted keys, so equal states give equal text.
+		b, _ := json.Marshal(stored)
+		raw = string(b)
+	}
+	if raw == a.notifySaved {
+		return
+	}
+	var e error
+	if raw == "" {
+		_, e = a.db.ExecContext(ctx, `DELETE FROM app_state WHERE key=?`, notifyStateKey)
+	} else {
+		var sealed string
+		if sealed, e = a.db.sealSecret(raw, secretScope("app_state", notifyStateKey, "value")); e == nil {
+			_, e = a.db.ExecContext(ctx, `INSERT INTO app_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, notifyStateKey, sealed)
+		}
+	}
+	if e != nil {
+		slog.Warn("Gemeldete Warnungen nicht gespeichert", "error", e)
+		return
+	}
+	a.notifySaved = raw
+}
+
 // checkNotifications compares every camera with the state reported last and sends all
 // changes as one message, because a lost network share usually affects many cameras.
 // A failed delivery keeps the old states, so the next check tries again.
 func (a *App) checkNotifications(ctx context.Context) error {
 	cfg := a.config()
+	if !a.notifyLoaded {
+		states, e := a.loadNotifyStates(ctx)
+		if e != nil {
+			// Without the stored state an ongoing failure is reported once more.
+			slog.Warn("Gemeldete Warnungen nicht lesbar", "error", e)
+		}
+		a.notifyStates, a.notifyLoaded = states, true
+	}
 	if cfg.NotifyURL == "" {
-		a.notifyStates = nil
+		a.setNotifyStates(ctx, nil)
 		return nil
 	}
 	cams, e := a.db.CamerasContext(ctx)
@@ -165,7 +244,7 @@ func (a *App) checkNotifications(ctx context.Context) error {
 		lines = append(lines, notifyLine(c, state))
 	}
 	if len(lines) == 0 {
-		a.notifyStates = states
+		a.setNotifyStates(ctx, states)
 		return nil
 	}
 	message.Event = "camera_ok"
@@ -174,14 +253,14 @@ func (a *App) checkNotifications(ctx context.Context) error {
 	}
 	message.Message = strings.Join(lines, "\n")
 	if e = sendNotification(ctx, cfg, message); e != nil {
-		a.notifyStates = quiet
+		a.setNotifyStates(ctx, quiet)
 		return e
 	}
-	a.notifyStates = states
+	a.setNotifyStates(ctx, states)
 	return nil
 }
 
-// watchNotifications is the only user of notifyStates.
+// watchNotifications is the only user of notifyStates, notifyLoaded and notifySaved.
 func (a *App) watchNotifications() {
 	defer a.work.Done()
 	ticker := time.NewTicker(notifyInterval)

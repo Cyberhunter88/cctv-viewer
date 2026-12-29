@@ -20,7 +20,7 @@ import {initLogin} from './login';
 import {continueReplay,replayLastMinute,showMoment} from './moment';
 import {currentPage,goBack,registerPage} from './navigation';
 import {placeSpeed,timelineJump,viewOptionsToggle,watchKeyboard} from './phone-layout';
-import {pause,seek,tileContext,togglePlay,update} from './playback-control';
+import {pause,seek,seekBoundary,seekBy,tileContext,togglePlay,update} from './playback-control';
 import {initPlaybackShortcuts} from './playback-shortcuts';
 import {popoverMenu} from './popover-menu';
 import {initPreferencesDialog} from './preferences-dialog';
@@ -36,7 +36,7 @@ import {initOverview,initTimelineHeight} from './timeline-panel';
 import {initToast,notify,notifyError} from './toast';
 import {initVideoGrid,renderGrid,toggleFullscreen} from './video-grid';
 import {saveView} from './view-preferences';
-import {recordingBoundary,type ViewState} from './view-state';
+import type {ViewState} from './view-state';
 import type {Scan} from './types';
 // Entry point: connects the pages, dialogs and controls. State lives in app-state.ts.
 
@@ -132,15 +132,11 @@ registerPage('recordings',{element:$('recordings'),title:'Aufnahmen',enter:()=>s
 on('add-first',()=>cameraSettings.create());
 document.addEventListener('pageerror',e=>notify((e as CustomEvent<string>).detail));
 on('play',togglePlay);
-function seekBoundary(direction:1|-1){
- const t=recordingBoundary(app.displayedRecords,visible().map(c=>c.id),app.cursor,direction);
- if(t!==undefined)seek(t)
-}
 on('skip-back',()=>seekBoundary(-1));
 on('skip-forward',()=>seekBoundary(1));
 for(const [id,icon,seconds] of [['seek-back','back',-10],['seek-forward','forward',10]] as const){
  setControlIcon($(id),icon);
- on(id,()=>seek(app.cursor+seconds))
+ on(id,()=>seekBy(seconds))
 }
 on('zoom-in',()=>zoom(.5));
 on('zoom-out',()=>zoom(2));
@@ -151,7 +147,7 @@ on('prev-day',()=>changeDate(-1));
 on('next-day',()=>changeDate(1));
 on('today',()=>{
  dateInput.value=berlinDate(new Date());
- return loadDay()
+ return loadDay(true,undefined,'newest')
 });
 initCalendar({
  input:dateInput,button:$('calendar-open'),today:()=>berlinDate(new Date()),
@@ -285,8 +281,8 @@ on('shortcut-help-button',()=>shortcutHelp.open());
 initPlaybackShortcuts({
  blocked:()=>shortcutHelp.isOpen,enabled:()=>currentPage()==='recordings'&&state.shortcuts&&!!app.session,
  togglePlay,pause:()=>{if(app.playing)pause()},
- seekBy:seconds=>seek(app.cursor+seconds),seekDay:end=>seek(end?app.to-.001:app.from),seekStep:()=>state.seekStep,
- boundary:seekBoundary,tiles:()=>[...tiles.values()],toggleFullscreen,openHelp:()=>shortcutHelp.open(),notify
+ seekBy:seconds=>void seekBy(seconds),seekDay:end=>seek(end?app.to-.001:app.from),seekStep:()=>state.seekStep,
+ boundary:direction=>void seekBoundary(direction),tiles:()=>[...tiles.values()],toggleFullscreen,openHelp:()=>shortcutHelp.open(),notify
 });
 
 initCameraBatch({

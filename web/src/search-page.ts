@@ -3,7 +3,7 @@ import {createLatestRequest} from './latest-request';
 import {berlinEpoch} from './berlin-time';
 import {berlinDate,clock} from './timeline';
 import {longDay} from './calendar';
-import {durationLabel,searchRange,type SearchRange} from './search-range';
+import {durationLabel,searchMinute,searchRange,type SearchRange} from './search-range';
 
 export interface SearchResult {id:string;cameraId:string;cameraName:string;filename:string;start:number;duration:number}
 export interface SearchPage {results:SearchResult[];total:number;offset:number;limit:number;hasMore:boolean;nextCursor?:string}
@@ -19,7 +19,7 @@ export function initSearchPage(options:SearchOptions){
  const search=$('search-dialog'),form=$<HTMLFormElement>('search-form'),more=$<HTMLButtonElement>('search-more');
  const requests=createLatestRequest();
  let hasMore=false,retryInitial=false;
- let generation=0,params:URLSearchParams|undefined,offset=0,cursor='',total=0,lastDay='';
+ let generation=0,params:URLSearchParams|undefined,offset=0,cursor='',total=0,lastDay='',minute='';
  const sortLabel=document.createElement('label');sortLabel.textContent='Sortierung';
  const sort=document.createElement('select');sort.name='order';sort.add(new Option('Neueste zuerst','desc'));sort.add(new Option('Älteste zuerst','asc'));sortLabel.append(sort);
  form.querySelector('#search-filters .form-row')?.append(sortLabel);
@@ -39,7 +39,7 @@ export function initSearchPage(options:SearchOptions){
  // Before the first search the result area explains where to start instead of staying empty.
  function introduction(){
   const box=document.createElement('div');box.className='search-intro';
-  const text=document.createElement('p');text.textContent='Wähle oben einen Zeitraum oder suche nach Kamera oder Dateiname, zum Beispiel „08-30“ für Aufnahmen um 8:30 Uhr. Ein Treffer öffnet die Aufnahme in der Wiedergabe.';
+  const text=document.createElement('p');text.textContent='Wähle oben einen Zeitraum oder suche nach Kamera, Dateiname oder Uhrzeit, zum Beispiel „08:30“ für Aufnahmen um 8:30 Uhr. Ein Treffer öffnet die Aufnahme in der Wiedergabe.';
   box.append(text);return box;
  }
  $('search-results').replaceChildren(introduction());
@@ -94,7 +94,7 @@ export function initSearchPage(options:SearchOptions){
    }
    offset+=data.results.length;cursor=data.nextCursor||'';
    $('search-count').hidden=total===0;
-   $('search-count').textContent=total?`${offset} von ${total} Treffern angezeigt`:'';
+   $('search-count').textContent=total?`${offset} von ${total} Treffern angezeigt`+(minute?` · Aufnahmen um ${minute} Uhr`:''):'';
    if(!total)root.replaceChildren(emptyResult());
    hasMore=data.hasMore;more.hidden=!hasMore;
    more.textContent=`Weitere ${Math.min(data.limit,total-offset)} laden`;
@@ -106,9 +106,15 @@ export function initSearchPage(options:SearchOptions){
   try{
    const data=new FormData(form);params=new URLSearchParams();
    for(const [key,value] of data){if(!value)continue;params.set(key,(key==='from'||key==='to')?String(berlinEpoch(String(value).length===16?String(value)+':00':String(value))):String(value))}
+   // File names write the time in different ways, so a time in the text searches by time instead.
+   const time=searchMinute(params.get('q')||'');minute=time?.timeFrom||'';
+   if(time){
+    if(params.has('timeFrom')||params.has('timeTo'))throw new Error('Die Uhrzeit entweder im Suchfeld oder unter „Weitere Filter“ angeben.');
+    params.delete('q');for(const [key,value] of Object.entries(time))params.set(key,value)
+   }
    $('search-results').replaceChildren();$('search-count').hidden=true;more.hidden=true;
    void load();
-  }catch(error){$<HTMLDetailsElement>('search-filters').open=true;$('search-error').textContent=(error as Error).message}
+  }catch(error){params=undefined;$<HTMLDetailsElement>('search-filters').open=true;$('search-error').textContent=(error as Error).message}
  };
  // Without matches the page offers the next step instead of a dead end.
  function emptyResult(){
