@@ -25,5 +25,9 @@ export function labelColumn(names:string[],width:number,measure:(text:string)=>n
  if(width<700)return 85;
  return Math.min(200,Math.max(85,...names.map(name=>Math.ceil(measure(name))+LABEL_GAP)));
 }
+/** Height of the scrollable timeline: the default follows the number of cameras, a chosen height stays. */
+export function timelineViewportHeight(preferred:number,cameras:number):number{
+ return preferred===240?Math.min(240,Math.max(100,60+Math.max(1,cameras)*34)):preferred;
+}
 /** Hour labels of the day overview; they match the two-hour steps of the full-day timeline where room allows. */
 export function overviewParts(width:number):number{return width>=600?12:width>=360?6:4}

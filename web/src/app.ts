@@ -45,7 +45,7 @@ initVideoGrid({context:tileContext,update});
 watchKeyboard();
 viewOptionsToggle($('view-options-toggle'));
 placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
-timelineJump($<HTMLButtonElement>('timeline-jump'),$('timeline-section'));
+timelineJump($<HTMLButtonElement>('timeline-jump'),$('timeline-section'),$('timeline-viewport'),document.querySelector<HTMLElement>('.transport')!);
 enableTileSwipe(()=>[...document.querySelectorAll<HTMLElement>('#video-grid .camera-tile')]);
 const accountMenu=$<HTMLDetailsElement>('account-menu');
 accountMenu.querySelector('summary')!.addEventListener('click',e=>{if($('password-button').hidden)e.preventDefault()});
@@ -92,10 +92,11 @@ function renderCameras(){
  app.playableRecords=playbackRecordings(app.records,app.cameras);
  const {cameras,order,selected,reorderMode}=app;
  renderCameraFilters($('camera-filters'),{cameras,order,selected,reorderMode},cameraFilterActions);
- renderGrid();
  $('empty').hidden=app.cameras.length!==0;
  $('timeline-section').hidden=app.cameras.length===0;
  $('playback-controls').hidden=app.cameras.length===0;
+ // The grid measures the room beside the timeline and the bars, so they are shown first.
+ renderGrid();
  $('add-first').hidden=app.session.role!=='admin';
  update();
 }
@@ -263,7 +264,11 @@ new ResizeObserver(([entry])=>{
 }).observe($('video-grid'));
 // A window that only changes its height can change the fitted grid: a different column count
 // rebuilds it, a different width cap only adjusts the columns without touching the pictures.
-addEventListener('resize',()=>{if(app.session&&layout()==='auto'&&refitGrid())scheduleResize(true)});
+const refit=()=>{if(app.session&&layout()==='auto'&&refitGrid())scheduleResize(true)};
+addEventListener('resize',refit);
+// A warning or a second row of cameras above the pictures takes room as well; unfolded details do not.
+const aboveGrid=new ResizeObserver(()=>{if(!$<HTMLDetailsElement>('camera-alerts-details').open)refit()});
+for(const node of [$('camera-alerts'),document.querySelector('#recordings .archive-controls')!])aboveGrid.observe(node);
 const openRecording=async(r:SearchResult)=>{await showMoment(r.cameraId,r.start,renderCameras)};
 initSearchPage({cameras:()=>app.cameras,request:(url,signal)=>api<SearchPage>(url,{signal}),notify,open:openRecording});
 // An empty day offers a direct jump to the newest indexed recording instead of a dead end.

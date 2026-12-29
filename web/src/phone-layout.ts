@@ -44,12 +44,16 @@ export function keepPinch(element: HTMLElement) {
 }
 
 /**
- * A phone held sideways shows the pictures across the whole height; the timeline lies below.
- * One button in the playback bar switches between the two and names where it leads.
+ * Large pictures can push the timeline below the playback bar, always on a phone held sideways.
+ * One button in the bar then switches between the two and names where it leads.
  */
-export function timelineJump(button: HTMLButtonElement, section: HTMLElement) {
-  const below = () => section.getBoundingClientRect().top > innerHeight * 0.5;
+export function timelineJump(button: HTMLButtonElement, section: HTMLElement, tracks: HTMLElement, bar: HTMLElement) {
+  // The hours and the first camera have to be in sight.
+  const hidden = (scrolled: number) => tracks.getBoundingClientRect().top + scrolled + 60 > bar.getBoundingClientRect().top;
+  const below = () => hidden(0);
   const label = () => {
+    if (!section.offsetParent) return;
+    button.classList.toggle('needed', hidden(scrollY));
     const text = below() ? 'Zur Zeitleiste' : 'Zu den Kamerabildern';
     if (button.getAttribute('aria-label') !== text) { button.setAttribute('aria-label', text); button.title = text; }
     button.classList.toggle('at-timeline', !below());
@@ -60,5 +64,7 @@ export function timelineJump(button: HTMLButtonElement, section: HTMLElement) {
   });
   addEventListener('scroll', label, { passive: true });
   addEventListener('resize', label);
+  // Rows of pictures come and go without a resized window.
+  new ResizeObserver(label).observe(section.parentElement!);
   label();
 }

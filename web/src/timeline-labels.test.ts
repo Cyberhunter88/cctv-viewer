@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {fitLabel,labelColumn,overviewParts} from './timeline-labels.ts';
+import {fitLabel,labelColumn,overviewParts,timelineViewportHeight} from './timeline-labels.ts';
 const measure=(text:string)=>text.length*7;
 test('camera labels keep their distinguishing end',()=>{
  assert.equal(fitLabel('Hof',70,measure),'Hof');
@@ -19,4 +19,8 @@ test('the label column grows with the names on wide timelines only',()=>{
  assert.equal(labelColumn(['Hof','Testkamera-A'],1400,measure),102);
  assert.equal(labelColumn(['Einfahrt Nordseite hinten rechts am Tor'],1400,measure),200);
  assert.equal(labelColumn([],1400,measure),85);
+});
+test('the default timeline height follows the cameras, a chosen height stays',()=>{
+ assert.deepEqual([0,1,2,3,6].map(count=>timelineViewportHeight(240,count)),[100,100,128,162,240]);
+ assert.equal(timelineViewportHeight(400,2),400);
 });
