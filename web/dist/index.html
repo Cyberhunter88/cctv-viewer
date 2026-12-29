@@ -351,6 +351,18 @@
                   class="timeline-help-touch">Tippen zum Springen · Zwei Finger zum Zoomen</span>
             </div>
           </section>
+          <details id="day-events" class="day-events" hidden>
+            <summary>Ereignisse des Tages<span id="day-events-count"></span></summary>
+            <div class="day-events-tools">
+              <p class="muted">Zusammenhängende Aufnahmen der ausgewählten Kameras</p>
+              <label class="compact-label"><span class="compact-caption">Reihenfolge</span><select id="day-events-order"><option
+                  value="desc">Neueste zuerst</option>
+              <option value="asc">Älteste zuerst</option></select></label>
+            </div>
+            <ol id="day-events-list" class="day-events-list"></ol>
+            <p id="day-events-empty" class="muted" hidden></p>
+            <button id="day-events-more" class="button secondary" type="button" hidden></button>
+          </details>
           <details id="scan-details" class="scan-details">
             <summary>Indexierung · Details</summary>
             <p id="scan-summary"></p>

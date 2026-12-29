@@ -399,6 +399,14 @@ Weitere Hilfen ab 0.23.0:
   Bilder dadurch größer werden.
 - Die Suche zeigt den gewählten Zeitraum und erklärt vor der ersten Suche, wonach man suchen kann.
 
+Unter der Zeitleiste lässt sich **Ereignisse des Tages** aufklappen: eine Liste mit
+Vorschaubild, Kamera, Uhrzeit und Dauer für alles, was die ausgewählten Kameras an diesem Tag
+aufgenommen haben. Aufnahmen einer Kamera mit weniger als einer Minute Abstand zählen als ein
+Ereignis, genau wie die Balken der Zeitleiste; Kameras mit Weitwinkel und Zoom erscheinen mit
+ihrem Weitwinkelbild. Ein Klick springt zum Beginn, das Ereignis an der aktuellen Position ist
+hervorgehoben. Bei dauerhaft aufzeichnenden Kameras ergibt das nur wenige lange Einträge. Ob die
+Liste offen ist und welche Reihenfolge gilt, merkt sich der Browser.
+
 Über den Aufnahmen erscheint eine Warnung, wenn ein Aufnahmeordner nicht erreichbar ist
 oder eine Kamera länger als eingestellt nichts Neues aufgenommen hat (Vorgabe 24 Stunden,
 „Warnen nach Stunden ohne Aufnahme“ in der Kamera, 0 = aus). Die zweite Prüfung setzt die
