@@ -50,7 +50,9 @@ type App struct {
 	notifyStates    map[string]notifyState
 	notifyLoaded    bool
 	notifySaved     string
-	cacheMu         sync.Mutex
+	// measureDisk is diskUsage; tests replace it to fill a disk.
+	measureDisk func(root *os.Root, folder string) (device, free, total uint64, err error)
+	cacheMu     sync.Mutex
 	// cacheSize and cacheMeasured remember the last cache walk. Guarded by cacheMu.
 	cacheSize     int64
 	cacheMeasured time.Time
@@ -83,7 +85,7 @@ func New(ctx context.Context, cfg Config, assets fs.FS) (*App, error) {
 		return nil, e
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	a := &App{cfg: cfg, db: db, root: root, ctx: ctx, cancel: cancel, index: indexer{last: map[string]time.Time{}, status: ScanStatus{Warnings: []string{}}}, limits: limiter{entries: map[string]attempt{}, active: make(chan struct{}, 2)}, streams: map[string]*stream{}, thumbSlots: make(chan struct{}, 2), assets: assets}
+	a := &App{cfg: cfg, db: db, root: root, ctx: ctx, cancel: cancel, index: indexer{last: map[string]time.Time{}, status: ScanStatus{Warnings: []string{}}}, limits: limiter{entries: map[string]attempt{}, active: make(chan struct{}, 2)}, streams: map[string]*stream{}, thumbSlots: make(chan struct{}, 2), assets: assets, measureDisk: diskUsage}
 	a.envCfg = cfg
 	a.overrides = map[string]json.RawMessage{}
 	if e = a.loadSettings(); e != nil {

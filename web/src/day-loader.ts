@@ -9,6 +9,7 @@ import {sameTimeOn} from './berlin-time';
 import {renderSinceVisit} from './timeline-page';
 import {notifyError} from './toast';
 import {refreshDisplayedRecords} from './video-grid';
+import type {StorageDisk,StorageLow} from './storage';
 import type {Camera,Day,Scan} from './types';
 interface DayLoaderOptions{
  /** Draws the camera chips, the grid and the settings list after the cameras were loaded. */
@@ -16,7 +17,7 @@ interface DayLoaderOptions{
  renderCameraList:()=>void;
  /** Updates scan history and storage on the open camera settings. */
  indexChanged:()=>Promise<void>;
- showAlerts:(cameras:Camera[])=>void;
+ showAlerts:(cameras:Camera[],lowDisks:StorageDisk[])=>void;
  /** Runs after the recordings of the shown day were taken over. */
  dayLoaded:()=>void;
 }
@@ -40,6 +41,19 @@ const scanPoller=createPoller({
   }
  },onError:error=>notifyError((error as Error).message)
 });
+let lowDisks:StorageDisk[]|undefined;
+/** Waits for the first answer about the disks; without it a dismissed warning would count as solved. */
+function showAlerts(){
+ if(app.session.role!=='admin')lowDisks=[];
+ if(lowDisks)o.showAlerts(app.cameras,lowDisks)
+}
+/** Administrators also learn about disks that run full; without an answer the last state stays. */
+export async function refreshStorageAlert(signal?:AbortSignal){
+ if(app.session.role!=='admin')return;
+ try{lowDisks=(await api<StorageLow>('/api/admin/storage/low',{signal})).disks}
+ catch{if(signal?.aborted)return;lowDisks??=[]}
+ showAlerts()
+}
 // Camera warnings change slowly; only the status fields are taken over, so the grid stays untouched.
 let camerasRefreshed=0;
 async function refreshCameraStatus(signal:AbortSignal){
@@ -51,7 +65,8 @@ async function refreshCameraStatus(signal:AbortSignal){
   const {alert,sourceStatus,lastRecording,indexedVideos}=update;
   Object.assign(camera,{alert,sourceStatus,lastRecording,indexedVideos})
  }
- o.showAlerts(app.cameras);
+ showAlerts();
+ void refreshStorageAlert(signal);
  if(currentPage()==='admin/cameras')o.renderCameraList()
 }
 const alertPoller=createPoller({
@@ -135,7 +150,7 @@ export async function loadDay(reset=true,signal?:AbortSignal,at?:'midnight'|'new
 export async function refreshCameras(request=api<Camera[]>('/api/cameras')){
  const previous=new Set(app.cameras.map(c=>c.id));
  app.cameras=await request;
- camerasRefreshed=Date.now();o.showAlerts(app.cameras);
+ camerasRefreshed=Date.now();showAlerts();void refreshStorageAlert();
  for(const id of openZoom)if(!app.cameras.some(c=>c.id===id&&c.viewMode==='dual'))openZoom.delete(id);
  const added=app.cameras.filter(c=>!app.order.includes(c.id)).map(c=>c.id);
  app.order=[...app.order.filter(id=>app.cameras.some(c=>c.id===id)),...added];

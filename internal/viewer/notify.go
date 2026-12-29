@@ -40,6 +40,7 @@ type notifyMessage struct {
 	Message string         `json:"message"`
 	Time    string         `json:"time"`
 	Cameras []notifyCamera `json:"cameras,omitempty"`
+	Disks   []notifyDisk   `json:"disks,omitempty"`
 }
 
 func validNotifyURL(raw string) error {
@@ -103,9 +104,17 @@ func notifyLine(c Camera, state string) string {
 	return c.Name + ": wieder in Ordnung"
 }
 
+// advance takes over what a check found. report is true once a change was seen twice in a row.
+func (s notifyState) advance(current string) (next notifyState, report bool) {
+	if current == s.reported || current != s.candidate {
+		s.candidate = current
+		return s, false
+	}
+	return notifyState{reported: current, candidate: current}, true
+}
+
 // nextNotifyState decides what to tell about a camera. report is false while there is nothing new.
 func nextNotifyState(old notifyState, c Camera) (next notifyState, report bool) {
-	next = old
 	if c.AlertHours == nil || *c.AlertHours == 0 {
 		// Turned off for this camera: forget it without a message.
 		return notifyState{}, false
@@ -115,15 +124,10 @@ func nextNotifyState(old notifyState, c Camera) (next notifyState, report bool) 
 		// No warning because the index did not look recently. Without a new recording nothing is solved.
 		current = "stale"
 	}
-	if current == old.reported {
-		next.candidate = current
-		return next, false
+	if next, report = old.advance(current); report {
+		next.lastRecording = c.LastRecording
 	}
-	if current != old.candidate {
-		next.candidate = current
-		return next, false
-	}
-	return notifyState{reported: current, candidate: current, lastRecording: c.LastRecording}, true
+	return next, report
 }
 
 const notifyStateKey = "notify"
@@ -196,8 +200,17 @@ func (a *App) setNotifyStates(ctx context.Context, states map[string]notifyState
 	a.notifySaved = raw
 }
 
-// checkNotifications compares every camera with the state reported last and sends all
-// changes as one message, because a lost network share usually affects many cameras.
+// keepNotifyStates replaces the states of the file systems or those of the cameras and keeps the others.
+func (a *App) keepNotifyStates(ctx context.Context, disks bool, states map[string]notifyState) {
+	for key, s := range a.notifyStates {
+		if strings.HasPrefix(key, diskStatePrefix) != disks {
+			states[key] = s
+		}
+	}
+	a.setNotifyStates(ctx, states)
+}
+
+// checkNotifications compares the cameras and their file systems with the states reported last.
 // A failed delivery keeps the old states, so the next check tries again.
 func (a *App) checkNotifications(ctx context.Context) error {
 	cfg := a.config()
@@ -220,6 +233,12 @@ func (a *App) checkNotifications(ctx context.Context) error {
 	if e = a.cameraStatus(ctx, cams); e != nil {
 		return e
 	}
+	return errors.Join(a.notifyCameras(ctx, cfg, cams), a.notifyDisks(ctx, cfg, cams))
+}
+
+// notifyCameras sends all changes as one message, because a lost network share usually
+// affects many cameras.
+func (a *App) notifyCameras(ctx context.Context, cfg Config, cams []Camera) error {
 	quiet, states := map[string]notifyState{}, map[string]notifyState{}
 	message, lines, broken := notifyMessage{}, []string{}, false
 	for _, c := range cams {
@@ -244,7 +263,7 @@ func (a *App) checkNotifications(ctx context.Context) error {
 		lines = append(lines, notifyLine(c, state))
 	}
 	if len(lines) == 0 {
-		a.setNotifyStates(ctx, states)
+		a.keepNotifyStates(ctx, false, states)
 		return nil
 	}
 	message.Event = "camera_ok"
@@ -252,11 +271,11 @@ func (a *App) checkNotifications(ctx context.Context) error {
 		message.Event = "camera_alert"
 	}
 	message.Message = strings.Join(lines, "\n")
-	if e = sendNotification(ctx, cfg, message); e != nil {
-		a.setNotifyStates(ctx, quiet)
+	if e := sendNotification(ctx, cfg, message); e != nil {
+		a.keepNotifyStates(ctx, false, quiet)
 		return e
 	}
-	a.setNotifyStates(ctx, states)
+	a.keepNotifyStates(ctx, false, states)
 	return nil
 }
 

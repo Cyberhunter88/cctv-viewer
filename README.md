@@ -195,6 +195,12 @@ muss zwei Prüfungen im Minutenabstand bestehen, damit kurze Aussetzer still ble
 Bereits gemeldete Ausfälle bleiben über einen Neustart hinweg bekannt: Sie werden nicht erneut
 gemeldet, ihr Ende aber schon.
 
+Wird der Aufnahmespeicher knapp, sehen Administratoren eine Warnung über den Aufnahmen, und
+der Server schickt eine Nachricht an dieselbe Adresse. Vorgegeben ist eine Grenze von 5 %
+freiem Platz; sie lässt sich unter **Einstellungen → Warnungen** ändern oder mit 0 abschalten.
+Löscht das Kamerasystem alte Aufnahmen selbst, sollte die Grenze unter dem üblichen freien
+Platz liegen. Der Viewer löscht selbst keine Aufnahmen. Gemessen wird nur unter Linux.
+
 Unter **Einstellungen → Sicherung** wird die Konfiguration heruntergeladen und wieder
 eingespielt. Das Einspielen stellt nur Kameras her; Einstellungen und Konten bleiben, wie
 sie sind. Einzelheiten stehen unter [Konfiguration](docs/CONFIGURATION.md).
