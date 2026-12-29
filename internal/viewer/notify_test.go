@@ -137,6 +137,58 @@ func TestNotificationsReportChangesTogether(t *testing.T) {
 	}
 }
 
+func TestReportedFailuresSurviveRestart(t *testing.T) {
+	a := testApp(t)
+	receiver := newNotifyReceiver(t)
+	hours := 24
+	for _, id := range []string{"front", "garden"} {
+		if e := a.db.SaveCamera(Camera{ID: id, Name: id, Folder: id, AlertHours: &hours}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	a.cfgMu.Lock()
+	a.cfg.NotifyURL, a.cfg.NotifyFormat = receiver.URL, notifyText
+	a.cfgMu.Unlock()
+	check := func(times int) []string {
+		t.Helper()
+		for range times {
+			if e := a.checkNotifications(t.Context()); e != nil {
+				t.Fatal(e)
+			}
+		}
+		return receiver.take()
+	}
+	restart := func() { a.notifyStates, a.notifyLoaded, a.notifySaved = nil, false, "" }
+	if got := check(2); len(got) != 1 {
+		t.Fatal(got)
+	}
+	var stored string
+	if e := a.db.QueryRow(`SELECT value FROM app_state WHERE key='notify'`).Scan(&stored); e != nil || !strings.HasPrefix(stored, secretPrefix) {
+		t.Fatal("stored state is missing or not encrypted", e)
+	}
+	restart()
+	if got := check(3); len(got) != 0 {
+		t.Fatal("ongoing failure reported again", got)
+	}
+	// One camera returns while the server is down.
+	if e := os.Mkdir(filepath.Join(a.cfg.RecordingsDir, "front"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	restart()
+	if got := check(2); len(got) != 1 || got[0] != "front: wieder in Ordnung" {
+		t.Fatal(got)
+	}
+	// Without a receiver nothing stays stored.
+	a.cfgMu.Lock()
+	a.cfg.NotifyURL = ""
+	a.cfgMu.Unlock()
+	check(1)
+	var rows int
+	if e := a.db.QueryRow(`SELECT COUNT(*) FROM app_state WHERE key='notify'`).Scan(&rows); e != nil || rows != 0 {
+		t.Fatal(rows, e)
+	}
+}
+
 func TestNotificationAddressStaysSecret(t *testing.T) {
 	a := testApp(t)
 	receiver := newNotifyReceiver(t)

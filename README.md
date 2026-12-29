@@ -192,6 +192,8 @@ Unter **Einstellungen → Warnungen** lässt sich eine Adresse hinterlegen, an d
 den Ausfall einer Kamera und dessen Ende meldet, auch wenn niemand den Viewer geöffnet hat.
 Der Text passt zu ntfy, das JSON-Format zu Home Assistant und eigenen Webhooks. Ein Ausfall
 muss zwei Prüfungen im Minutenabstand bestehen, damit kurze Aussetzer still bleiben.
+Bereits gemeldete Ausfälle bleiben über einen Neustart hinweg bekannt: Sie werden nicht erneut
+gemeldet, ihr Ende aber schon.
 
 Unter **Einstellungen → Sicherung** wird die Konfiguration heruntergeladen und wieder
 eingespielt. Das Einspielen stellt nur Kameras her; Einstellungen und Konten bleiben, wie
