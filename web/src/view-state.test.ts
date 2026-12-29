@@ -45,7 +45,13 @@ test('the automatic grid stacks pictures on tall screens only when they grow cle
  const tablet=fittedColumns(2,868,556,2);assert.equal(tablet.columns,1);assert.ok(tablet.maxWidth!>428&&tablet.maxWidth!<868);
  // Desktop: side by side stays, stacking would shrink the pictures.
  assert.deepEqual(fittedColumns(2,1392,463,2),{columns:2});
- assert.deepEqual(fittedColumns(4,1392,463,2),{columns:2});
+ // Pictures that would push the timeline away shrink, or move into one row where that is larger.
+ assert.deepEqual(fittedColumns(4,1392,463,2),{columns:2,maxWidth:400});
+ assert.deepEqual(fittedColumns(4,1318,252,2),{columns:4,maxWidth:320});
+ assert.deepEqual(fittedColumns(3,1318,252,2),{columns:3,maxWidth:431});
+ // Too small to read, or a single camera: the pictures keep their size.
+ assert.deepEqual(fittedColumns(6,1318,252,3),{columns:3});
+ assert.deepEqual(fittedColumns(1,1318,252,1),{columns:1});
  // Without a measured height nothing changes.
  assert.deepEqual(fittedColumns(2,868,0,2),{columns:2});
 });

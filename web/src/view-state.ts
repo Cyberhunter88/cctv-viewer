@@ -28,8 +28,10 @@ export function validView(value:unknown,ids:string[]):Partial<ViewState>{
  if(Number.isFinite(v.timelineHeight))out.timelineHeight=clamp(v.timelineHeight!,100,650);
  return out;
 }
+/** Narrowest readable picture. Where the timeline would need smaller ones, it stays below the fold. */
+const MIN_PICTURE=260;
 export function gridSize(layout:string,columns:number,rows:number,count:number,width:number,dual=false):[number,number]{
- const narrow=width<600,minimum=dual?488:260;
+ const narrow=width<600,minimum=dual?488:MIN_PICTURE;
  const maxColumns=Math.max(1,Math.floor((width+12)/(minimum+12)));
  let c:number,r:number;
  if(layout==='custom'){c=clamp(Math.floor(columns)||2,1,8);r=clamp(Math.floor(rows)||2,1,8)}
@@ -39,15 +41,19 @@ export function gridSize(layout:string,columns:number,rows:number,count:number,w
  return [Math.min(c!,maxColumns),narrow?Math.min(r!,2):r!];
 }
 /**
- * Automatic grid on a tall screen: fewer columns when the pictures then become clearly larger
- * and still fit the free height. The column width is capped so a stack keeps its aspect ratio.
+ * Automatic grid that leaves room for the timeline: the column count with the largest pictures that
+ * still fit the free height. The usual count wins unless another one is clearly better. The column
+ * width is capped so the pictures keep their aspect ratio. One camera keeps its large picture, the
+ * day overview in the playback bar already is its timeline.
  */
 export function fittedColumns(count:number,width:number,height:number,columns:number,gap=12,aspect=16/9):{columns:number;maxWidth?:number}{
- if(count<1||width<=0||height<200)return {columns};
- const size=(c:number)=>{const rows=Math.ceil(count/c);return Math.min((width-(c-1)*gap)/c,(height-(rows-1)*gap)/rows*aspect)};
+ if(count<2||width<=0||height<=0)return {columns};
+ const rows=(c:number)=>Math.ceil(count/c),natural=(c:number)=>(width-(c-1)*gap)/c;
+ const size=(c:number)=>{const r=Math.min(4,rows(c));return Math.min(natural(c),(height-(r-1)*gap)/r*aspect)};
  let best=columns,bestSize=size(columns);
- for(let c=1;c<columns;c++){if(Math.ceil(count/c)>4)continue;const s=size(c);if(s>bestSize*1.1){best=c;bestSize=s}}
- return best===columns?{columns}:{columns:best,maxWidth:Math.floor(bestSize)};
+ for(let c=1;c<=Math.min(4,count);c++){if(c===columns||rows(c)>4)continue;const s=size(c);if(s>Math.max(bestSize,size(columns)*1.1)){best=c;bestSize=s}}
+ if(bestSize<MIN_PICTURE||best===columns&&bestSize>=natural(columns))return {columns};
+ return {columns:best,maxWidth:Math.floor(bestSize)};
 }
 export function pageCapacity(layout:string,columns:number,rows:number):number{
  return Math.max(1,columns*rows-(layout==='hotspot'&&columns>1&&rows>1?3:0));

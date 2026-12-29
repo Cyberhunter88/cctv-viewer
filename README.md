@@ -671,6 +671,13 @@ innerhalb der Seite vergrößert. Neue Ansichten verwenden Originalwiedergabe un
 Seitenverhältnis; gespeicherte Einstellungen bleiben erhalten. Originalvideos werden
 ohne zusätzliche Kompression übertragen und vollständig in die Kachel eingepasst.
 
+Das Raster „Automatisch“ wählt auf Tablets und größeren Bildschirmen ab zwei Kameras
+Spalten und Bildgröße so, dass die Zeitleiste ohne Scrollen sichtbar bleibt. Eine einzelne
+Kamera und fest gewählte Raster behalten große Bilder, ebenso Kameras mit Weitwinkel und
+Zoom und Fenster, in denen die Bilder sonst schmaler als 260 Pixel würden. Dort springt ein
+Knopf in der Wiedergabeleiste zwischen Kamerabildern und Zeitleiste, sofern die Leiste
+einzeilig ist (ab 1001 Pixel Breite und auf quer gehaltenen Handys).
+
 Kameraraster passen sich der verfügbaren Breite an. Auf schmalen Displays stehen
 Weitwinkel und Zoom untereinander; weitere Kameras sind über Kameraseiten erreichbar.
 Unter „Indexierung · Details“ erscheinen Dateizähler und Status pro Kamera sowie die

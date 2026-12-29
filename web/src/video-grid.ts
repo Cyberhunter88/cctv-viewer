@@ -46,10 +46,9 @@ export function renderGrid(){
   t.destroy();
   tiles.delete(id)
  }
- const gridElement=$('video-grid'),{columns:cols,maxWidth:cap}=measureGrid();
+ const gridElement=$('video-grid');
  gridElement.className='video-grid';
- gridElement.style.gridTemplateColumns=cap?`repeat(${cols},minmax(0,${cap}px))`:`repeat(${cols},minmax(0,1fr))`;
- gridElement.style.justifyContent=cap?'center':'';
+ const cols=measureGrid();
  gridElement.replaceChildren();
  const isHotspot=layout()==='hotspot';
  $('video-grid').classList.toggle('hotspot-layout',isHotspot);
