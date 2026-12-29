@@ -113,6 +113,7 @@ const labels: Record<string, string> = {
   fast: 'Profil Schnell',
   sessionMinutes: 'Angemeldet bleiben',
   encoder: 'Video-Encoder',
+  diskWarnPercent: 'Warnung bei wenig Speicherplatz',
 };
 
 const externalLabels: Record<string, string> = {
@@ -126,7 +127,7 @@ const externalLabels: Record<string, string> = {
 const listKeys = ['allowedGroups', 'adminGroups', 'allowedSubjects', 'adminSubjects'];
 const profiles = ['balanced', 'fast'];
 const profileKeys = [['Scale', 'scale'], ['FPS', 'fps'], ['Bitrate', 'bitrate']] as const;
-const settingsForms = ['oidc-form', 'operation-form', 'notifications-form'];
+const settingsForms = ['oidc-form', 'operation-form', 'storage-warning-form', 'notifications-form'];
 // Read for old configurations only; nothing uses the value any more.
 const retired = ['scanInterval'];
 
@@ -230,6 +231,7 @@ export function initRuntimeSettings(m: Management) {
     } else {
       link.hidden = true;
       await loadSettings();
+      if ('diskWarnPercent' in change.values || change.reset?.includes('diskWarnPercent')) void c.storageLimitChanged();
       c.notify('Einstellungen gespeichert.');
     }
   }

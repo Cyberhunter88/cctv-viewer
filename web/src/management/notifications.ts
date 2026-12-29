@@ -3,7 +3,15 @@ import {$, entryText, field, type Management} from './shared.ts';
 
 export const notificationsPanel = `
 <section id="notifications-panel" class="settings-cards" hidden>
-  <p class="muted">Der Server prüft die Kameras jede Minute und meldet einen Ausfall und dessen Ende, auch wenn niemand den Viewer geöffnet hat.</p>
+  <p class="muted">Warnungen stehen über den Aufnahmen. Mit einem Empfänger meldet der Server sie und ihr Ende auch, wenn niemand den Viewer geöffnet hat.</p>
+  <form id="storage-warning-form" class="settings-form">
+    <fieldset aria-labelledby="storage-warning-title">
+      <h3 id="storage-warning-title">Speicherplatz</h3>
+      <label class="number-field">Warnen, wenn weniger frei ist als<span class="input-unit"><input name="diskWarnPercent" type="number" min="0" max="50" step="1" inputmode="numeric" required aria-describedby="diskWarnPercent-unit diskWarnPercent-help"><span id="diskWarnPercent-unit"><span aria-hidden="true">%</span><span class="sr-only">in Prozent</span></span></span></label>
+      <p id="diskWarnPercent-help" class="setting-help">0 schaltet die Warnung aus. Löscht das Kamerasystem alte Aufnahmen selbst, ist der Speicher dauerhaft fast voll: Dann eine Grenze unterhalb des üblichen freien Platzes wählen.</p>
+    </fieldset>
+    <button type="submit" class="button primary">Speicherwarnung speichern</button>
+  </form>
   <form id="notifications-form" class="settings-form">
     <fieldset aria-labelledby="notify-receiver-title">
       <h3 id="notify-receiver-title">Empfänger</h3>

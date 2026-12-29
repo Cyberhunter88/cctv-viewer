@@ -161,7 +161,7 @@ func (a *App) recordingDisks(cameras []Camera) []storageDisk {
 	results := make(chan result, len(cameras))
 	for i, camera := range cameras {
 		go func() {
-			device, free, total, err := diskUsage(a.root, camera.Folder)
+			device, free, total, err := a.measureDisk(a.root, camera.Folder)
 			results <- result{i, storageDisk{Free: free, Total: total, device: device}, err == nil && total > 0}
 		}()
 	}

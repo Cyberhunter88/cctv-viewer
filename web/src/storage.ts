@@ -1,6 +1,8 @@
 export interface StorageDay {date:string;videos:number;bytes:number}
 export interface StorageCamera {id:string;name:string;videos:number;bytes:number;oldest:number;newest:number;days:StorageDay[]}
 export interface StorageDisk {cameras:string[];free:number;total:number;dailyBytes:number}
+/** File systems below the warning limit, from /api/admin/storage/low. */
+export interface StorageLow {disks:StorageDisk[];percent:number}
 export interface StorageOverview {disks?:StorageDisk[];cameras:StorageCamera[];videos:number;bytes:number;days:number}
 
 const units=['B','KiB','MiB','GiB','TiB'];

@@ -1,6 +1,6 @@
 import {$,api,app,dateInput,state} from './app-state';
 import {createBootRetry} from './boot-retry';
-import {allowPolling,forbidPolling,loadDay,refreshCameras} from './day-loader';
+import {allowPolling,forbidPolling,loadDay,refreshCameras,refreshStorageAlert} from './day-loader';
 import {startNavigation} from './navigation';
 import {pause,playbackClock,seek} from './playback-control';
 import {PreferenceWriter} from './preferences';
@@ -60,7 +60,7 @@ async function boot(){
   import('./management'),api<Camera[]>('/api/cameras'),api<unknown>('/api/preferences')
  ]);
  if(!managementInitialized){
-  initManagement({api,getSession:()=>app.session,getCameras:()=>app.cameras,getCursor:()=>app.cursor,notify,
+  initManagement({api,getSession:()=>app.session,getCameras:()=>app.cameras,getCursor:()=>app.cursor,notify,storageLimitChanged:()=>refreshStorageAlert(),
    camerasChanged:async()=>{await refreshCameras();await loadDay()}});
   managementInitialized=true
  }

@@ -65,7 +65,7 @@ test('the second factor shows a QR code made in the browser',async({page})=>{
  expect(await code.evaluate(svg=>[getComputedStyle(svg.parentElement!).backgroundColor,getComputedStyle(svg.querySelector('path')!).fill])).toEqual(['rgb(255, 255, 255)','rgb(0, 0, 0)']);
  // The key stays available for typing, and only the setup request left the page.
  await page.getByText('Schlüssel von Hand eintragen').click();await expect(page.locator('#totp-secret')).toHaveValue(/^[A-Z2-7 ]{20,}$/);
- expect(urls.map(url=>new URL(url).pathname).filter(path=>!['/api/scan','/api/cameras'].includes(path))).toEqual(['/api/totp/setup']);
+ expect(urls.map(url=>new URL(url).pathname).filter(path=>!['/api/scan','/api/cameras','/api/admin/storage/low'].includes(path))).toEqual(['/api/totp/setup']);
  await openPage(page,'settings/playback');await openPage(page,'settings/account');await expect(code).toHaveCount(0);
 });
 
