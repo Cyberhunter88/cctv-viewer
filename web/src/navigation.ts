@@ -1,5 +1,8 @@
 type Page={element:HTMLElement;title:string;admin?:boolean;enter?:()=>void|Promise<void>;leave?:(next:string)=>boolean;back?:()=>void};
 const pages=new Map<string,Page>();
+// Scroll position per history entry. Kept here because Safari allows only 100 history calls in
+// 10 seconds and then refuses the page change itself; one call per change has to be enough.
+const scrollPositions=new Map<number,number>();
 let current='',lastSettings='settings/playback',historyIndex=0,isAdmin=()=>false,onLeaveRecordings=()=>{};
 // Pages that moved into another one; bookmarks and old links still lead somewhere useful.
 const moved:Record<string,string>={'settings/appearance':'settings/playback'};
@@ -29,13 +32,14 @@ function switchPage(path:string,fromHistory:boolean,state:object={}){
   if(fromHistory){const delta=historyIndex-targetIndex;if(delta)history.go(delta);else history.replaceState({...history.state,cctvPageIndex:historyIndex},'','#'+current)}return;
  }
  // Going back returns to the same place, for example to the opened search result.
- if(!fromHistory&&current)history.replaceState({...history.state,scroll:Math.round(scrollY)},'');
+ if(!fromHistory&&current)scrollPositions.set(historyIndex,scrollY);
  if(current==='recordings')onLeaveRecordings();
  for(const page of pages.values())page.element.hidden=page.element!==next.element;
  const initial=!current;
  current=path;
  if(!fromHistory){
   historyIndex++;
+  scrollPositions.delete(historyIndex);
   history.pushState({...state,cctvPageIndex:historyIndex},'','#'+path)
  }else{
   historyIndex=initial?(typeof history.state?.cctvPageIndex==='number'?history.state.cctvPageIndex:0):targetIndex;
@@ -62,7 +66,7 @@ function switchPage(path:string,fromHistory:boolean,state:object={}){
  document.dispatchEvent(new CustomEvent('pagechange',{detail:path}));
  void Promise.resolve(next.enter?.()).catch(e=>{document.dispatchEvent(new CustomEvent('pageerror',{detail:(e as Error).message}))});
  if(!initial){const heading=next.element.querySelector<HTMLElement>('h1,h2,h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}
- window.scrollTo(0,fromHistory&&!initial&&Number(history.state?.scroll)||0);
+ window.scrollTo(0,fromHistory&&scrollPositions.get(historyIndex)||0);
 }
 export function startNavigation(admin:()=>boolean,pause:()=>void){
  registerPage('settings',{element:document.getElementById('settings-page')!,title:'Einstellungen'});

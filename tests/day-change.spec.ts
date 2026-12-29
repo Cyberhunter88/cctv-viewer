@@ -76,3 +76,13 @@ test('search finds a time of day and returns to the opened result',async({page})
  await page.locator('#search-filters').evaluate((e:HTMLDetailsElement)=>{e.open=true});await page.locator('#search-form [name=timeFrom]').fill('10:00');await page.locator('#search-submit').click();
  await expect(page.locator('#search-error')).toContainText('entweder im Suchfeld');expect(queries).toHaveLength(1);
 });
+test('a page change needs a single history call',async({page})=>{
+ // Safari refuses more than 100 calls in 10 seconds, and with them the page change.
+ await page.addInitScript(()=>{
+  (window as any).historyCalls=0;
+  for(const name of ['pushState','replaceState'] as const){const original=history[name];history[name]=function(...args:Parameters<History['pushState']>){(window as any).historyCalls++;return original.apply(this,args)}}
+ });
+ await login(page);await page.evaluate(()=>{(window as any).historyCalls=0});
+ for(const path of ['search','live','recordings','search','recordings'])await openPage(page,path);
+ expect(await page.evaluate(()=>(window as any).historyCalls)).toBe(5);
+});
