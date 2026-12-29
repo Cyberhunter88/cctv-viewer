@@ -130,7 +130,9 @@ function synchronizeTiles(){
  }
  app.lastHotspotCursor=app.cursor;const timestamp=clock(app.cursor);tiles.forEach(t=>t.update(timestamp));
 }
-let clockDaySecond:number|undefined;
+let clockDaySecond:number|undefined,positionChanged=()=>{};
+/** Calls back whenever the position reaches another second. */
+export function onPosition(callback:()=>void){positionChanged=callback}
 function renderPosition(){
  if(!app.from)return;
  const timestamp=clock(app.cursor),second=Math.floor(app.cursor);
@@ -138,7 +140,8 @@ function renderPosition(){
  if(second!==clockDaySecond){
   clockDaySecond=second;
   const day=dayLabel(second);
-  if($('clock-date').textContent!==day)$('clock-date').textContent=day
+  if($('clock-date').textContent!==day)$('clock-date').textContent=day;
+  positionChanged()
  }
  draw();
  app.refreshRange();

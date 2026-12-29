@@ -42,11 +42,23 @@
  .timeline-help-touch { display:none; }
  /* Known from an earlier visit: the hint gives way to the recording count. */
  .timeline-hint-known .timeline-bottom > :is(.timeline-help-pointer,.timeline-help-touch) { display:none; }
+ /* The events of the day: folded, with as many columns as fit. */
+ .day-events { margin:var(--space-4) 0 0; }
+ #day-events-count { white-space:pre; }
+ .day-events-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2) var(--space-4); margin-bottom:var(--space-3); }
+ .day-events-tools p { margin:0; font-size:13px; }
+ .day-events-tools .compact-label { flex-direction:row; align-items:center; }
+ .day-events-tools select { width:auto; }
+ .day-events-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:var(--space-2); margin:0; padding:0; list-style:none; }
+ .day-events-list .search-result { height:100%; margin:0; }
+ .day-events-list .search-result[aria-current] { background:var(--selected); border-color:var(--accent); }
+ #day-events-more { margin-top:var(--space-3); }
  .scan-details { margin:var(--space-4) 0 0; color:var(--text); font-size:12px; }
- .scan-details summary { display:flex; align-items:center; min-height:44px; padding:12px 4px; color:var(--muted); }
- .scan-details summary::before { content:''; width:7px; height:7px; margin:0 12px 0 2px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); }
+ :is(.scan-details,.day-events) > summary { display:flex; align-items:center; min-height:44px; padding:12px 4px; color:var(--muted); }
+ :is(.scan-details,.day-events) > summary::before { content:''; width:7px; height:7px; margin:0 12px 0 2px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); }
  .scan-details[open] summary { color:var(--text); }
- .scan-details[open] summary::before { transform:rotate(45deg); }
+ .day-events > summary { font-size:14px; font-weight:600; color:var(--text); }
+ :is(.scan-details,.day-events)[open] > summary::before { transform:rotate(45deg); }
  .scan-camera-status { padding:var(--space-2) 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
  #scan-queue { color:var(--muted); overflow-wrap:anywhere; }
  #warnings { margin-top:var(--space-4); }
