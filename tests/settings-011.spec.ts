@@ -72,7 +72,10 @@ test('single-view cameras hide zoom controls while preserving saved streams',asy
  await expect(page.locator('#live-share-urls')).not.toContainText('/zoom/');
  await page.locator('#live-share-server-url').fill('rtsp://viewer.example:8554');
  await expect(page.locator('#live-share-urls')).toContainText(`rtsp://viewer.example:8554/live/${camera.id}/wide/fast`);
+ // The page shows tiles only once a source is enabled; the stored one stays off, so nothing contacts it.
+ await page.route('**/api/live',async route=>{const response=await route.fetch(),live=await response.json();if(live.cameras[camera.id])live.cameras[camera.id].enabled=true;await route.fulfill({response,json:live})});
  page.once('dialog',dialog=>dialog.accept());await openPage(page,'live');const filter=page.locator('#live-filter-'+camera.id);if(await filter.getAttribute('aria-pressed')==='false')await filter.click();
+ await expect(page.locator('#live-grid .live-tile').filter({hasText:'Zoom-Testkamera'})).toBeVisible();
  await expect(page.locator('#live-grid').getByRole('button',{name:'Zoom anzeigen'})).toHaveCount(0);
  const restored=await(await page.request.get(`/api/cameras/${encodeURIComponent(camera.id)}/live`)).json();
  expect(restored.sources.zoomFast).toBe(zoom);expect(restored.preload.zoomFast).toBe('always');

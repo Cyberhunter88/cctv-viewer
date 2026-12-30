@@ -29,7 +29,7 @@ test('another day keeps the chosen time of day',async({page})=>{
  // Without a chosen position a past day opens at its first recording.
  await date(page).fill('2026-10-14');await expect(clock(page)).toHaveText('08:00:00');
  await page.locator('#prev-day').click();await expect(clock(page)).toHaveText('06:00:00');
- await page.locator('#skip-forward').click();await page.locator('#skip-forward').click();await expect(clock(page)).toHaveText('14:00:00');
+ await page.locator('#skip-forward').click();await expect(clock(page)).toHaveText('14:00:00');
  for(let i=0;i<3;i++)await page.locator('#seek-forward').click();await expect(clock(page)).toHaveText('14:00:30');
  // No recording at that time: the next one is shown, but the chosen time is not forgotten.
  await page.locator('#next-day').click();await expect(date(page)).toHaveValue('2026-10-14');await expect(clock(page)).toHaveText('16:00:00');

@@ -1,4 +1,5 @@
 import {$,app,state} from './app-state';
+import {chosenCamera} from './follow-camera';
 import {visible} from './grid-layout';
 import {createTimelineView} from './timeline-view';
 import {clamp,clock,recordingAt,sinceVisit,timelineRowAt} from './timeline';
@@ -17,7 +18,7 @@ export const timelineTrack=timelineView.track;
 export const bounds=()=>({from:app.from,to:app.to,cursor:app.cursor,viewStart:app.viewStart,viewEnd:app.viewEnd});
 export function draw(){
  timelineView.draw({
-  ...bounds(),cameras:visible(),records:app.displayedRecords,height:state.timelineHeight,since:newSinceVisit?app.lastVisit:undefined
+  ...bounds(),cameras:visible(),overviewCamera:chosenCamera()?.id,records:app.displayedRecords,height:state.timelineHeight,since:newSinceVisit?app.lastVisit:undefined
  })
 }
 /** Redraws with the colours of a changed theme. */

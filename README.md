@@ -5,7 +5,7 @@ gemeinsamer Zeitleiste, Docker Compose und geschützter OIDC-/lokaler Anmeldung.
 Die Viewer-Funktionen orientieren sich an einem festen Stand des CCTV Timeline
 Viewers und sind eigenständig in Go/TypeScript umgesetzt. Unser Layout bleibt erhalten.
 
-- Datumsauswahl, Aufnahmegrenzen, Übersichtstimeline, Zoom und verstellbare Timeline-Höhe
+- Datumsauswahl, Sprünge von Ereignis zu Ereignis, Übersichtstimeline, Zoom und verstellbare Timeline-Höhe
 - Vollbild mit eigener Wiedergabeleiste, Bild-in-Bild und Tastenübersicht (`?`)
 - Automatische und feste Raster bis 4 × 4, eigene Raster bis 8 × 8 und Kameraseiten
 - Kameraauswahl und Reihenfolge per Ziehen; manueller oder automatischer Hotspot
@@ -358,7 +358,9 @@ auch in kleinen Rastern erreichbar. Hotspot vergrößert eine Kamera. Im Automat
 gewinnt die zuletzt beginnende aktive Aufnahme; bei gleichen Startzeiten gilt die
 Kamerareihenfolge. Eine manuelle Kameraauswahl beendet den Automatikmodus.
 
-Die Pfeile neben Abspielen springen zur vorherigen/nächsten Aufnahmegrenze.
+Die Pfeile neben Abspielen springen zum Beginn des vorherigen oder nächsten Ereignisses.
+Aufnahmen einer Kamera mit weniger als einer Minute Abstand zählen als ein Ereignis. Zeichnen
+alle berücksichtigten Kameras dauerhaft auf, halten die Pfeile bei jeder Aufnahmedatei.
 Timeline anklicken zum Springen, Mausrad zum Zoomen, Umschalt+Ziehen zum Verschieben;
 Touch unterstützt Verschieben und Zweifinger-Zoom. Die Tagesübersicht verschiebt
 den sichtbaren Bereich. Der Trenner darüber verändert die Timeline-Höhe, auch mit
@@ -374,7 +376,7 @@ eingelesen, geht es danach weiter. Ein Sprung ans Tagesende bleibt dort stehen.
 Beim Wechsel auf einen anderen Tag bleibt die gewählte Uhrzeit erhalten. Gibt es dort keine
 Aufnahme, zeigt der Viewer die nächste, am Tagesende die letzte. Wurde noch keine Position
 gewählt, öffnet der heutige Tag bei der neuesten und ein vergangener bei der ersten Aufnahme;
-„Heute“ springt immer zur neuesten. Zeitsprünge und die Pfeile für Aufnahmegrenzen gehen über
+„Heute“ springt immer zur neuesten. Zeitsprünge und die Pfeile für Ereignisse gehen über
 Mitternacht hinweg auf dem Nachbartag weiter.
 
 Hat eine Kamera zum aktuellen Zeitpunkt keine Aufnahme, bietet ihr Bild einen Sprung zur
@@ -546,10 +548,14 @@ zur nächsten Aufnahme in den sichtbaren Kameras.
 Nimmt eine Kamera dauerhaft auf, gibt es für alle zusammen keine Lücken. Unter
 **Wiedergabe folgt** an der Zeitleiste lässt sich deshalb eine Kamera wählen, deren Pausen
 beim Abspielen übersprungen werden, auch wenn andere Kameras dann aufnehmen. Auch die Pfeile
-für Aufnahmegrenzen richten sich dann nach ihr. Pausen unter einer Minute laufen durch,
+für Ereignisse und die Tagesübersicht in der Wiedergabeleiste richten sich dann nach ihr.
+Pausen unter einer Minute laufen durch,
 solange eine andere Kamera aufnimmt. Die Wahl gilt bis zum Neuladen der Seite und endet, wenn
 die Kamera abgewählt wird oder ein Sprung zur Aufnahme einer anderen Kamera führt. Auf einer
 Seite des Rasters ohne diese Kamera ruht sie.
+
+Im Vollbild und in der vergrößerten Ansicht folgt die Wiedergabe immer der gezeigten Kamera
+und überspringt auch deren kurze Pausen. Danach gilt wieder die Wahl an der Zeitleiste.
 
 ## Ressourcen und Wiedergabestatus
 

@@ -34,12 +34,11 @@ test('playback skips the pauses of the followed camera while another one records
  // The choice takes effect during playback and jumps to the next recording of camera A.
  await follow(page).selectOption('Testkamera-A');await expect(clock(page)).toHaveText(/^08:20:/);
  await page.locator('#play').click();await expect(page.locator('#play')).toHaveAttribute('aria-label','Abspielen');
- // The boundary buttons know only the recordings of camera A.
+ // The event buttons know only the recordings of camera A and stop at beginnings.
  await page.locator('#timeline').focus();await page.keyboard.press('Home');
- for(const time of ['08:00:00','08:00:04','08:20:00','08:20:25']){await page.locator('#skip-forward').click();await expect(clock(page)).toHaveText(time)}
- await page.locator('#skip-back').click();await expect(clock(page)).toHaveText('08:20:00');
+ for(const time of ['08:00:00','08:20:00']){await page.locator('#skip-forward').click();await expect(clock(page)).toHaveText(time)}
  // Starting in the pause begins at the next recording.
- await page.locator('#skip-back').click();await expect(clock(page)).toHaveText('08:00:04');
+ await page.locator('#skip-back').click();await expect(clock(page)).toHaveText('08:00:00');await page.locator('#seek-forward').click();await expect(clock(page)).toHaveText('08:00:10');
  await page.locator('#play').click();await expect(clock(page)).toHaveText(/^08:20:/);await page.locator('#play').click();
  // Nothing is stored: the next visit follows all cameras again.
  await page.reload();await expect(page.locator('#app')).toBeVisible();await expect(follow(page)).toHaveValue('');
@@ -67,6 +66,38 @@ test('jumping to another camera and deselecting the followed one return to all c
  await follow(page).selectOption('Testkamera-A');await page.locator('#layout').selectOption('1x1');await expect(follow(page)).toHaveValue('Testkamera-A');
  await page.locator('#page-next').click();await expect(follow(page)).toHaveValue('');
  await page.locator('#page-prev').click();await expect(follow(page)).toHaveValue('Testkamera-A');
+});
+
+for(const mode of ['fullscreen','overlay'] as const)test(`playback follows an enlarged camera and returns to all cameras afterwards (${mode})`,async({page})=>{
+ // Some browsers have no native fullscreen for elements; the overlay replaces it there.
+ if(mode==='overlay')await page.addInitScript(()=>Object.defineProperty(Document.prototype,'fullscreenEnabled',{configurable:true,get:()=>false}));
+ await serveDay(page);await login(page);
+ await expect(page.locator('#recording-count')).toContainText('3 Aufnahmen',{timeout:20000});await expect(clock(page)).toHaveText('08:00:00');
+ const tile=page.locator('.camera-tile').filter({hasText:'Testkamera-A'});
+ await tile.hover();await tile.locator('.tile-expand').click();
+ await expect.poll(()=>tile.evaluate(el=>document.fullscreenElement===el||el.classList.contains('expanded'))).toBe(true);
+ await page.keyboard.press(' ');
+ await expect.poll(()=>seconds(page),{timeout:20000}).toBeGreaterThanOrEqual(8*3600+1200);
+ await page.keyboard.press(' ');await expect(page.locator('#play')).toHaveAttribute('aria-label','Abspielen');
+ // P and N follow the enlarged camera as well.
+ await page.keyboard.press('p');await page.keyboard.press('p');await expect(clock(page)).toHaveText('08:00:00');
+ await tile.hover();await tile.locator('.tile-expand').click();
+ await expect.poll(()=>tile.evaluate(el=>document.fullscreenElement===el||el.classList.contains('expanded'))).toBe(false);
+ await expect(follow(page)).toHaveValue('');
+ await page.locator('#play').click();await expect.poll(()=>seconds(page),{timeout:20000}).toBeGreaterThan(8*3600+5);
+ expect(await seconds(page)).toBeLessThan(8*3600+120);
+});
+
+test('the day overview shows only the followed camera',async({page})=>{
+ await serveDay(page);await login(page);
+ await expect(page.locator('#recording-count')).toContainText('3 Aufnahmen',{timeout:20000});
+ // Colour of the overview at 08:45, when only camera B records.
+ const pixel=()=>page.locator('#overview').evaluate((c:HTMLCanvasElement)=>[...c.getContext('2d')!.getImageData(Math.round(c.width*8.75/24),Math.round(6*devicePixelRatio),1,1).data].join());
+ const recorded=await pixel();
+ await follow(page).selectOption('Testkamera-A');await expect(page.locator('#overview')).toHaveAttribute('aria-label','Tagesübersicht · Testkamera-A');
+ await expect.poll(pixel).not.toBe(recorded);
+ await follow(page).selectOption('Testkamera-B');await expect.poll(pixel).toBe(recorded);
+ await follow(page).selectOption('');await expect.poll(pixel).toBe(recorded);await expect(page.locator('#overview')).toHaveAttribute('aria-label','Tagesübersicht');
 });
 
 test('the choice fits beside the timeline tools with long camera names',async({page})=>{

@@ -71,9 +71,10 @@ test('original quality falls back to a full-resolution conversion when the brows
  await expect.poll(()=>page.locator('.camera-tile video').first().evaluate(v=>(v as HTMLVideoElement).readyState),{timeout:25000}).toBeGreaterThanOrEqual(2);
  await expect(page.locator('.camera-tile .tile-header small').first()).toContainText('umgewandelt');
  expect(profiles.every(profile=>profile==='full')).toBe(true);expect(originals).toEqual([]);
- // Release the conversion: the shared test server counts streams across tests.
+ // Release the conversion: the shared test server counts streams across tests. A request aborted just as
+ // it was answered leaves a stream the page never learns of; the server ends it after 15 s (unfetchedStreamTTL).
  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
- await expect.poll(async()=>(await(await page.request.get('/api/playback-status')).json()).sessions,{timeout:15000}).toBe(0);
+ await expect.poll(async()=>(await(await page.request.get('/api/playback-status')).json()).sessions,{timeout:25000}).toBe(0);
 });
 
 test('boundary and day keys move the cursor and the help button opens the overview',async({page})=>{
@@ -84,7 +85,7 @@ test('boundary and day keys move the cursor and the help button opens the overvi
  await page.keyboard.press('p');await expect(page.locator('#clock')).toHaveText(first!);
  await page.keyboard.press('End');await expect(page.locator('#clock')).toHaveText('23:59:59');
  await page.locator('#shortcut-help-button').click();await expect(page.locator('#shortcut-help')).toBeVisible();
- await expect(page.locator('#shortcut-help .shortcut-list')).toContainText('Vorherige / nächste Aufnahmegrenze');
+ await expect(page.locator('#shortcut-help .shortcut-list')).toContainText('Vorheriges / nächstes Ereignis');
  await page.keyboard.press('Escape');await expect(page.locator('#shortcut-help')).toBeHidden();
 });
 
