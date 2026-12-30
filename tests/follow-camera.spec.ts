@@ -55,6 +55,11 @@ test('jumping to another camera and deselecting the followed one return to all c
  await jump('Testkamera-B').click();await expect(clock(page)).toHaveText('08:00:00');await expect(follow(page)).toHaveValue('Testkamera-B');
  await page.locator('#timeline').focus();await page.keyboard.press('Home');
  await jump('Testkamera-A').click();await expect(follow(page)).toHaveValue('');await expect(page.locator('#toast')).toContainText('folgt wieder allen Kameras');
+ // The same goes for the events of the day.
+ await follow(page).selectOption('Testkamera-B');await page.locator('#day-events summary').click();
+ const event=(name:string)=>page.locator('#day-events-list button').filter({hasText:name}).first();
+ await event('Testkamera-B').click();await expect(clock(page)).toHaveText('08:00:00');await expect(follow(page)).toHaveValue('Testkamera-B');
+ await event('Testkamera-A').click();await expect(clock(page)).toHaveText('08:20:00');await expect(follow(page)).toHaveValue('');
  await follow(page).selectOption('Testkamera-A');
  await page.locator('#recording-filter-Testkamera-A').click();await expect(page.locator('#follow-control')).toBeHidden();
  await page.locator('#recording-filter-Testkamera-A').click();await expect(follow(page)).toHaveValue('');

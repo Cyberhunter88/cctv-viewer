@@ -1,6 +1,7 @@
 import {$,app} from './app-state';
 import {dayEvents,type DayEvent,type EventOrder} from './day-events';
 import {element} from './dom';
+import {followAllFor} from './follow-camera';
 import {ordered,visiblePageCapacity} from './grid-layout';
 import {dayBeingRead,seek} from './playback-control';
 import {createPreviewQueue} from './preview-queue';
@@ -27,6 +28,7 @@ export function initEventList(renderCameras:()=>void){
  function open(event:DayEvent){
   const page=Math.floor(ordered().findIndex(c=>c.id===event.cameraId)/visiblePageCapacity());
   if(page>=0&&page!==app.page){app.page=page;renderCameras()}
+  followAllFor(event.cameraId);
   seek(event.start);
   // The pictures lie above the list; from the play button the event starts with one more key press.
   scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
