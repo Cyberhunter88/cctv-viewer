@@ -83,6 +83,19 @@ export function nextRecording(records:Recording[],cameras:string[],time:number):
  return next===Infinity?undefined:next;
 }
 /**
+ * Where playback goes on from a position: the position itself while something is recorded there,
+ * otherwise the next recording, or undefined without one. With a leading camera only its
+ * recordings count. Its pauses under a minute still play while another camera records, because
+ * they belong to one interval in the timeline and every jump makes the other pictures reload.
+ */
+export function playbackPosition(records:Recording[],cameras:string[],time:number,lead?:string):number|undefined{
+ const recorded=(id:string)=>recordingAt(records,id,time)!==undefined;
+ if(lead===undefined)return cameras.some(recorded)?time:nextRecording(records,cameras,time);
+ if(recorded(lead))return time;
+ const next=nextRecording(records,[lead],time);
+ return next!==undefined&&next-time<60&&cameras.some(recorded)?time:next
+}
+/**
  * Where an empty tile can jump: the next recording of its camera (and view) after the
  * cursor, otherwise the start of the last one before it. Undefined without any recording.
  */

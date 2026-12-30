@@ -25,7 +25,7 @@ export interface TileContext {
   toggleFullscreen: (tile: HTMLElement) => Promise<void>;
   togglePlay: () => void;
   seekBy: (seconds: number) => void;
-  seekTo: (time: number) => void;
+  seekTo: (time: number, cameraId: string) => void;
   notify: (message: string) => void;
   request: <T>(url: string, options?: RequestInit) => Promise<T>;
 }
@@ -349,7 +349,7 @@ export class Tile {
       const target = tileJumpTarget(this.context.playableRecordings(), this.camera.id, this.context.cursor(), this.view);
       this.setMessage('Keine Aufnahme zu diesem Zeitpunkt', false, false, target && {
         label: `${target.next ? 'Nächste' : 'Letzte'} Aufnahme · ${clock(target.time)}`,
-        run: () => this.context.seekTo(target.time),
+        run: () => this.context.seekTo(target.time, this.camera.id),
       });
       return;
     }

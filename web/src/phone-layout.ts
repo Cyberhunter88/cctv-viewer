@@ -63,10 +63,11 @@ export function timelineJump(button: HTMLButtonElement, section: HTMLElement, tr
     else scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   });
   addEventListener('scroll', label, { passive: true });
-  addEventListener('resize', label);
-  // Rows of pictures come and go without a resized window. The button changes the bar, so it
-  // waits for the next frame instead of causing a resize loop.
+  // The button changes the bar, so it waits for the frame: a resized window first fits its
+  // pictures, and rows that come and go without one must not cause a resize loop.
   let frame = 0;
-  new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(label); }).observe(section.parentElement!);
+  const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(label); };
+  addEventListener('resize', schedule);
+  new ResizeObserver(schedule).observe(section.parentElement!);
   label();
 }

@@ -1,4 +1,5 @@
 import {$,app,layout,openZoom,state,tiles} from './app-state';
+import {renderFollow} from './follow-camera';
 import {grid,measureGrid,ordered,visible,visiblePageCapacity} from './grid-layout';
 import {setControlIcon} from './control-icon';
 import {element} from './dom';
@@ -48,6 +49,8 @@ export function renderGrid(){
  }
  const gridElement=$('video-grid');
  gridElement.className='video-grid';
+ // The choice of the followed camera takes room beside the timeline, so it is there before measuring.
+ renderFollow();
  const cols=measureGrid();
  gridElement.replaceChildren();
  const isHotspot=layout()==='hotspot';
@@ -91,6 +94,8 @@ export function renderGrid(){
  $<HTMLButtonElement>('page-next').disabled=(app.page+1)*capacity>=app.selected.size;
  $('custom-grid').hidden=layout()!=='custom';
  $('hotspot-control').hidden=!isHotspot;
+ // The new columns can show other cameras.
+ renderFollow();
  // Reattaching a tile blurs its controls even when the same node is reused.
  const restored=focused?.isConnected?focused:focused?.id?document.getElementById(focused.id):null;
  restored?.focus({preventScroll:true});

@@ -72,6 +72,21 @@ test('the automatic grid keeps the timeline in sight and fixed grids offer the j
  await page.locator('#layout').selectOption('auto');await expect(jump).toBeHidden();
 });
 
+test('a resized window does not flash the jump to the timeline while its pictures are fitted',async({page})=>{
+ await login(page);await expect(page.locator('#timeline-jump')).toBeHidden();
+ // Even one frame with the button moves the day overview under the pointer.
+ await page.evaluate(()=>{
+  const button=document.querySelector('#timeline-jump')!,seen:string[]=[];
+  (window as unknown as {jumpSeen:string[]}).jumpSeen=seen;
+  new MutationObserver(()=>{if(button.classList.contains('needed'))seen.push(`${innerWidth}×${innerHeight}`)}).observe(button,{attributes:true,attributeFilter:['class']})
+ });
+ for(const [width,height] of [[1920,900],[1366,768],[1920,1080],[1280,720],[1440,1000],[1920,900]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>new Promise<void>(done=>{let frames=0;const next=()=>{if(++frames>5)done();else requestAnimationFrame(next)};next()}));
+ }
+ expect(await page.evaluate(()=>(window as unknown as {jumpSeen:string[]}).jumpSeen)).toEqual([]);
+});
+
 test('fitting the pictures settles without a resize loop',async({page})=>{
  // WebKit reports the loop as a page error, Chromium only as an error event of the window.
  await page.addInitScript(()=>{(window as any).loops=0;addEventListener('error',e=>{if(/ResizeObserver/.test(e.message))(window as any).loops++})});

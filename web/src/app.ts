@@ -14,6 +14,7 @@ import {setControlIcon} from './control-icon';
 import {allowPolling,followVisibility,initDayLoader,loadDay,refreshCameras,setScan,stopBackground} from './day-loader';
 import {initEventList} from './event-list';
 import {enableTileSwipe} from './expanded-tile';
+import {initFollow} from './follow-camera';
 import {refitGrid,visible} from './grid-layout';
 import {initLiveAdmin} from './live-admin';
 import {initLivePage} from './live-page';
@@ -44,9 +45,9 @@ import type {Scan} from './types';
 // Keep this order: pages, tiles and dialogs register their document listeners as they are set up.
 initVideoGrid({context:tileContext,update});
 watchKeyboard();
+initFollow();
 viewOptionsToggle($('view-options-toggle'));
 placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
-timelineJump($<HTMLButtonElement>('timeline-jump'),$('timeline-section'),$('timeline-viewport'),document.querySelector<HTMLElement>('.transport')!);
 enableTileSwipe(()=>[...document.querySelectorAll<HTMLElement>('#video-grid .camera-tile')]);
 const accountMenu=$<HTMLDetailsElement>('account-menu');
 accountMenu.querySelector('summary')!.addEventListener('click',e=>{if($('password-button').hidden)e.preventDefault()});
@@ -270,6 +271,8 @@ new ResizeObserver(([entry])=>{
 // rebuilds it, a different width cap only adjusts the columns without touching the pictures.
 const refit=()=>{if(app.session&&layout()==='auto'&&refitGrid())scheduleResize(true)};
 addEventListener('resize',refit);
+// After the listener above, so the button measures the grid that already fits the new window.
+timelineJump($<HTMLButtonElement>('timeline-jump'),$('timeline-section'),$('timeline-viewport'),document.querySelector<HTMLElement>('.transport')!);
 // A warning or a second row of cameras above the pictures takes room as well; unfolded details do not.
 // Measured in the next frame: changing the grid inside the observer would be a resize loop.
 let refitFrame=0;
