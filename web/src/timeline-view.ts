@@ -5,6 +5,8 @@ interface CameraTrack {id:string;name:string;viewMode?:string}
 interface TimelineFrame {
  from:number;to:number;cursor:number;viewStart:number;viewEnd:number;
  cameras:CameraTrack[];records:Recording[];height:number;
+ /** The day overview shows this camera alone; otherwise one that records all the time hides the others. */
+ overviewCamera?:string;
  /** Start of the recordings that are new since the last visit, marked across all tracks. */
  since?:number;
 }
@@ -47,7 +49,7 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   if(!width)return;
   if(overview.width!==Math.round(width*dpr)||overview.height!==Math.round(34*dpr)){overview.width=Math.round(width*dpr);overview.height=Math.round(34*dpr)}
   const ctx=overview.getContext('2d')!;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,34);
-  const ids=cameras.map(camera=>camera.id),key=[from,to,width,dpr,...ids].join('/');
+  const ids=frame.overviewCamera?[frame.overviewCamera]:cameras.map(camera=>camera.id),key=[from,to,width,dpr,...ids].join('/');
   if(overviewKey!==key||overviewRecords!==records){
    ctx.fillStyle=palette.track;ctx.beginPath();ctx.roundRect(0,bar.y,width,bar.height,4);ctx.fill();
    ctx.fillStyle=palette.muted;ctx.font='10px system-ui';ctx.textAlign='center';
@@ -84,7 +86,8 @@ export function createTimelineView(canvas:HTMLCanvasElement,overview:HTMLCanvasE
   if(changed){
    const intervals=[60,300,600,1800,3600,7200,14400,21600],interval=intervals.find(seconds=>span/seconds<area/65)||21600;
    ctx.textAlign='center';
-   for(let time=Math.ceil(viewStart/interval)*interval;time<=viewEnd;time+=interval){
+   // Counted from the start of the day: whole UTC steps would label odd hours in winter, unlike the day overview.
+   for(let time=from+Math.ceil((viewStart-from)/interval)*interval;time<=viewEnd;time+=interval){
     const position=x(time);
     ctx.strokeStyle=palette.line;
     ctx.beginPath();

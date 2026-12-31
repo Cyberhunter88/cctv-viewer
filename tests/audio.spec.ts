@@ -54,7 +54,10 @@ for(const dual of [false,true])test(`audio selects one ${dual?'perspective':'cam
   await page.locator('#speed').selectOption('2');await audible(page,1);await page.locator('#speed').selectOption('1');await audible(page,1);
   if(!dual){
    await page.locator('.tile-audio').first().click();await audible(page,0);
-   const previous=await page.locator('video').first().getAttribute('src');await page.locator('#skip-forward').click();await expect.poll(()=>page.locator('video').first().getAttribute('src')).not.toBe(previous);await audible(page,0);await expect.poll(()=>page.locator('video').first().evaluate(v=>!v.paused&&v.readyState>=2),{timeout:20000}).toBe(true);
+   // The two clips of this camera follow each other, so they are one event; jumps by seconds reach the second.
+   await page.locator('#timeline').focus();await page.keyboard.press('Home');await expect(page.locator('#clock')).toHaveText(/^08:30:0/);
+   await expect.poll(()=>page.locator('video').first().getAttribute('src')).toBeTruthy();
+   const previous=await page.locator('video').first().getAttribute('src');for(let i=0;i<3;i++)await page.locator('#seek-forward').click();await expect.poll(()=>page.locator('video').first().getAttribute('src')).not.toBe(previous);await audible(page,0);await expect.poll(()=>page.locator('video').first().evaluate(v=>!v.paused&&v.readyState>=2),{timeout:20000}).toBe(true);
   }
   await page.locator('.tile-audio[aria-pressed=true]').click();await audible(page,undefined);
   await page.locator('.tile-audio').first().click();await page.locator('#camera-filters .selected').first().click();

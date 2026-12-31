@@ -1,4 +1,4 @@
-import {clamp,recordingAt,latestStartBetween,type Recording} from './timeline.ts';
+import {clamp,coverage,recordingAt,latestStartBetween,type Recording} from './timeline.ts';
 export const layouts=['auto','1x1','2x1','2x2','3x2','3x3','4x3','4x4','hotspot','custom'];
 /** Where name and time sit on a camera picture: away from the camera's own overlay, or only on demand. */
 export type TileLabels='top-left'|'top-right'|'hover';
@@ -63,9 +63,22 @@ export function hotspotCandidate(records:Recording[],ids:string[],time:number,fr
  for(const id of ids){const r=fromExclusive===undefined?recordingAt(records,id,time):latestStartBetween(records,id,fromExclusive,time);if(r&&r.start>start){start=r.start;result=id}}
  return result;
 }
-export function recordingBoundary(records:Recording[],ids:string[],time:number,direction:number):number|undefined{
- const points=[...new Set(records.filter(r=>ids.includes(r.cameraId)).flatMap(r=>[r.start,r.start+r.duration]))].sort((a,b)=>a-b);
- return direction<0?points.filter(t=>t<time-.01).at(-1):points.find(t=>t>time+.01);
+/** Events of this average length come from a camera that records all the time. */
+const CONTINUOUS=1800;
+/**
+ * Sorted starts of the events within a day. A camera that records all the time has hardly any, so
+ * among such cameras alone every recording counts.
+ */
+export function eventStarts(records:Recording[],ids:string[],from:number,to:number):number[]{
+ const tracks=ids.map(id=>coverage(records,id,from,to)).filter(track=>track.length);
+ const continuous=tracks.every(track=>track.reduce((sum,range)=>sum+range.end-range.start,0)/track.length>CONTINUOUS);
+ const points=new Set(tracks.flatMap(track=>track.map(range=>range.start)));
+ if(continuous)for(const r of records)if(r.kind!=='image'&&ids.includes(r.cameraId)&&r.start>=from&&r.start<to)points.add(r.start);
+ return [...points].sort((a,b)=>a-b)
+}
+/** The start before or after a position; one less than `slack` seconds away does not count. */
+export function eventBoundary(starts:number[],time:number,direction:number,slack=.01):number|undefined{
+ return direction<0?starts.filter(t=>t<time-slack).at(-1):starts.find(t=>t>time+.01)
 }
 export function moveCamera(order:string[],source:string,target:string):string[]{
  const sourceIndex=order.indexOf(source),targetIndex=order.indexOf(target);

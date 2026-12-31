@@ -1,6 +1,6 @@
 import {$,api,app,dateInput,layout,speed,state,tiles} from './app-state';
 import {shiftDate} from './calendar';
-import {followAllFor,followedCamera,leadingCameras} from './follow-camera';
+import {enlargedCamera,followAllFor,followedCamera,leadingCameras} from './follow-camera';
 import {visible} from './grid-layout';
 import {currentPage} from './navigation';
 import {createPlaybackClock} from './playback-clock';
@@ -10,12 +10,16 @@ import {draw,updateSliders} from './timeline-page';
 import {notify,notifyError} from './toast';
 import {renderGrid,toggleFullscreen} from './video-grid';
 import {saveView} from './view-preferences';
-import {hotspotCandidate,recordingBoundary} from './view-state';
+import {eventBoundary,eventStarts,hotspotCandidate} from './view-state';
 type LoadDate=(at:'midnight'|'newest')=>Promise<void>;
 let loadDate:LoadDate;
 /** The day loader depends on playback, so it hands in how to load the date field's day. */
 export function connectDayLoader(load:LoadDate){loadDate=load}
-const nextPosition=()=>playbackPosition(app.displayedRecords,visible().map(c=>c.id),app.cursor,followedCamera()?.id);
+// Beside an enlarged picture no other camera is seen, so even its short pauses are skipped.
+const nextPosition=()=>{
+ const shown=enlargedCamera()?leadingCameras():visible().map(c=>c.id);
+ return playbackPosition(app.displayedRecords,shown,app.cursor,followedCamera()?.id)
+};
 /** Start of a message about missing recordings; names the camera that playback follows. */
 const thisDayHas=()=>{const camera=followedCamera();return camera?`Von „${camera.name}“ gibt es an diesem Tag`:'An diesem Tag gibt es'};
 export function pause(){
@@ -87,15 +91,19 @@ export async function seekBy(seconds:number){
  seek(target);
  if(wasPlaying)resumePlayback()
 }
-/** Jumps to the previous or next start or end of a recording, if necessary on the neighbouring day. */
-export async function seekBoundary(direction:1|-1){
- const ids=leadingCameras(),time=recordingBoundary(app.displayedRecords,ids,app.cursor,direction);
- if(time!==undefined&&time>=app.from&&time<app.to){seek(time);return}
- if(!app.from||!ids.length||!await openNeighbour(direction))return;
- const shown=leadingCameras(),starts=app.displayedRecords.filter(r=>r.kind!=='image'&&shown.includes(r.cameraId)).map(r=>r.start);
+/** Jumps to the start of the previous or next event, if necessary on the neighbouring day. */
+export async function seekEvent(direction:1|-1){
+ const starts=()=>eventStarts(app.displayedRecords,leadingCameras(),app.from,app.to);
+ // While playing, the start of the current event slips away, so a second press goes on to the one before.
+ const time=eventBoundary(starts(),app.cursor,direction,app.playing?2:.01);
+ if(time!==undefined){seek(time);return}
+ if(!app.from||!leadingCameras().length||!await openNeighbour(direction))return;
+ const points=starts();
  // The untouched position still follows the index, so a day that is being read needs no jump.
- if(!starts.length){notify(dayBeingRead()?'Der Tag wird noch eingelesen.':thisDayHas()+' keine Aufnahmen.');return}
- if(direction>0)seek(Math.min(...starts))
+ if(!points.length){notify(dayBeingRead()?'Der Tag wird noch eingelesen.':thisDayHas()+' keine Aufnahmen.');return}
+ const target=direction>0?points[0]:points.at(-1)!;
+ // The day before already opens at its newest recording, which often is the start of its last event.
+ if(target!==app.cursor&&(direction>0||!dayBeingRead()))seek(target)
 }
 export const togglePlay=()=>{if(app.playing)pause();else play()};
 export const dayBeingRead=()=>app.scannedDates.includes(dateInput.value);

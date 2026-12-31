@@ -22,7 +22,7 @@ import {initLogin} from './login';
 import {continueReplay,replayLastMinute,showMoment} from './moment';
 import {currentPage,goBack,registerPage} from './navigation';
 import {placeSpeed,timelineJump,viewOptionsToggle,watchKeyboard} from './phone-layout';
-import {onPosition,pause,seek,seekBoundary,seekBy,tileContext,togglePlay,update} from './playback-control';
+import {onPosition,pause,seek,seekEvent,seekBy,tileContext,togglePlay,update} from './playback-control';
 import {initPlaybackShortcuts} from './playback-shortcuts';
 import {popoverMenu} from './popover-menu';
 import {initPreferencesDialog} from './preferences-dialog';
@@ -45,7 +45,7 @@ import type {Scan} from './types';
 // Keep this order: pages, tiles and dialogs register their document listeners as they are set up.
 initVideoGrid({context:tileContext,update});
 watchKeyboard();
-initFollow();
+initFollow(()=>draw());
 viewOptionsToggle($('view-options-toggle'));
 placeSpeed($('speed'),document.querySelector<HTMLElement>('.timeline-tools')!);
 enableTileSwipe(()=>[...document.querySelectorAll<HTMLElement>('#video-grid .camera-tile')]);
@@ -138,8 +138,8 @@ registerPage('recordings',{element:$('recordings'),title:'Aufnahmen',enter:()=>s
 on('add-first',()=>cameraSettings.create());
 document.addEventListener('pageerror',e=>notify((e as CustomEvent<string>).detail));
 on('play',togglePlay);
-on('skip-back',()=>seekBoundary(-1));
-on('skip-forward',()=>seekBoundary(1));
+on('skip-back',()=>seekEvent(-1));
+on('skip-forward',()=>seekEvent(1));
 for(const [id,icon,seconds] of [['seek-back','back',-10],['seek-forward','forward',10]] as const){
  setControlIcon($(id),icon);
  on(id,()=>seekBy(seconds))
@@ -299,7 +299,7 @@ initPlaybackShortcuts({
  blocked:()=>shortcutHelp.isOpen,enabled:()=>currentPage()==='recordings'&&state.shortcuts&&!!app.session,
  togglePlay,pause:()=>{if(app.playing)pause()},
  seekBy:seconds=>void seekBy(seconds),seekDay:end=>seek(end?app.to-.001:app.from),seekStep:()=>state.seekStep,
- boundary:direction=>void seekBoundary(direction),tiles:()=>[...tiles.values()],toggleFullscreen,openHelp:()=>shortcutHelp.open(),notify
+ boundary:direction=>void seekEvent(direction),tiles:()=>[...tiles.values()],toggleFullscreen,openHelp:()=>shortcutHelp.open(),notify
 });
 
 initCameraBatch({

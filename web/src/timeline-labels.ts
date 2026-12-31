@@ -1,4 +1,5 @@
 // Layout rules of the timeline drawing that do not need a canvas.
+import {clamp} from './timeline.ts';
 /** Narrowest drawn recording: a 30-second clip in a whole day stays visible and hittable. */
 export const MIN_RECORD_WIDTH=4;
 /**
@@ -18,12 +19,11 @@ export function fitLabel(name:string,maxWidth:number,measure:(text:string)=>numb
 const LABEL_GAP=18;
 export const TIMELINE_RIGHT=15;
 /**
- * Width of the label column. Phones keep the narrow column so the track stays usable; wider
- * timelines grow it up to 200 px, so camera names are only shortened when they are really long.
+ * Width of the label column. It grows with the names up to 200 px, on phones up to 30 % of the
+ * width and 120 px, so the track stays usable and only really long names are shortened.
  */
 export function labelColumn(names:string[],width:number,measure:(text:string)=>number):number{
- if(width<700)return 85;
- return Math.min(200,Math.max(85,...names.map(name=>Math.ceil(measure(name))+LABEL_GAP)));
+ return Math.min(width<700?clamp(width*.3,85,120):200,Math.max(85,...names.map(name=>Math.ceil(measure(name))+LABEL_GAP)));
 }
 /** Height of the scrollable timeline: the default follows the number of cameras, a chosen height stays. */
 export function timelineViewportHeight(preferred:number,cameras:number):number{

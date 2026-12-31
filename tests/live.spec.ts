@@ -16,6 +16,18 @@ test('live navigation and empty selection persist independently from recordings'
  await page.locator('#live-camera-filters .filter').first().click();await expect(page.locator('#live-camera-filters .selected')).toHaveCount(1);
 });
 
+test('without any live source the page shows the hint instead of black tiles',async({page})=>{
+ let cameras:Record<string,unknown>={};
+ await page.route('**/api/live',route=>route.fulfill({json:{ready:false,message:'Testdienst',cameras}}));
+ await login(page);await openPage(page,'live');
+ await expect(page.locator('#live-empty-setup')).toBeVisible();await expect(page.locator('#live-camera-filters .filter')).toHaveCount(2);
+ await expect(page.locator('#live-grid .live-tile')).toHaveCount(0);await expect(page.locator('#live-range')).toHaveText('');
+ // One source is enough to show the selected cameras again.
+ cameras={'Testkamera-A':{enabled:true,high:false,zoom:false,zoomHigh:false}};
+ await openPage(page,'recordings');await openPage(page,'live');
+ await expect(page.locator('#live-grid .live-tile')).toHaveCount(2);await expect(page.locator('#live-empty')).toBeHidden();await expect(page.locator('#live-range')).toHaveText('Kameras 1–2 von 2');
+});
+
 test('live camera administration protects unsaved edits and does not disclose passwords',async({page})=>{
  await login(page);await openPage(page,'admin/cameras');await cameraAction(page,'Testkamera-A','Livebild einrichten');
  await expect(page.locator('#live-admin')).toBeVisible();await expect(page.locator('#live-password')).toHaveValue('');

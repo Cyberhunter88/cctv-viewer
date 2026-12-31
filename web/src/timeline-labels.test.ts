@@ -13,8 +13,10 @@ test('camera labels keep their distinguishing end',()=>{
 test('the day overview uses the two-hour steps of the timeline where it has room',()=>{
  assert.equal(overviewParts(870),12);assert.equal(overviewParts(400),6);assert.equal(overviewParts(300),4);
 });
-test('the label column grows with the names on wide timelines only',()=>{
- assert.equal(labelColumn(['Testkamera-A'],400,measure),85);
+test('the label column grows with the names and leaves room for the track',()=>{
+ assert.equal(labelColumn(['Testkamera-A'],400,measure),102);
+ assert.equal(labelColumn(['Einfahrt Nordseite hinten'],400,measure),120);
+ assert.equal(labelColumn(['Einfahrt Nordseite hinten'],290,measure),87);
  assert.equal(labelColumn(['Hof'],1400,measure),85);
  assert.equal(labelColumn(['Hof','Testkamera-A'],1400,measure),102);
  assert.equal(labelColumn(['Einfahrt Nordseite hinten rechts am Tor'],1400,measure),200);

@@ -108,7 +108,8 @@ export function initLivePage(c:Context){
   const capacity=columns*rows;
   page=Math.max(0,Math.min(page,Math.ceil(chosen.length/capacity)-1));
   grid.style.gridTemplateColumns=`repeat(${columns},minmax(0,1fr))`;
-  const visible=chosen.slice(page*capacity,(page+1)*capacity);
+  // Without any source there is nothing to show; black tiles would only push the hint away.
+  const visible=needsSetup?[]:chosen.slice(page*capacity,(page+1)*capacity);
   const zoomAvailable=(id:string)=>cameras.some(camera=>camera.id===id&&camera.viewMode==='dual')&&!!info.cameras[id]?.zoom;
   const keys=new Set(visible.flatMap(id=>openZoom.has(id)&&zoomAvailable(id)?[id+':wide',id+':zoom']:[id+':wide']));
   for(const [key,node] of nodes)if(!keys.has(key)){players.get(key)?.dispose();players.delete(key);node.remove();nodes.delete(key)}
@@ -143,11 +144,11 @@ export function initLivePage(c:Context){
    }
   }
   $<HTMLButtonElement>('live-prev').disabled=page===0;
-  $<HTMLButtonElement>('live-next').disabled=(page+1)*capacity>=chosen.length;
-  $('live-page-controls').classList.toggle('single-page',chosen.length<=capacity);
+  $<HTMLButtonElement>('live-next').disabled=needsSetup||(page+1)*capacity>=chosen.length;
+  $('live-page-controls').classList.toggle('single-page',needsSetup||chosen.length<=capacity);
   if(focused)document.getElementById(focused)?.focus({preventScroll:true});
   const last=Math.min(chosen.length,(page+1)*capacity);
-  $('live-range').textContent=chosen.length?`Kameras ${page*capacity+1}–${last} von ${chosen.length}`:'Keine Kamera ausgewählt';
+  $('live-range').textContent=needsSetup&&(chosen.length||prefs.liveCameras===undefined)?'':chosen.length?`Kameras ${page*capacity+1}–${last} von ${chosen.length}`:'Keine Kamera ausgewählt';
  }
  async function refresh(){
   const current=++generation;
